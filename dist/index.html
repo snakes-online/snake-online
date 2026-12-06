@@ -377,8 +377,8 @@
     s = String(s)
       .replace(/^[^\p{L}\p{N}]+/u, '')      // 去开头表情/符号
       .replace(/[\\/:*?"<>|]+/g, '')        // 去文件名非法字符
-      .replace(/\s+/g, '-')
-      .replace(/^-+|-+$/g, '');
+      .replace(/\s+/g, ' ')                  // 空格保留，压成一个
+      .replace(/^[\s.]+|[\s.]+$/g, '');      // Windows 不允许结尾空格/点
     return s || 'snake-online';
   }
   function applyFileNames(){
