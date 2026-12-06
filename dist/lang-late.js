@@ -933,3 +933,22 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 补丁 11：人机验证票据过期 / 注册后需要手动登录的提示 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { hcNeed:'Please finish the human verification above first',
+            regNeedLogin:'Account created. Please log in with it once.' },
+    'zh-CN': { hcNeed:'请先完成上方的人机验证',
+            regNeedLogin:'注册成功了，请用这个账号登录一次' },
+    'zh-TW': { hcNeed:'請先完成上方的人機驗證',
+            regNeedLogin:'註冊成功了，請用這個帳號登入一次' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();

@@ -213,7 +213,7 @@ $('sendCodeBtn').addEventListener('click', async () => {
 
 // —— hCaptcha：登录/注册前的人机验证 ——
 // Site Key 由服务端 /api/config 下发，没配置就不显示，也不拦
-let hcEnabled = false, hcWidget = null, hcSiteKey = '';
+let hcEnabled = false, hcWidget = null, hcSiteKey = '', hcSolvedAt = 0;
 // hCaptcha 不跟随页面语言，要把站内语言码转成它认识的写法
 function hcLangCode(){
   const l = (window.getLang && window.getLang()) || 'en';
@@ -231,14 +231,35 @@ function hcRender(){
   if (!box || !hcSiteKey || !window.hcaptcha) return;
   const light = document.documentElement.getAttribute('data-theme') === 'light';
   try { if (hcWidget !== null && window.hcaptcha.reset) window.hcaptcha.reset(hcWidget); } catch (_) {}
+  hcSolvedAt = 0;
   box.innerHTML = '';
   hcWidget = window.hcaptcha.render(box, {
     sitekey: hcSiteKey,
     theme: light ? 'light' : 'dark',
     hl: hcLangCode(),
-    // 域名没加白、网络被挡时会让验证码报错，这时不要再拦登录
-    'error-callback': function(){ hcEnabled = false; hcNotice(t('hcError')); }
+    // 记下解出票据的时刻：hCaptcha 票据 2 分钟就作废，太老的票据发到服务端一定失败
+    'callback': function(){ hcSolvedAt = Date.now(); },
+    'expired-callback': function(){ hcSolvedAt = 0; },
+    // 域名没加白、网络被挡时会让验证码报错：标为不可用并留坑位，下次提交时重新渲染
+    'error-callback': function(){ hcEnabled = false; hcWidget = null; hcNotice(t('hcError')); }
   });
+}
+
+// 取当前票据。没解出来、或者解出来超过 110 秒（票据 2 分钟过期），都当作没有，
+// 否则会把一张废票据发到服务端，换回一句「人机验证没通过」。
+function hcTokenValue(){
+  if (!hcEnabled || !window.hcaptcha || hcWidget === null) return '';
+  let v = '';
+  try { v = window.hcaptcha.getResponse(hcWidget) || ''; } catch (_) { v = ''; }
+  if (!v) return '';
+  if (hcSolvedAt && Date.now() - hcSolvedAt > 110000){ hcReset(); return ''; }
+  return v;
+}
+
+// 票据是一次性的：登录成功或失败后都要重置，留着下次用必然被拒
+function hcReset(){
+  hcSolvedAt = 0;
+  try { if (hcWidget !== null && window.hcaptcha && window.hcaptcha.reset) window.hcaptcha.reset(hcWidget); } catch (_) {}
 }
 async function setupHcaptcha(){
   try {
@@ -354,10 +375,15 @@ async function doAuth(){
   const email = $('authEmail').value.trim();
   const code = $('authCode').value.trim();
   const captcha = $('captchaInput').value.trim();
-  const hcToken = (hcEnabled && window.hcaptcha && hcWidget !== null) ? window.hcaptcha.getResponse(hcWidget) : '';
+  const hcToken = hcTokenValue();
   $('authErr').textContent = '';
-  // 不在这里硬拦：hCaptcha 在中国大陆常加载不出题目，服务端对空票据是放行的，
-  // 只有带票据时才严格校验。客户端拦死会把所有人关在门外，所以票据为空也照常提交。
+  // 服务端策略是「没票据就拒绝」，所以本地先确认真的验过了，
+  // 免得白发一次注定失败的请求（还会把票据白白消耗掉）。
+  if (hcEnabled && !hcToken){
+    if (!window.hcaptcha || hcWidget === null) hcRender();
+    $('authErr').textContent = t('hcNeed');
+    return;
+  }
   if (authTab === 'register'){
     if (!email) { $('authErr').textContent = t('errEmailRequired'); return; }
     if (!EMAIL_RE.test(email)) { $('authErr').textContent = t('errEmailFormat'); return; }
@@ -381,7 +407,7 @@ async function doAuth(){
     }
     if (!r.ok){
       $('authErr').textContent = errMsg(r, t('opFailed'));
-      if (window.hcaptcha && hcWidget !== null) window.hcaptcha.reset(hcWidget);
+      hcReset();
       if (authTab === 'register' && mailReady === false) refreshCaptcha();
       return;
     }
@@ -390,8 +416,7 @@ async function doAuth(){
     } else if (r.token) {
       saveAuth(r);
     } else {
-      const r2 = await api('/api/login', { method:'POST', body: JSON.stringify({u, p, hcaptcha: hcToken}) });
-      if (r2.ok) saveAuth(r2); else $('authErr').textContent = errMsg(r2, t('regLoginFailed'));
+      $('authErr').textContent = t('regNeedLogin');
     }
   } catch (e) { $('authErr').textContent = t('networkError'); }
 }
@@ -693,7 +718,8 @@ async function refreshScores(){
   const r = await api('/api/scores');
   if (r.ok) renderLeaderboard(r.items);
 }
-function enterLobby(){ connectWs(); }
+function enterLobby(){
+  hcReset(); connectWs(); }
 
 // ============================================================
 //  好友：申请 / 列表 / 私聊

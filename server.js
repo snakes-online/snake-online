@@ -638,7 +638,10 @@ async function verifyCaptcha(token, ip){
     remoteip: ip || '',
     sitekey: HCAPTCHA_SITE_KEY
   });
-  return !!(r && r.success === true);
+  const ok = !!(r && r.success === true);
+  // 校验失败时把 hCaptcha 的 error-codes 打进日志，免得只能猜是「过期」还是「重复使用」
+  if (!ok) console.log('hCaptcha 校验未通过: ' + JSON.stringify((r && r['error-codes']) || r || 'no-response'));
+  return ok;
 }
 
 // ============================================================
