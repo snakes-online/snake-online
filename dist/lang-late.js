@@ -865,3 +865,17 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 补丁 7：本文件的词典比 i18n.js 晚加载，首屏那一次 applyI18n 拿不到新键，
+ * 会出现「界面是英文、通行密钥按钮还是中文」。加载完成后补刷一遍。 */
+(function(){
+  'use strict';
+  function refresh(){
+    try {
+      if (window.applyI18n) window.applyI18n(document);
+      window.dispatchEvent(new CustomEvent('snakelangchange', { detail:{ lang: document.documentElement.lang } }));
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh);
+  else setTimeout(refresh, 0);
+})();
