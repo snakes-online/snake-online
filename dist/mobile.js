@@ -67,8 +67,28 @@ const FALLBACK_HTTP = 'https://snake-online.hostless.app';
 let API_BASE = FALLBACK_HTTP;
 let WS_BASE_OVERRIDE = null;
 
+// 手动指定后端：config.js 里的 window.SNAKE_BACKEND，或地址栏 ?api=http://host:端口
+function configuredBackend(){
+  var q = new URLSearchParams(location.search).get('api');
+  var b = q || (window.SNAKE_BACKEND || '');
+  return String(b || '').replace(/\/+$/, '');
+}
+function wsFromBackend(base){
+  return base.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
+}
+
 // 探测：同源是不是游戏服务器？本机有没有 server？都没有就保持 Funnel
 async function detectLocalServer(){
+  var forced = configuredBackend();
+  if (forced){
+    API_BASE = forced;
+    WS_BASE_OVERRIDE = wsFromBackend(forced);
+    if (location.protocol === 'https:' && forced.indexOf('http:') === 0){
+      console.warn('[snake] 页面是 https，后端是 http，浏览器会拦截请求：' + forced);
+      setTimeout(function(){ if (typeof hcNotice === 'function') hcNotice(t('mixedContent')); }, 1200);
+    }
+    return;
+  }
   if (/^https?:$/.test(location.protocol)) {
     try {
       const r = await fetch(location.origin + '/api/scores', { signal: AbortSignal.timeout(1500) });

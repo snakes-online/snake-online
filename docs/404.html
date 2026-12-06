@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>跳转中…</title>
+<script>
+  // Pages 是纯静态托管，刷新 /play/home 这类地址会 404，这里兜回游戏页
+  var p = location.pathname;
+  var to = p.indexOf('/mobile') >= 0 ? 'mobile.html' : 'play.html';
+  location.replace(new URL(to, location.origin + p.slice(0, p.indexOf('/', 1) + 1)).href);
+</script>
+</head><body>正在跳回游戏页…</body></html>

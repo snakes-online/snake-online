@@ -1,0 +1,935 @@
+/* 后加模块的文案补丁：皮肤商店、群组面板、成年倒计时
+ * i18n.js 里那套 74 语字典是主站 UI，本文件只补后来新增的部分。
+ * 没补的语种会自动回落英文（i18n.js 的 t() 就这么设计的）。
+ */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      mySkin:'Current skin', mySkinChange:'Change',
+      skinSecTitle:'Skin preview', skinSecSub:'Check in daily to earn coins; skins equip automatically', skinSecCta:'Open the shop',
+      shop_title:'Skin shop', shop_guestNoCoins:'Guests cannot earn coins', shop_streak:'Daily streak: {n} days',
+      shop_guestNoCheckin:'Guests cannot check in', shop_checked:'Checked in today', shop_checkin:'Check in for coins',
+      shop_tipGuest:'Guests can only try the classic colour. Sign up and your check-ins and skins stay on your account.',
+      shop_tip:'Each check-in gives +10 coins; 3 days in a row +15, 7 days +20. Skins equip automatically and take effect when you enter a room again.',
+      shop_free:'Free', shop_using:'In use', shop_equip:'Equip', shop_needSignup:'Sign up to buy', shop_buy:'Buy',
+      shop_noCoins:'Not enough coins', shop_checkinOk:'Checked in, +{n} coins ({s} days in a row)',
+      shop_buyOk:'Purchased and equipped', shop_equipOk:'Equipped, takes effect next round',
+      shop_checkinFail:'Check-in failed', shop_buyFail:'Purchase failed', shop_equipFail:'Switch failed',
+      shop_loginFirst:'Log in first to visit the shop',
+      shop_footA:'Like the game?', shop_footB:'Sponsor on Afdian', shop_footC:'the price of a milk tea keeps the server running for ages',
+      shop_footTip:'Skins only cost in-game coins, never real money',
+      skin_classic:'Classic', skin_classicD:'System-assigned colour, free',
+      skin_neon:'Neon purple', skin_neonD:'Glowing purple',
+      skin_ice:'Ice blue', skin_iceD:'Cool aqua blue',
+      skin_lime:'Lime green', skin_limeD:'A notch brighter than grass',
+      skin_gold:'Gold', skin_goldD:'Comes with a golden halo',
+      skin_rose:'Rose', skin_roseD:'Soft pink with a halo',
+      skin_rainbow:'Rainbow', skin_rainbowD:'A different colour for every segment',
+      skin_shadow:'Ink', skin_shadowD:'White ghosts on black',
+      grp_group:'Groups', grp_create:'Create', grp_createPh:'Group name (1-16 chars)',
+      grp_search:'Search', grp_searchPh:'Group name or ID', grp_myGroups:'My groups',
+      grp_noGroups:'You have not joined any group yet', grp_owner:'Owner', grp_people:'members',
+      grp_enter:'Open', grp_back:'Back', grp_send:'Send', grp_sendPh:'Say something…',
+      grp_manage:'Members', grp_requests:'Join requests', grp_agree:'Accept', grp_reject:'Reject',
+      grp_kick:'Remove', grp_addFriend:'Add friend', grp_leave:'Leave', grp_dissolve:'Delete group',
+      grp_me:'Me', grp_joined:'Joined', grp_applied:'Requested', grp_apply:'Request to join',
+      grp_created:'Group created', grp_reqSent:'Request sent, waiting for the owner',
+      grp_kicked:'You were removed from the group', grp_dissolved:'The group was deleted',
+      grp_reqArrived:'{name} wants to join "{group}"', grp_emptyChat:'No messages yet, say hi!',
+      grp_notFound:'No group found', grp_confirmDissolve:'Delete "{name}"? All messages will be lost',
+      grp_confirmLeave:'Leave "{name}"?', grp_maxTip:'You can own at most 5 groups, please delete some first',
+      grp_youAreOwner:'You are the owner',
+      grp_recall:'Recall', grp_recalled:'recalled a message', grp_recallFail:'Recall failed',
+      loginNeeded:'Not logged in', adult_done:'You are 18 now', adult_left:'{n} days until you turn 18', chip_groups:'Groups'
+    },
+    'zh-CN': {
+      mySkin:'当前皮肤', mySkinChange:'更换',
+      skinSecTitle:'皮肤预览', skinSecSub:'每天签到攒金币，买完自动换上', skinSecCta:'去商店换皮肤',
+      shop_title:'皮肤商店', shop_guestNoCoins:'游客不能攒金币', shop_streak:'连续签到 {n} 天',
+      shop_guestNoCheckin:'游客不能签到', shop_checked:'今天已签到', shop_checkin:'签到领金币',
+      shop_tipGuest:'游客只能试穿经典原色，注册账号后签到和买皮肤都会记在账号上。',
+      shop_tip:'每天签到 +10 金币，连签 3 天 +15、7 天 +20；买完自动换上，换皮肤后重新进房间生效。',
+      shop_free:'免费', shop_using:'正在使用', shop_equip:'换上', shop_needSignup:'注册后可买', shop_buy:'购买',
+      shop_noCoins:'金币不够', shop_checkinOk:'签到成功，+{n} 金币（连续 {s} 天）',
+      shop_buyOk:'买到了，已经自动穿上', shop_equipOk:'已换上，下一局生效',
+      shop_checkinFail:'签到失败', shop_buyFail:'购买失败', shop_equipFail:'切换失败',
+      shop_loginFirst:'先登录再来逛商店',
+      shop_footA:'喜欢这个游戏？', shop_footB:'爱发电赞助', shop_footC:'一杯奶茶的钱也够服务器跑很久',
+      shop_footTip:'皮肤只花游戏金币，不花真钱',
+      skin_classic:'经典原色', skin_classicD:'系统分配的颜色，免费',
+      skin_neon:'霓虹紫', skin_neonD:'紫得发光',
+      skin_ice:'冰蓝', skin_iceD:'冷静的水蓝',
+      skin_lime:'柠檬绿', skin_limeD:'比草地更亮一等',
+      skin_gold:'黄金', skin_goldD:'自带金边光晕',
+      skin_rose:'玫瑰', skin_roseD:'带光晕的粉',
+      skin_rainbow:'彩虹', skin_rainbowD:'每一节换一个颜色',
+      skin_shadow:'墨影', skin_shadowD:'黑底上的白色残影',
+      grp_group:'群组', grp_create:'创建群', grp_createPh:'输入群名（1-16 字）',
+      grp_search:'搜索', grp_searchPh:'群名或群号', grp_myGroups:'我的群',
+      grp_noGroups:'还没有加入任何群', grp_owner:'群主', grp_people:'人',
+      grp_enter:'进入', grp_back:'返回', grp_send:'发送', grp_sendPh:'说点什么…',
+      grp_manage:'成员管理', grp_requests:'入群申请', grp_agree:'同意', grp_reject:'拒绝',
+      grp_kick:'踢出', grp_addFriend:'加好友', grp_leave:'退出群', grp_dissolve:'解散群',
+      grp_me:'我', grp_joined:'已加入', grp_applied:'已申请', grp_apply:'申请加入',
+      grp_created:'群创建好了', grp_reqSent:'申请已发送，等群主同意',
+      grp_kicked:'你被移出群聊', grp_dissolved:'群已解散',
+      grp_reqArrived:'{name} 申请加入「{group}」', grp_emptyChat:'还没有人说话，打个招呼吧',
+      grp_notFound:'没搜到群', grp_confirmDissolve:'确定解散「{name}」？解散后记录都会消失',
+      grp_confirmLeave:'确定退出「{name}」？', grp_maxTip:'每人最多创建 5 个群，请先删除几个群',
+      grp_youAreOwner:'你是群主',
+      grp_recall:'撤回', grp_recalled:'撤回了一条消息', grp_recallFail:'撤回失败',
+      loginNeeded:'未登录', adult_done:'已成年', adult_left:'距离成年还有 {n} 天', chip_groups:'群组',
+      micDenied:'麦克风被拒绝了，先在地址栏允许一下',
+    },
+    'zh-TW': {
+      mySkin:'目前造型', mySkinChange:'更換',
+      skinSecTitle:'造型預覽', skinSecSub:'每天簽到存金幣，買完自動換上', skinSecCta:'去商店換造型',
+      shop_title:'造型商店', shop_guestNoCoins:'訪客不能存金幣', shop_streak:'連續簽到 {n} 天',
+      shop_guestNoCheckin:'訪客不能簽到', shop_checked:'今天已簽到', shop_checkin:'簽到領金幣',
+      shop_tipGuest:'訪客只能試穿經典原色，註冊帳號後簽到和買造型都會記在帳號上。',
+      shop_tip:'每天簽到 +10 金幣，連簽 3 天 +15、7 天 +20；買完自動換上，換造型後重新進房間生效。',
+      shop_free:'免費', shop_using:'正在使用', shop_equip:'換上', shop_needSignup:'註冊後可買', shop_buy:'購買',
+      shop_noCoins:'金幣不夠', shop_checkinOk:'簽到成功，+{n} 金幣（連續 {s} 天）',
+      shop_buyOk:'買到了，已經自動穿上', shop_equipOk:'已換上，下一局生效',
+      shop_checkinFail:'簽到失敗', shop_buyFail:'購買失敗', shop_equipFail:'切換失敗',
+      shop_loginFirst:'先登入再來逛商店',
+      shop_footA:'喜歡這個遊戲？', shop_footB:'愛發電贊助', shop_footC:'一杯奶茶的錢也夠伺服器跑很久',
+      shop_footTip:'造型只花遊戲金幣，不花真錢',
+      skin_classic:'經典原色', skin_classicD:'系統分配的顏色，免費',
+      skin_neon:'霓虹紫', skin_neonD:'紫得發光',
+      skin_ice:'冰藍', skin_iceD:'冷靜的水藍',
+      skin_lime:'檸檬綠', skin_limeD:'比草地更亮一等',
+      skin_gold:'黃金', skin_goldD:'自帶金邊光暈',
+      skin_rose:'玫瑰', skin_roseD:'帶光暈的粉',
+      skin_rainbow:'彩虹', skin_rainbowD:'每一節換一個顏色',
+      skin_shadow:'墨影', skin_shadowD:'黑底上的白色殘影',
+      grp_group:'群組', grp_create:'建立群組', grp_createPh:'輸入群組名稱（1-16 字）',
+      grp_search:'搜尋', grp_searchPh:'群組名稱或群組號', grp_myGroups:'我的群組',
+      grp_noGroups:'還沒有加入任何群組', grp_owner:'群主', grp_people:'人',
+      grp_enter:'進入', grp_back:'返回', grp_send:'傳送', grp_sendPh:'說點什麼…',
+      grp_manage:'成員管理', grp_requests:'入群申請', grp_agree:'同意', grp_reject:'拒絕',
+      grp_kick:'踢出', grp_addFriend:'加好友', grp_leave:'退出群組', grp_dissolve:'解散群組',
+      grp_me:'我', grp_joined:'已加入', grp_applied:'已申請', grp_apply:'申請加入',
+      grp_created:'群組建立好了', grp_reqSent:'申請已送出，等群主同意',
+      grp_kicked:'你被移出群組', grp_dissolved:'群組已解散',
+      grp_reqArrived:'{name} 申請加入「{group}」', grp_emptyChat:'還沒有人說話，打個招呼吧',
+      grp_notFound:'沒搜到群組', grp_confirmDissolve:'確定解散「{name}」？解散後記錄都會消失',
+      grp_confirmLeave:'確定退出「{name}」？', grp_maxTip:'每人最多建立 5 個群組，請先刪除幾個群組',
+      grp_youAreOwner:'你是群主',
+      grp_recall:'收回', grp_recalled:'收回了一則訊息', grp_recallFail:'收回失敗',
+      loginNeeded:'未登入', adult_done:'已成年', adult_left:'距離成年還有 {n} 天', chip_groups:'群組',
+      micDenied:'麥克風被拒絕了，先在網址列允許一下',
+    },
+    'cs': {
+      mySkin:'Aktuální skin', mySkinChange:'Změnit',
+      skinSecTitle:'Náhled skinů', skinSecSub:'Denním přihlášením získáš mince, skin se nasadí sám', skinSecCta:'Otevřít obchod',
+      shop_title:'Obchod se skiny', shop_guestNoCoins:'Hosté nemohou získávat mince', shop_streak:'Série přihlášení: {n} dní',
+      shop_guestNoCheckin:'Hosté se nemohou přihlásit', shop_checked:'Dnes už přihlášeno', shop_checkin:'Přihlásit se o mince',
+      shop_tipGuest:'Hosté si mohou vyzkoušet jen klasickou barvu. Po registraci se přihlášení i skiny ukládají k účtu.',
+      shop_tip:'Každé denní přihlášení +10 mincí, 3 dny v řadě +15, 7 dní +20. Skin se nasadí automaticky a projeví se po dalším vstupu do místnosti.',
+      shop_free:'Zdarma', shop_using:'Používá se', shop_equip:'Nasadit', shop_needSignup:'Koupit po registraci',
+      shop_buy:'Koupit', shop_noCoins:'Málo mincí', shop_checkinOk:'Přihlášeno, +{n} mincí (série {s} dní)',
+      shop_buyOk:'Zakoupeno a nasazeno', shop_equipOk:'Nasazeno, projeví se v příštím kole',
+      shop_checkinFail:'Přihlášení se nezdařilo', shop_buyFail:'Nákup se nezdařil', shop_equipFail:'Přepnutí se nezdařilo',
+      shop_loginFirst:'Nejprve se přihlas, ať můžeš nakupovat',
+      shop_footA:'Líbí se ti hra?', shop_footB:'Sponzoruj na Afdianu', shop_footC:'cena jedné kávy udrží server běžet dlouho',
+      shop_footTip:'Skin stojí jen herní mince, nikdy skutečné peníze',
+      skin_classic:'Klasická', skin_classicD:'Systémová barva, zdarma',
+      skin_neon:'Neonová fialová', skin_neonD:'Září fialově',
+      skin_ice:'Ledová modrá', skin_iceD:'Chladná vodní modrá',
+      skin_lime:'Limetková zelená', skin_limeD:'O něco jasnější než tráva',
+      skin_gold:'Zlatá', skin_goldD:'Má zlatou záři',
+      skin_rose:'Růžová', skin_roseD:'Jemná růžová se září',
+      skin_rainbow:'Duha', skin_rainbowD:'Každý dílek jiná barva',
+      skin_shadow:'Inkoust', skin_shadowD:'Bílé stíny na černé',
+      grp_group:'Skupiny', grp_create:'Vytvořit skupinu', grp_createPh:'Název skupiny (1–16 znaků)',
+      grp_search:'Hledat', grp_searchPh:'Název nebo ID skupiny', grp_myGroups:'Moje skupiny',
+      grp_noGroups:'Zatím nejsi v žádné skupině', grp_owner:'Vlastník', grp_people:'členů',
+      grp_enter:'Otevřít', grp_back:'Zpět', grp_send:'Odeslat', grp_sendPh:'Napiš něco…',
+      grp_manage:'Členové', grp_requests:'Žádosti o vstup', grp_agree:'Přijmout', grp_reject:'Odmítnout',
+      grp_kick:'Odebrat', grp_addFriend:'Přidat přítele', grp_leave:'Opustit', grp_dissolve:'Zrušit skupinu',
+      grp_me:'Já', grp_joined:'Připojen', grp_applied:'Požádáno', grp_apply:'Požádat o vstup',
+      grp_created:'Skupina vytvořena', grp_reqSent:'Žádost odeslána, čeká na vlastníka',
+      grp_kicked:'Byli jsi odebrán ze skupiny', grp_dissolved:'Skupina byla zrušena',
+      grp_reqArrived:'{name} chce vstoupit do „{group}“', grp_emptyChat:'Zatím nikdo nemluví, pozdrav!',
+      grp_notFound:'Skupina nenalezena', grp_confirmDissolve:'Zrušit „{name}“? Zprávy zmizí',
+      grp_confirmLeave:'Opustit „{name}“?', grp_maxTip:'Můžeš vlastnit nejvýše 5 skupin, nejprve některé zruš',
+      grp_youAreOwner:'Jsi vlastník',
+      grp_recall:'Odvolat', grp_recalled:'odvolal zprávu', grp_recallFail:'Odvolání se nezdařilo',
+      loginNeeded:'Nejsi přihlášen', adult_done:'Už ti je 18', adult_left:'Do dospělosti zbývá {n} dní', chip_groups:'Skupiny',
+      micDenied:'Mikrofon je blokován, povolte ho v adresním řádku',
+    },
+    'ja': {
+      mySkin:'現在のスキン', mySkinChange:'変更',
+      skinSecTitle:'スキン見本', skinSecSub:'毎日のチェックインでコインを貯めて、購入後は自動で装着', skinSecCta:'ショップを開く',
+      shop_title:'スキンショップ', shop_guestNoCoins:'ゲストはコインを貯められません', shop_streak:'連続ログイン {n} 日',
+      shop_guestNoCheckin:'ゲストはチェックインできません', shop_checked:'今日はチェックイン済み',
+      shop_checkin:'チェックインでコイン',
+      shop_tipGuest:'ゲストはクラシックカラーしか試せません。登録するとチェックインとスキンがアカウントに残ります。',
+      shop_tip:'毎日チェックインで +10 コイン、3 日連続で +15、7 日で +20。購入後は自動で装着され、次にルームへ入ると反映されます。',
+      shop_free:'無料', shop_using:'使用中', shop_equip:'装着', shop_needSignup:'登録後に購入可', shop_buy:'購入',
+      shop_noCoins:'コイン不足', shop_checkinOk:'チェックイン成功、+{n} コイン（{s} 日連続）',
+      shop_buyOk:'購入して自動装着しました', shop_equipOk:'装着しました。次の対戦から有効',
+      shop_checkinFail:'チェックイン失敗', shop_buyFail:'購入失敗', shop_equipFail:'切り替え失敗',
+      shop_loginFirst:'先にログインしてください',
+      shop_footA:'このゲームが好き？', shop_footB:'Afdian で支援', shop_footC:'ミルクティー1杯でサーバーが長く動きます',
+      shop_footTip:'スキンはゲーム内コインのみ、現金は不要',
+      skin_classic:'クラシック', skin_classicD:'システム割り当ての色、無料',
+      skin_neon:'ネオン紫', skin_neonD:'紫に光る',
+      skin_ice:'アイスブルー', skin_iceD:'落ちた水色',
+      skin_lime:'ライムグリーン', skin_limeD:'芝生より一段明るい',
+      skin_gold:'ゴールド', skin_goldD:'金の光をまとう',
+      skin_rose:'ローズ', skin_roseD:'光を帯びたピンク',
+      skin_rainbow:'レインボー', skin_rainbowD:'区間ごとに色が変わる',
+      skin_shadow:'インク', skin_shadowD:'黒地に白い残像',
+      grp_group:'グループ', grp_create:'グループ作成', grp_createPh:'グループ名（1〜16文字）',
+      grp_search:'検索', grp_searchPh:'グループ名かID', grp_myGroups:'参加中のグループ',
+      grp_noGroups:'まだグループに参加していません', grp_owner:'オーナー', grp_people:'人',
+      grp_enter:'入る', grp_back:'戻る', grp_send:'送信', grp_sendPh:'何か言ってみよう…',
+      grp_manage:'メンバー', grp_requests:'参加申請', grp_agree:'承認', grp_reject:'拒否',
+      grp_kick:'退出させる', grp_addFriend:'友達追加', grp_leave:'退出', grp_dissolve:'グループ解散',
+      grp_me:'私', grp_joined:'参加済み', grp_applied:'申請済み', grp_apply:'参加申請する',
+      grp_created:'グループを作成しました', grp_reqSent:'申請を送信しました。オーナーの承認待ちです',
+      grp_kicked:'グループから外されました', grp_dissolved:'グループは解散しました',
+      grp_reqArrived:'{name} が「{group}」への参加を申請', grp_emptyChat:'まだ誰も発言していません。挨拶しましょう',
+      grp_notFound:'グループが見つかりません', grp_confirmDissolve:'「{name}」を解散しますか？記録は消えます',
+      grp_confirmLeave:'「{name}」を退出しますか？', grp_maxTip:'1人5個まで作成できます。先にいくつか解散してください',
+      grp_youAreOwner:'あなたがオーナーです',
+      grp_recall:'撤回', grp_recalled:'メッセージを撤回しました', grp_recallFail:'撤回に失敗',
+      loginNeeded:'未ログイン', adult_done:'成人になりました', adult_left:'成人まであと {n} 日', chip_groups:'グループ',
+      micDenied:'マイクが拒否されました。アドレスバーで許可してください',
+    },
+    'ko': {
+      mySkin:'현재 스킨', mySkinChange:'변경',
+      skinSecTitle:'스킨 미리보기', skinSecSub:'매일 출석으로 코인을 모으면 구매 후 자동으로 착용됩니다', skinSecCta:'상점 열기',
+      shop_title:'스킨 상점', shop_guestNoCoins:'게스트는 코인을 모을 수 없어요', shop_streak:'연속 출석 {n}일',
+      shop_guestNoCheckin:'게스트는 출석할 수 없어요', shop_checked:'오늘 출석 완료', shop_checkin:'출석하고 코인 받기',
+      shop_tipGuest:'게스트는 클래식 색만 써 볼 수 있어요. 가입하면 출석과 스킨이 계정에 저장됩니다.',
+      shop_tip:'매일 출석 +10 코인, 3일 연속 +15, 7일 +20. 구매하면 자동으로 착용되고 방에 다시 들어가면 적용됩니다.',
+      shop_free:'무료', shop_using:'사용 중', shop_equip:'착용', shop_needSignup:'가입 후 구매 가능', shop_buy:'구매',
+      shop_noCoins:'코인 부족', shop_checkinOk:'출석 완료, +{n} 코인 ({s}일 연속)',
+      shop_buyOk:'구매하고 자동 착용했어요', shop_equipOk:'착용 완료, 다음 판부터 적용',
+      shop_checkinFail:'출석 실패', shop_buyFail:'구매 실패', shop_equipFail:'전환 실패',
+      shop_loginFirst:'먼저 로그인하고 오세요',
+      shop_footA:'이 게임이 좋으신가요?', shop_footB:'Afdian 후원', shop_footC:'밀크티 한 잔 값이면 서버가 오래 돌아갑니다',
+      shop_footTip:'스킨은 게임 코인으로만, 현금은 안 씁니다',
+      skin_classic:'클래식', skin_classicD:'시스템 지정 색, 무료',
+      skin_neon:'네온 퍼플', skin_neonD:'보랏빛으로 빛남',
+      skin_ice:'아이스 블루', skin_iceD:'차분한 물빛',
+      skin_lime:'라임 그린', skin_limeD:'잔디보다 한 단계 밝음',
+      skin_gold:'골드', skin_goldD:'금빛 광채가 있음',
+      skin_rose:'로즈', skin_roseD:'광채가 있는 분홍',
+      skin_rainbow:'무지개', skin_rainbowD:'구간마다 색이 바뀜',
+      skin_shadow:'잉크', skin_shadowD:'검정 위의 흰 잔상',
+      grp_group:'그룹', grp_create:'그룹 만들기', grp_createPh:'그룹 이름 (1~16자)',
+      grp_search:'검색', grp_searchPh:'그룹 이름 또는 ID', grp_myGroups:'내 그룹',
+      grp_noGroups:'아직 참여한 그룹이 없습니다', grp_owner:'방장', grp_people:'명',
+      grp_enter:'들어가기', grp_back:'뒤로', grp_send:'보내기', grp_sendPh:'뭐라고 말해 보세요…',
+      grp_manage:'멤버', grp_requests:'참여 신청', grp_agree:'수락', grp_reject:'거절',
+      grp_kick:'내보내기', grp_addFriend:'친구 추가', grp_leave:'나가기', grp_dissolve:'그룹 삭제',
+      grp_me:'나', grp_joined:'참여함', grp_applied:'신청함', grp_apply:'참여 신청',
+      grp_created:'그룹을 만들었습니다', grp_reqSent:'신청을 보냈습니다. 방장 승인을 기다리세요',
+      grp_kicked:'그룹에서 내보내졌습니다', grp_dissolved:'그룹이 삭제되었습니다',
+      grp_reqArrived:'{name} 님이 「{group}」 참여를 신청했습니다', grp_emptyChat:'아직 아무도 말이 없어요. 인사해 보세요',
+      grp_notFound:'그룹을 찾을 수 없습니다', grp_confirmDissolve:'「{name}」을(를) 삭제할까요? 기록이 사라집니다',
+      grp_confirmLeave:'「{name}」에서 나갈까요?', grp_maxTip:'1인당 최대 5개까지 만들 수 있습니다. 먼저 몇 개를 삭제하세요',
+      grp_youAreOwner:'당신이 방장입니다',
+      grp_recall:'회수', grp_recalled:'메시지를 회수했습니다', grp_recallFail:'회수 실패',
+      loginNeeded:'로그인되지 않음', adult_done:'이제 성인입니다', adult_left:'성인까지 {n}일 남음', chip_groups:'그룹',
+      micDenied:'마이크가 차단되었습니다. 주소창에서 허용해 주세요',
+    },
+    'ru': {
+      mySkin:'Текущий скин', mySkinChange:'Сменить',
+      skinSecTitle:'Скины', skinSecSub:'Ежедневные отметки дают монеты, скин надевается сам', skinSecCta:'Открыть магазин',
+      shop_title:'Магазин скинов', shop_guestNoCoins:'Гости не могут копить монеты', shop_streak:'Серия входов: {n} дн.',
+      shop_guestNoCheckin:'Гости не могут отмечаться', shop_checked:'Сегодня уже отмечено', shop_checkin:'Отметиться за монеты',
+      shop_tipGuest:'Гости могут примерять только классический цвет. После регистрации отметки и скины сохраняются в аккаунте.',
+      shop_tip:'Каждая отметка +10 монет; 3 дня подряд +15, 7 дней +20. Скин надевается автоматически и действует после повторного входа в комнату.',
+      shop_free:'Бесплатно', shop_using:'Используется', shop_equip:'Надеть', shop_needSignup:'Купить после регистрации',
+      shop_buy:'Купить', shop_noCoins:'Мало монет', shop_checkinOk:'Отмечено, +{n} монет (серия {s} дн.)',
+      shop_buyOk:'Куплено и автоматически надето', shop_equipOk:'Надето, действует со следующего раунда',
+      shop_checkinFail:'Не удалось отметить', shop_buyFail:'Не удалось купить', shop_equipFail:'Не удалось переключить',
+      shop_loginFirst:'Сначала войдите, чтобы зайти в магазин',
+      shop_footA:'Нравится игра?', shop_footB:'Поддержать на Afdian', shop_footC:'цена одного чая — и сервер работает долго',
+      shop_footTip:'Скины стоят только игровые монеты, никогда реальные деньги',
+      skin_classic:'Классика', skin_classicD:'Системный цвет, бесплатно',
+      skin_neon:'Неоновый фиолетовый', skin_neonD:'Светится фиолетовым',
+      skin_ice:'Ледяной синий', skin_iceD:'Спокойный водяной синий',
+      skin_lime:'Лимонный', skin_limeD:'Чуть ярче травы',
+      skin_gold:'Золото', skin_goldD:'С золотым сиянием',
+      skin_rose:'Роза', skin_roseD:'Мягкий розовый со свечением',
+      skin_rainbow:'Радуга', skin_rainbowD:'Каждый сегмент другого цвета',
+      skin_shadow:'Чернила', skin_shadowD:'Белые следы на чёрном',
+      grp_group:'Группы', grp_create:'Создать группу', grp_createPh:'Название группы (1–16 симв.)',
+      grp_search:'Поиск', grp_searchPh:'Название или ID группы', grp_myGroups:'Мои группы',
+      grp_noGroups:'Вы ещё не вступили ни в одну группу', grp_owner:'Владелец', grp_people:'чел.',
+      grp_enter:'Войти', grp_back:'Назад', grp_send:'Отправить', grp_sendPh:'Напишите что-нибудь…',
+      grp_manage:'Участники', grp_requests:'Заявки', grp_agree:'Принять', grp_reject:'Отклонить',
+      grp_kick:'Исключить', grp_addFriend:'В друзья', grp_leave:'Выйти', grp_dissolve:'Удалить группу',
+      grp_me:'Я', grp_joined:'Вступил', grp_applied:'Заявка отправлена', grp_apply:'Подать заявку',
+      grp_created:'Группа создана', grp_reqSent:'Заявка отправлена, ждём владельца',
+      grp_kicked:'Вас исключили из группы', grp_dissolved:'Группа удалена',
+      grp_reqArrived:'{name} хочет вступить в «{group}»', grp_emptyChat:'Пока никто не писал, скажите «привет»',
+      grp_notFound:'Группа не найдена', grp_confirmDissolve:'Удалить «{name}»? Все сообщения исчезнут',
+      grp_confirmLeave:'Выйти из «{name}»?', grp_maxTip:'Можно владеть не более 5 группами, сначала удалите лишние',
+      grp_youAreOwner:'Вы владелец',
+      grp_recall:'Отозвать', grp_recalled:'отозвал сообщение', grp_recallFail:'Не удалось отозвать',
+      loginNeeded:'Вы не вошли', adult_done:'Тебе уже 18', adult_left:'До совершеннолетия {n} дн.', chip_groups:'Группы',
+      micDenied:'Доступ к микрофону запрещён, разрешите его в адресной строке',
+    },
+    'de': {
+      mySkin:'Aktueller Skin', mySkinChange:'Ändern',
+      skinSecTitle:'Skin-Vorschau', skinSecSub:'Täglich einchecken bringt Münzen, Skins werden automatisch angelegt', skinSecCta:'Shop öffnen',
+      shop_title:'Skin-Shop', shop_guestNoCoins:'Gäste können keine Münzen sammeln', shop_streak:'Serie: {n} Tage',
+      shop_guestNoCheckin:'Gäste können nicht einchecken', shop_checked:'Heute schon eingecheckt',
+      shop_checkin:'Einchecken für Münzen',
+      shop_tipGuest:'Gäste können nur die klassische Farbe testen. Nach der Registrierung bleiben Check-ins und Skins im Konto.',
+      shop_tip:'Jeder tägliche Check-in +10 Münzen, 3 Tage in Folge +15, 7 Tage +20. Skins werden automatisch angelegt und wirken beim nächsten Raumbeitritt.',
+      shop_free:'Gratis', shop_using:'Aktiv', shop_equip:'Anlegen', shop_needSignup:'Kaufen nach Registrierung',
+      shop_buy:'Kaufen', shop_noCoins:'Zu wenig Münzen', shop_checkinOk:'Eingecheckt, +{n} Münzen ({s} Tage in Folge)',
+      shop_buyOk:'Gekauft und automatisch angelegt', shop_equipOk:'Angelegt, wirkt ab der nächsten Runde',
+      shop_checkinFail:'Check-in fehlgeschlagen', shop_buyFail:'Kauf fehlgeschlagen', shop_equipFail:'Wechsel fehlgeschlagen',
+      shop_loginFirst:'Erst einloggen, dann in den Shop',
+      shop_footA:'Gefällt dir das Spiel?', shop_footB:'Auf Afdian unterstützen', shop_footC:'Der Preis eines Milchtees hält den Server lange am Laufen',
+      shop_footTip:'Skins kosten nur Spielmünzen, nie echtes Geld',
+      skin_classic:'Klassisch', skin_classicD:'Systemfarbe, gratis',
+      skin_neon:'Neonviolett', skin_neonD:'Leuchtet violett',
+      skin_ice:'Eisblau', skin_iceD:'Kühles Wasserblau',
+      skin_lime:'Limonengrün', skin_limeD:'Eine Stufe heller als Gras',
+      skin_gold:'Gold', skin_goldD:'Mit goldenem Schein',
+      skin_rose:'Rosé', skin_roseD:'Zartes Rosa mit Schein',
+      skin_rainbow:'Regenbogen', skin_rainbowD:'Jedes Segment eine andere Farbe',
+      skin_shadow:'Tinte', skin_shadowD:'Weiße Spuren auf Schwarz',
+      grp_group:'Gruppen', grp_create:'Gruppe erstellen', grp_createPh:'Gruppenname (1–16 Zeichen)',
+      grp_search:'Suche', grp_searchPh:'Gruppenname oder ID', grp_myGroups:'Meine Gruppen',
+      grp_noGroups:'Du bist noch in keiner Gruppe', grp_owner:'Besitzer', grp_people:'Mitgl.',
+      grp_enter:'Öffnen', grp_back:'Zurück', grp_send:'Senden', grp_sendPh:'Sag etwas…',
+      grp_manage:'Mitglieder', grp_requests:'Beitrittsanfragen', grp_agree:'Annehmen', grp_reject:'Ablehnen',
+      grp_kick:'Entfernen', grp_addFriend:'Freund hinzufügen', grp_leave:'Verlassen', grp_dissolve:'Gruppe löschen',
+      grp_me:'Ich', grp_joined:'Beigetreten', grp_applied:'Angefragt', grp_apply:'Beitritt anfragen',
+      grp_created:'Gruppe erstellt', grp_reqSent:'Anfrage gesendet, warte auf den Besitzer',
+      grp_kicked:'Du wurdest aus der Gruppe entfernt', grp_dissolved:'Gruppe gelöscht',
+      grp_reqArrived:'{name} möchte „{group}“ beitreten', grp_emptyChat:'Noch keine Nachrichten, sag Hallo!',
+      grp_notFound:'Gruppe nicht gefunden', grp_confirmDissolve:'„{name}“ löschen? Alle Nachrichten gehen verloren',
+      grp_confirmLeave:'„{name}“ verlassen?', grp_maxTip:'Du kannst höchstens 5 Gruppen besitzen, lösche zuerst welche',
+      grp_youAreOwner:'Du bist der Besitzer',
+      grp_recall:'Zurückziehen', grp_recalled:'hat eine Nachricht zurückgezogen', grp_recallFail:'Zurückziehen fehlgeschlagen',
+      loginNeeded:'Nicht eingeloggt', adult_done:'Du bist jetzt 18', adult_left:'Noch {n} Tage bis 18', chip_groups:'Gruppen',
+      micDenied:'Mikrofon blockiert, bitte in der Adressleiste erlauben',
+    }
+  };
+
+  // 单人模式的难度选择（简单 / 普通 / 困难 / 噩梦）。补几大语种，其余语种自动回落英文。
+  var Q = {
+    'en': {
+      solo: '🤖 Solo mode',
+      soloDiffEasy: 'Easy',
+      soloDiffNormal: 'Normal',
+      soloDiffHard: 'Hard',
+      soloDiffNightmare: 'Nightmare',
+      soloDiffTip: 'Choose the solo-mode difficulty'
+    },
+    'zh-CN': {
+      solo: '🤖 单人模式',
+      soloDiffEasy: '简单',
+      soloDiffNormal: '普通',
+      soloDiffHard: '困难',
+      soloDiffNightmare: '噩梦',
+      soloDiffTip: '选择单人模式的难度'
+    },
+    'zh-TW': {
+      solo: '🤖 單人模式',
+      soloDiffEasy: '簡單',
+      soloDiffNormal: '普通',
+      soloDiffHard: '困難',
+      soloDiffNightmare: '噩夢',
+      soloDiffTip: '選擇單人模式的難度'
+    },
+    'ja': {
+      solo: '🤖 ソロモード',
+      soloDiffEasy: 'かんたん',
+      soloDiffNormal: 'ふつう',
+      soloDiffHard: 'むずかしい',
+      soloDiffNightmare: 'ナイトメア',
+      soloDiffTip: 'ソロモードの難易度を選ぶ'
+    },
+    'ko': {
+      solo: '🤖 솔로 모드',
+      soloDiffEasy: '쉬움',
+      soloDiffNormal: '보통',
+      soloDiffHard: '어려움',
+      soloDiffNightmare: '악몽',
+      soloDiffTip: '솔로 모드 난이도를 선택'
+    },
+    'ru': {
+      solo: '🤖 Одиночная игра',
+      soloDiffEasy: 'Легко',
+      soloDiffNormal: 'Обычно',
+      soloDiffHard: 'Сложно',
+      soloDiffNightmare: 'Кошмар',
+      soloDiffTip: 'Выберите сложность'
+    },
+    'de': {
+      solo: '🤖 Solo-Modus',
+      soloDiffEasy: 'Leicht',
+      soloDiffNormal: 'Normal',
+      soloDiffHard: 'Schwer',
+      soloDiffNightmare: 'Albtraum',
+      soloDiffTip: 'Schwierigkeit für den Solo-Modus wählen'
+    }
+  };
+
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    var dict = T[code] || (T[code] = {});
+    for (var k in L[code]) dict[k] = L[code][k];
+  }
+  for (var qc in Q){
+    var qd = T[qc] || (T[qc] = {});
+    for (var qk in Q[qc]) qd[qk] = Q[qc][qk];
+  }
+  // 静态元素可能已经在 i18n.js 里翻译过，这里再刷一遍让新键生效
+  if (typeof window.applyI18n === 'function') window.applyI18n(document);
+})();
+
+/* 补丁 2：通行密钥 / 道具背包 / 聊天增强 / 麦克风
+ * 这几块是后来加的，之前只有写死的中文，英文界面会漏出来。这里补齐 8 种语言，
+ * 其余语种照 i18n.js 的规则回落到英文。
+ */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      passkeyNone:'This account has no passkey yet. Sign in with your password, then add one in Settings',
+      passkeyExpired:'The passkey request expired, try again',
+      passkeyGuest:'Guests cannot use passkeys',
+      passkeyLoginFail:'Sign-in failed, try again',
+      passkeyRegFail:'Could not add the passkey, try again',
+      officialGuard:'Admin key required for the official account',
+      pkLogin:'🔐 Sign in with a passkey', pkTitle:'Passkey (no password)',
+      pkTip:'Bind once, then tap “Sign in with a passkey” on this device and confirm with Touch ID.',
+      pkLoading:'Loading…', pkAdd:'🔐 Add a passkey to this account',
+      pkNeedLogin:'Sign in to manage', pkNone:'No passkey bound yet', pkDelete:'Remove',
+      pkDeleted:'Removed', pkDefault:'Passkey', pkReadFail:'Could not load',
+      pkNotSecure:'Passkeys need https or localhost', pkNoUser:'Enter your username first',
+      pkLoginFirst:'Sign in first', pkStarting:'Starting…', pkStartFail:'Could not start',
+      pkNotAllowed:'No confirmation: you cancelled, or this device has no Touch ID / keychain',
+      pkAlready:'This device is already bound to this account, just sign in with it',
+      pkNotSupported:'This browser has no passkey support, try Safari or Chrome',
+      pkAdded:'✅ Added, you can sign in without a password now', pkFail:'Failed: ',
+      pkLoginFail:'Sign-in failed', pkDomainFail:'Domain check failed: ',
+      roomWord:'Room',
+      roomWord:'房间',
+      roomWord:'房間',
+      roomWord:'ルーム',
+      roomWord:'방',
+      roomWord:'Комната',
+      roomWord:'Raum',
+      roomWord:'Místnost',
+      bagTitle:'🎒 Item bag', bagLoginTip:'Sign in to see it',
+      bagCodePh:'Code (e.g. 8LJ6-AK6W-MJLV)', bagRedeem:'Redeem',
+      bagEmpty:'Your bag is empty, redeem a code to get items',
+      bagUseTip:'Tap an item in game, once per type per life',
+      bagNeedLogin:'Sign in first', bagNeedRoom:'Join a room and start playing first',
+      bagSent:'Sent: {name}', bagNeedCode:'Enter a code first',
+      bagOk:'✅ Redeemed, bag +1', bagFail:'❌ Redeem failed', bagNet:'❌ Network error',
+      bagReadFail:'Could not load the bag',
+      item_revive:'Revive', item_speed:'Speed', item_through:'Pass-through',
+      richLabel:'Rich chat', richHint:'Bold, code blocks and math in chat; off means plain text',
+      micOn:'🎤 Mic on', micOff:'🔴 Mic off', micTitle:'Voice chat with the room',
+      silenceOn:'🔊 Teammates audible', silenceOff:'🔇 Teammates muted',
+      silenceTitle:'Mute every teammate at once',
+      micDenied:'Microphone blocked, allow it in the address bar',
+      micNoDevice:'No microphone found', micFail:'Could not open the microphone'
+    },
+    'zh-CN': {
+      passkeyNone:'这个账号还没设通行密钥，先用密码登录，登录后在设置里添加',
+      passkeyExpired:'通行密钥请求过期了，再试一次',
+      passkeyGuest:'游客不能用通行密钥',
+      passkeyLoginFail:'登录失败，再试一次',
+      passkeyRegFail:'通行密钥没添加成功，再试一次',
+      officialGuard:'官方账号需要管理员密钥',
+      pkLogin:'🔐 用通行密钥登录', pkTitle:'通行密钥（免密码登录）',
+      pkTip:'绑一次，以后在这台设备上点「用通行密钥登录」，按一下 Touch ID 就进去了。',
+      pkLoading:'加载中…', pkAdd:'🔐 给这个账号加通行密钥',
+      pkNeedLogin:'登录后才能管理', pkNone:'还没绑通行密钥', pkDelete:'删除',
+      pkDeleted:'已删除', pkDefault:'通行密钥', pkReadFail:'读取失败',
+      pkNotSecure:'这个地址用不了通行密钥：要 https 或 localhost', pkNoUser:'先填用户名',
+      pkLoginFirst:'先登录再添加', pkStarting:'正在启动…', pkStartFail:'启动失败',
+      pkNotAllowed:'没等到确认：要么点了取消，要么这台机器没有可用的 Touch ID / 钥匙串',
+      pkAlready:'这台设备已经绑过这个账号了，直接去登录页用通行密钥登录',
+      pkNotSupported:'当前浏览器不支持通行密钥，换 Safari 或 Chrome 试试',
+      pkAdded:'✅ 已添加，以后可以免密码登录', pkFail:'失败：',
+      pkLoginFail:'登录失败', pkDomainFail:'域名校验没过：',
+      bagTitle:'🎒 道具背包', bagLoginTip:'登录后显示',
+      bagCodePh:'卡密（如 8LJ6-AK6W-MJLV）', bagRedeem:'兑换',
+      bagEmpty:'背包空的，用卡密换点道具', bagUseTip:'开打后点一下就用，每种每命限 1 次',
+      bagNeedLogin:'先登录', bagNeedRoom:'进房间开打后才能用',
+      bagSent:'已发送：{name}', bagNeedCode:'先输入卡密',
+      bagOk:'✅ 兑换成功，背包 +1', bagFail:'❌ 兑换失败', bagNet:'❌ 网络错误',
+      bagReadFail:'背包读取失败',
+      item_revive:'复活卡', item_speed:'加速卡', item_through:'穿墙卡',
+      richLabel:'聊天增强', richHint:'开启后聊天支持加粗、代码块和数学公式；不开就是纯文本',
+      micOn:'🎤 开麦', micOff:'🔴 关麦', micTitle:'和房间里的人语音聊天',
+      silenceOn:'🔊 队友有声', silenceOff:'🔇 队友已静音',
+      silenceTitle:'一键把队友的声音全关掉',
+      micNoDevice:'没找到麦克风', micFail:'打不开麦克风'
+    },
+    'zh-TW': {
+      passkeyNone:'這個帳號還沒設通行金鑰，先用密碼登入，登入後在設定裡新增',
+      passkeyExpired:'通行金鑰請求過期了，再試一次',
+      passkeyGuest:'訪客不能用通行金鑰',
+      passkeyLoginFail:'登入失敗，再試一次',
+      passkeyRegFail:'通行金鑰沒新增成功，再試一次',
+      officialGuard:'官方帳號需要管理員金鑰',
+      pkLogin:'🔐 用通行金鑰登入', pkTitle:'通行金鑰（免密碼登入）',
+      pkTip:'綁一次，以後在這台裝置上點「用通行金鑰登入」，按一下 Touch ID 就進去了。',
+      pkLoading:'載入中…', pkAdd:'🔐 給這個帳號新增通行金鑰',
+      pkNeedLogin:'登入後才能管理', pkNone:'還沒綁定通行金鑰', pkDelete:'刪除',
+      pkDeleted:'已刪除', pkDefault:'通行金鑰', pkReadFail:'讀取失敗',
+      pkNotSecure:'這個位址用不了通行金鑰：要 https 或 localhost', pkNoUser:'先填使用者名稱',
+      pkLoginFirst:'先登入再新增', pkStarting:'正在啟動…', pkStartFail:'啟動失敗',
+      pkNotAllowed:'沒等到確認：要嘛點了取消，要嘛這台機器沒有可用的 Touch ID / 鑰匙圈',
+      pkAlready:'這台裝置已經綁過這個帳號了，直接去登入頁用通行金鑰登入',
+      pkNotSupported:'目前瀏覽器不支援通行金鑰，換 Safari 或 Chrome 試試',
+      pkAdded:'✅ 已新增，以後可以免密碼登入', pkFail:'失敗：',
+      pkLoginFail:'登入失敗', pkDomainFail:'網域校驗沒過：',
+      bagTitle:'🎒 道具背包', bagLoginTip:'登入後顯示',
+      bagCodePh:'卡密（如 8LJ6-AK6W-MJLV）', bagRedeem:'兌換',
+      bagEmpty:'背包空的，用卡密換點道具', bagUseTip:'開打後點一下就用，每種每命限 1 次',
+      bagNeedLogin:'先登入', bagNeedRoom:'進房間開打後才能用',
+      bagSent:'已送出：{name}', bagNeedCode:'先輸入卡密',
+      bagOk:'✅ 兌換成功，背包 +1', bagFail:'❌ 兌換失敗', bagNet:'❌ 網路錯誤',
+      bagReadFail:'背包讀取失敗',
+      item_revive:'復活卡', item_speed:'加速卡', item_through:'穿牆卡',
+      richLabel:'聊天增強', richHint:'開啟後聊天支援粗體、程式碼區塊和數學公式；不開就是純文字',
+      micOn:'🎤 開麥', micOff:'🔴 關麥', micTitle:'和房間裡的人語音聊天',
+      silenceOn:'🔊 隊友有聲', silenceOff:'🔇 隊友已靜音',
+      silenceTitle:'一鍵把隊友的聲音全關掉',
+      micNoDevice:'沒找到麥克風', micFail:'打不開麥克風'
+    },
+    'ja': {
+      pkLogin:'🔐 パスキーでログイン', pkTitle:'パスキー（パスワードなし）',
+      pkTip:'一度登録すれば、この端末で「パスキーでログイン」を押して Touch ID を確認するだけです。',
+      pkLoading:'読み込み中…', pkAdd:'🔐 このアカウントにパスキーを追加',
+      pkNeedLogin:'ログインすると管理できます', pkNone:'パスキーは未登録です', pkDelete:'削除',
+      pkDeleted:'削除しました', pkDefault:'パスキー', pkReadFail:'読み込みに失敗しました',
+      pkNotSecure:'パスキーは https か localhost でのみ使えます', pkNoUser:'先にユーザー名を入力してください',
+      pkLoginFirst:'先にログインしてください', pkStarting:'起動中…', pkStartFail:'起動できませんでした',
+      pkNotAllowed:'確認が取れませんでした（キャンセル、または Touch ID / キーチェーンが使えない）',
+      pkAlready:'この端末はすでにこのアカウントに登録済みです。ログイン画面からパスキーでログインしてください',
+      pkNotSupported:'このブラウザはパスキーに対応していません。Safari か Chrome をお試しください',
+      pkAdded:'✅ 追加しました。今後はパスワードなしでログインできます', pkFail:'失敗：',
+      pkLoginFail:'ログインに失敗しました', pkDomainFail:'ドメイン検証に失敗：',
+      bagTitle:'🎒 アイテムバッグ', bagLoginTip:'ログインすると表示されます',
+      bagCodePh:'コード（例 8LJ6-AK6W-MJLV）', bagRedeem:'引き換え',
+      bagEmpty:'バッグは空です。コードでアイテムを入手しましょう',
+      bagUseTip:'ゲーム中にタップで使用。種類ごとに1ライフ1回',
+      bagNeedLogin:'先にログインしてください', bagNeedRoom:'ルームに入って開始すると使えます',
+      bagSent:'送信しました：{name}', bagNeedCode:'先にコードを入力してください',
+      bagOk:'✅ 引き換え完了、バッグ +1', bagFail:'❌ 引き換えに失敗', bagNet:'❌ ネットワークエラー',
+      bagReadFail:'バッグを読み込めませんでした',
+      item_revive:'復活カード', item_speed:'スピードカード', item_through:'すり抜けカード',
+      richLabel:'リッチチャット', richHint:'オンにすると太字・コードブロック・数式が使えます。オフならプレーンテキスト',
+      micOn:'🎤 マイクON', micOff:'🔴 マイクOFF', micTitle:'ルームの人とボイスチャット',
+      silenceOn:'🔊 メンバーの音声あり', silenceOff:'🔇 メンバーをミュート中',
+      silenceTitle:'メンバー全員の音声をまとめて切る',
+      micNoDevice:'マイクが見つかりません', micFail:'マイクを開けませんでした'
+    },
+    'ko': {
+      pkLogin:'🔐 패스키로 로그인', pkTitle:'패스키(비밀번호 없이 로그인)',
+      pkTip:'한 번 등록하면 이 기기에서 「패스키로 로그인」을 누르고 Touch ID만 확인하면 됩니다.',
+      pkLoading:'불러오는 중…', pkAdd:'🔐 이 계정에 패스키 추가',
+      pkNeedLogin:'로그인 후 관리할 수 있습니다', pkNone:'등록된 패스키가 없습니다', pkDelete:'삭제',
+      pkDeleted:'삭제했습니다', pkDefault:'패스키', pkReadFail:'불러오지 못했습니다',
+      pkNotSecure:'패스키는 https 또는 localhost에서만 쓸 수 있습니다', pkNoUser:'먼저 사용자 이름을 입력하세요',
+      pkLoginFirst:'먼저 로그인하세요', pkStarting:'시작하는 중…', pkStartFail:'시작하지 못했습니다',
+      pkNotAllowed:'확인을 받지 못했습니다(취소했거나 이 기기에 Touch ID/키체인이 없습니다)',
+      pkAlready:'이 기기는 이미 이 계정에 등록되어 있습니다. 로그인 화면에서 패스키로 로그인하세요',
+      pkNotSupported:'이 브라우저는 패스키를 지원하지 않습니다. Safari나 Chrome을 써 보세요',
+      pkAdded:'✅ 추가했습니다. 이제 비밀번호 없이 로그인할 수 있습니다', pkFail:'실패: ',
+      pkLoginFail:'로그인 실패', pkDomainFail:'도메인 검증 실패: ',
+      bagTitle:'🎒 아이템 가방', bagLoginTip:'로그인하면 표시됩니다',
+      bagCodePh:'코드(예: 8LJ6-AK6W-MJLV)', bagRedeem:'교환',
+      bagEmpty:'가방이 비었습니다. 코드로 아이템을 받아 보세요',
+      bagUseTip:'게임 중에 눌러 사용, 종류별로 한 판에 1회',
+      bagNeedLogin:'먼저 로그인하세요', bagNeedRoom:'방에 들어가 시작한 뒤 사용할 수 있습니다',
+      bagSent:'보냈습니다: {name}', bagNeedCode:'먼저 코드를 입력하세요',
+      bagOk:'✅ 교환 완료, 가방 +1', bagFail:'❌ 교환 실패', bagNet:'❌ 네트워크 오류',
+      bagReadFail:'가방을 불러오지 못했습니다',
+      item_revive:'부활 카드', item_speed:'가속 카드', item_through:'통과 카드',
+      richLabel:'리치 채팅', richHint:'켜면 굵게, 코드 블록, 수식을 쓸 수 있습니다. 끄면 일반 텍스트',
+      micOn:'🎤 마이크 켜기', micOff:'🔴 마이크 끄기', micTitle:'방 사람들과 음성 채팅',
+      silenceOn:'🔊 팀원 소리 켜짐', silenceOff:'🔇 팀원 음소거됨',
+      silenceTitle:'팀원 소리를 한 번에 끄기',
+      micNoDevice:'마이크를 찾지 못했습니다', micFail:'마이크를 열지 못했습니다'
+    },
+    'ru': {
+      pkLogin:'🔐 Вход по ключу доступа', pkTitle:'Ключ доступа (без пароля)',
+      pkTip:'Привяжите один раз — потом на этом устройстве нажмите «Вход по ключу доступа» и подтвердите через Touch ID.',
+      pkLoading:'Загрузка…', pkAdd:'🔐 Добавить ключ доступа к аккаунту',
+      pkNeedLogin:'Войдите, чтобы управлять', pkNone:'Ключ доступа ещё не привязан', pkDelete:'Удалить',
+      pkDeleted:'Удалено', pkDefault:'Ключ доступа', pkReadFail:'Не удалось прочитать',
+      pkNotSecure:'Ключи доступа работают только по https или на localhost', pkNoUser:'Сначала введите имя',
+      pkLoginFirst:'Сначала войдите', pkStarting:'Запуск…', pkStartFail:'Не удалось запустить',
+      pkNotAllowed:'Подтверждение не получено: вы отменили или на устройстве нет Touch ID / связки ключей',
+      pkAlready:'Это устройство уже привязано к аккаунту — просто войдите с ним',
+      pkNotSupported:'Браузер не поддерживает ключи доступа, попробуйте Safari или Chrome',
+      pkAdded:'✅ Добавлено, теперь можно входить без пароля', pkFail:'Ошибка: ',
+      pkLoginFail:'Не удалось войти', pkDomainFail:'Проверка домена не пройдена: ',
+      bagTitle:'🎒 Рюкзак предметов', bagLoginTip:'Видно после входа',
+      bagCodePh:'Код (напр. 8LJ6-AK6W-MJLV)', bagRedeem:'Активировать',
+      bagEmpty:'Рюкзак пуст — активируйте код, чтобы получить предметы',
+      bagUseTip:'Нажмите в игре; каждый тип — раз за жизнь',
+      bagNeedLogin:'Сначала войдите', bagNeedRoom:'Сначала зайдите в комнату и начните игру',
+      bagSent:'Отправлено: {name}', bagNeedCode:'Сначала введите код',
+      bagOk:'✅ Активировано, рюкзак +1', bagFail:'❌ Не удалось активировать', bagNet:'❌ Ошибка сети',
+      bagReadFail:'Не удалось загрузить рюкзак',
+      item_revive:'Карта возрождения', item_speed:'Карта ускорения', item_through:'Карта сквозь стены',
+      richLabel:'Форматированный чат', richHint:'Включает жирный текст, блоки кода и формулы; выключено — простой текст',
+      micOn:'🎤 Микрофон вкл.', micOff:'🔴 Микрофон выкл.', micTitle:'Голосовой чат с комнатой',
+      silenceOn:'🔊 Слышно игроков', silenceOff:'🔇 Игроки заглушены',
+      silenceTitle:'Заглушить всех игроков сразу',
+      micNoDevice:'Микрофон не найден', micFail:'Не удалось открыть микрофон'
+    },
+    'de': {
+      pkLogin:'🔐 Mit Passkey anmelden', pkTitle:'Passkey (ohne Passwort)',
+      pkTip:'Einmal binden – danach hier auf „Mit Passkey anmelden“ tippen und mit Touch ID bestätigen.',
+      pkLoading:'Lädt…', pkAdd:'🔐 Passkey für dieses Konto hinzufügen',
+      pkNeedLogin:'Zum Verwalten anmelden', pkNone:'Noch kein Passkey gebunden', pkDelete:'Entfernen',
+      pkDeleted:'Entfernt', pkDefault:'Passkey', pkReadFail:'Konnte nicht geladen werden',
+      pkNotSecure:'Passkeys brauchen https oder localhost', pkNoUser:'Bitte zuerst den Benutzernamen eingeben',
+      pkLoginFirst:'Bitte zuerst anmelden', pkStarting:'Startet…', pkStartFail:'Konnte nicht starten',
+      pkNotAllowed:'Keine Bestätigung: abgebrochen oder kein Touch ID / Schlüsselbund verfügbar',
+      pkAlready:'Dieses Gerät ist bereits mit dem Konto verbunden – einfach damit anmelden',
+      pkNotSupported:'Dieser Browser unterstützt keine Passkeys, bitte Safari oder Chrome',
+      pkAdded:'✅ Hinzugefügt, Anmeldung ohne Passwort ist jetzt möglich', pkFail:'Fehlgeschlagen: ',
+      pkLoginFail:'Anmeldung fehlgeschlagen', pkDomainFail:'Domain-Prüfung fehlgeschlagen: ',
+      bagTitle:'🎒 Item-Tasche', bagLoginTip:'Nach der Anmeldung sichtbar',
+      bagCodePh:'Code (z. B. 8LJ6-AK6W-MJLV)', bagRedeem:'Einlösen',
+      bagEmpty:'Die Tasche ist leer – löse einen Code ein, um Items zu bekommen',
+      bagUseTip:'Im Spiel antippen, je Typ einmal pro Leben',
+      bagNeedLogin:'Bitte zuerst anmelden', bagNeedRoom:'Erst Raum betreten und starten',
+      bagSent:'Gesendet: {name}', bagNeedCode:'Bitte zuerst einen Code eingeben',
+      bagOk:'✅ Eingelöst, Tasche +1', bagFail:'❌ Einlösen fehlgeschlagen', bagNet:'❌ Netzwerkfehler',
+      bagReadFail:'Tasche konnte nicht geladen werden',
+      item_revive:'Wiederbelebung', item_speed:'Tempo', item_through:'Durchgang',
+      richLabel:'Formatierter Chat', richHint:'Fett, Codeblöcke und Formeln im Chat; aus = reiner Text',
+      micOn:'🎤 Mikro an', micOff:'🔴 Mikro aus', micTitle:'Sprachchat mit dem Raum',
+      silenceOn:'🔊 Mitspieler hörbar', silenceOff:'🔇 Mitspieler stumm',
+      silenceTitle:'Alle Mitspieler auf einmal stummschalten',
+      micNoDevice:'Kein Mikrofon gefunden', micFail:'Mikrofon konnte nicht geöffnet werden'
+    },
+    'cs': {
+      pkLogin:'🔐 Přihlásit se přístupovým klíčem', pkTitle:'Přístupový klíč (bez hesla)',
+      pkTip:'Jednou propojte, pak na tomto zařízení klikněte na „Přihlásit se přístupovým klíčem“ a potvrďte Touch ID.',
+      pkLoading:'Načítání…', pkAdd:'🔐 Přidat přístupový klíč k účtu',
+      pkNeedLogin:'Pro správu se přihlaste', pkNone:'Zatím žádný klíč', pkDelete:'Odebrat',
+      pkDeleted:'Odebráno', pkDefault:'Přístupový klíč', pkReadFail:'Nepodařilo se načíst',
+      pkNotSecure:'Klíče fungují jen na https nebo localhost', pkNoUser:'Nejprve zadejte uživatelské jméno',
+      pkLoginFirst:'Nejprve se přihlaste', pkStarting:'Spouštím…', pkStartFail:'Nepodařilo se spustit',
+      pkNotAllowed:'Bez potvrzení: zrušeno, nebo zařízení nemá Touch ID / klíčenku',
+      pkAlready:'Toto zařízení už je k účtu připojeno, přihlaste se jím',
+      pkNotSupported:'Tento prohlížeč klíče nepodporuje, zkuste Safari nebo Chrome',
+      pkAdded:'✅ Přidáno, nyní se lze přihlásit bez hesla', pkFail:'Chyba: ',
+      pkLoginFail:'Přihlášení se nezdařilo', pkDomainFail:'Kontrola domény selhala: ',
+      bagTitle:'🎒 Batoh předmětů', bagLoginTip:'Zobrazí se po přihlášení',
+      bagCodePh:'Kód (např. 8LJ6-AK6W-MJLV)', bagRedeem:'Uplatnit',
+      bagEmpty:'Batoh je prázdný – uplatněte kód a získejte předměty',
+      bagUseTip:'Klikněte ve hře, každý typ jednou za život',
+      bagNeedLogin:'Nejprve se přihlaste', bagNeedRoom:'Nejprve vstupte do místnosti a začněte hrát',
+      bagSent:'Odesláno: {name}', bagNeedCode:'Nejprve zadejte kód',
+      bagOk:'✅ Uplatněno, batoh +1', bagFail:'❌ Uplatnění selhalo', bagNet:'❌ Chyba sítě',
+      bagReadFail:'Batoh se nepodařilo načíst',
+      item_revive:'Karta oživení', item_speed:'Karta zrychlení', item_through:'Karta průchodu',
+      richLabel:'Formátovaný chat', richHint:'Tučné písmo, bloky kódu a vzorce; vypnuto = prostý text',
+      micOn:'🎤 Mikrofon zap.', micOff:'🔴 Mikrofon vyp.', micTitle:'Hlasový chat s místností',
+      silenceOn:'🔊 Spoluhráči slyšet', silenceOff:'🔇 Spoluhráči ztlumeni',
+      silenceTitle:'Ztlumit všechny spoluhráče najednou',
+      micNoDevice:'Mikrofon nenalezen', micFail:'Mikrofon se nepodařilo otevřít'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
+/* 补丁 4：道具 / 签币 / 撤回 / 限流这些后端错误键的译文
+ * 原来只带中文 msg，英文界面会漏中文；这里补齐三种语言。
+ */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      codeInvalid:'That code does not exist, check for typos',
+      codeUsed:'That code has already been used',
+      killDrop:'{killer} took out {victim} with {item}',
+      guestNoCoin:'Guests cannot earn coins, sign up first',
+      checkedToday:'Already checked in today, come back tomorrow',
+      guestNoSkin:'Guests cannot buy skins, sign up first',
+      officialAllSkins:'The official account has every skin unlocked',
+      alreadyOwned:'You already own this skin',
+      noEnoughCoins:'Not enough coins',
+      notOwned:'You have not bought this skin yet',
+      guestNoItem:'Guests cannot redeem codes, sign up first',
+      recallMissing:'Message not found',
+      recallDone:'That message was already recalled',
+      recallSelfOnly:'You can only recall your own messages',
+      recallTooLate:'Too late to recall, the 5 minute window has passed',
+      noSuchItem:'No such item',
+      notInRoom:'Join a room before using items',
+      roomTooBig:'Items are disabled in rooms this large',
+      itemUsedThisLife:'You already used that item this life',
+      noItem:'You have run out of that item',
+      stillAlive:'You are still alive, save the revive for later',
+      itemUsed:'{name} used a {item}',
+      tooFast:'Too many requests, slow down a bit'
+    },
+    'zh-CN': {
+      codeInvalid:'这个卡密不存在，检查一下有没有打错',
+      codeUsed:'这个卡密已经被用过了',
+      killDrop:'{killer} 用{item}干掉了 {victim}',
+      guestNoCoin:'游客不能领金币，注册个账号再来',
+      checkedToday:'今天已经签到过了，明天再来',
+      guestNoSkin:'游客不能买皮肤，注册个账号再来',
+      officialAllSkins:'官方账号皮肤全部解锁，直接换就行',
+      alreadyOwned:'这个皮肤你已经有了',
+      noEnoughCoins:'金币不够',
+      notOwned:'还没买这个皮肤',
+      guestNoItem:'游客不能用卡密，注册个账号再来',
+      recallMissing:'找不到这条消息',
+      recallDone:'这条消息已经撤回过了',
+      recallSelfOnly:'只能撤回自己发的消息',
+      recallTooLate:'超过 5 分钟，撤不回来了',
+      noSuchItem:'没有这个道具',
+      notInRoom:'要先进房间才能用道具',
+      roomTooBig:'房间人数太多时不能用道具',
+      itemUsedThisLife:'这一条命里这个道具已经用过一次了',
+      noItem:'这个道具用完了，去商店再买一张',
+      stillAlive:'还活着，死了才能用复活卡',
+      itemUsed:'{name} 用了一张{item}',
+      tooFast:'请求太频繁，请稍后再试'
+    },
+    'zh-TW': {
+      codeInvalid:'這個卡密不存在，檢查一下有沒有打錯',
+      codeUsed:'這個卡密已經被用過了',
+      killDrop:'{killer} 用{item}幹掉了 {victim}',
+      guestNoCoin:'訪客不能領金幣，註冊個帳號再來',
+      checkedToday:'今天已經簽到過了，明天再來',
+      guestNoSkin:'訪客不能買造型，註冊個帳號再來',
+      officialAllSkins:'官方帳號造型全部解鎖，直接換就行',
+      alreadyOwned:'這個造型你已經有了',
+      noEnoughCoins:'金幣不夠',
+      notOwned:'還沒買這個造型',
+      guestNoItem:'訪客不能用卡密，註冊個帳號再來',
+      recallMissing:'找不到這則訊息',
+      recallDone:'這則訊息已經收回過了',
+      recallSelfOnly:'只能收回自己發的訊息',
+      recallTooLate:'超過 5 分鐘，收不回來了',
+      noSuchItem:'沒有這個道具',
+      notInRoom:'要先進房間才能用道具',
+      roomTooBig:'房間人數太多時不能用道具',
+      itemUsedThisLife:'這一條命裡這個道具已經用過一次了',
+      noItem:'這個道具用完了，去商店再買一張',
+      stillAlive:'還活著，死了才能用復活卡',
+      itemUsed:'{name} 用了一張{item}',
+      tooFast:'請求太頻繁，請稍後再試'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
+/* 补丁 5：注册/登录/好友这些通用错误键的译文 */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      badRequest:'Bad request', notLoggedIn:'You are not signed in', pleaseLogin:'Please sign in first',
+      emailBad:'That email does not look right, use something like abc@example.com',
+      emailTaken:'That email is already registered', userExists:'That username is taken',
+      userBad:'Username must be 1-16 characters, letters, numbers or Chinese only',
+      userBlocked:'That username contains a blocked word', nameGuestTaken:'That name is in use by a guest, pick another',
+      officialNoDelete:'The official account cannot be deleted', unauthorized:'Not authorized',
+      badPassword:'Wrong password', skinMissing:'No such skin', alreadyFriends:'You two are already friends',
+      notFriends:'You two are not friends yet', emptyMsg:'Cannot send an empty message', paramMissing:'Missing parameters'
+    },
+    'zh-CN': {
+      badRequest:'请求格式错误', notLoggedIn:'未登录', pleaseLogin:'请先登录',
+      emailBad:'邮箱格式不对，要像 abc@example.com 这样', emailTaken:'这个邮箱已经注册过账号了', userExists:'用户名已存在',
+      userBad:'用户名 1-16 字，只允许字母/数字/中文', userBlocked:'用户名含有不允许的字词，换一个吧',
+      nameGuestTaken:'这个名字正被游客使用，换一个吧', officialNoDelete:'官方账号不允许注销',
+      unauthorized:'未授权', badPassword:'密码不对', skinMissing:'没有这个皮肤',
+      alreadyFriends:'你们已经是好友了', notFriends:'你们还不是好友', emptyMsg:'不能发空消息', paramMissing:'参数不完整'
+    },
+    'zh-TW': {
+      badRequest:'請求格式錯誤', notLoggedIn:'未登入', pleaseLogin:'請先登入',
+      emailBad:'電子郵件格式不對，要像 abc@example.com 這樣', emailTaken:'這個信箱已經註冊過帳號了', userExists:'使用者名稱已存在',
+      userBad:'使用者名稱 1-16 字，只允許字母/數字/中文', userBlocked:'使用者名稱含有不允許的字詞，換一個吧',
+      nameGuestTaken:'這個名字正被訪客使用，換一個吧', officialNoDelete:'官方帳號不允許註銷',
+      unauthorized:'未授權', badPassword:'密碼不對', skinMissing:'沒有這個造型',
+      alreadyFriends:'你們已經是好友了', notFriends:'你們還不是好友', emptyMsg:'不能傳空訊息', paramMissing:'參數不完整'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
+/* 补丁 6：注销 / 好友 / 找回密码 / 改名 / 掉线 这些错误键的译文 */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      emailBanned:'An account with this email was banned, so it cannot register again',
+      badPasswordDelete:'Wrong password, account not deleted',
+      guestNoFriend:'Guests cannot use friends, sign up first',
+      cannotSelf:'You cannot add yourself',
+      noSuchPlayer:'No such player',
+      playerGone:'That account no longer exists',
+      officialNoUnfriend:'The official account cannot be removed',
+      guestNoEmail:'Guests have no email bound, cannot reset password',
+      noEmailBound:'This account has no email bound, cannot reset password',
+      mailDown:'Email service is temporarily unavailable, try again later',
+      guestNoReset:'Guests cannot reset the password',
+      codeExpired:'The code expired, send a new one',
+      codeTooMany:'Too many wrong tries, send a new code',
+      pwdLen:'New password must be 4-32 characters',
+      guestNoRename:'Guests cannot rename, sign up first',
+      officialNoRename:'The official account cannot be renamed',
+      sameName:'That is the same as your current name',
+      accountGone:'Account does not exist',
+      authExpired:'Your session expired, please sign in again',
+      needRoomFirst:'Create or join a room first'
+    },
+    'zh-CN': {
+      emailBanned:'这个邮箱以前有账号因违规被封，不能再注册了',
+      badPasswordDelete:'密码不对，注销失败',
+      guestNoFriend:'游客不能用好友功能，注册账号后就可以啦',
+      cannotSelf:'不能加自己',
+      noSuchPlayer:'没有这个玩家',
+      playerGone:'对方账号已经不在了',
+      officialNoUnfriend:'官方好友不能删除',
+      guestNoEmail:'游客没有绑定邮箱，不能重置密码',
+      noEmailBound:'这个账号没有绑定邮箱，无法重置密码',
+      mailDown:'邮箱服务暂时不可用，请稍后再试',
+      guestNoReset:'游客不能重置密码',
+      codeExpired:'验证码已过期，请重新发送',
+      codeTooMany:'错误次数太多，请重新发送验证码',
+      pwdLen:'新密码要 4-32 位',
+      guestNoRename:'游客不能改名，注册账号后才可以',
+      officialNoRename:'官方账号不能改名',
+      sameName:'和现在的名字一样',
+      accountGone:'账号不存在',
+      authExpired:'登录已过期，请重新登录',
+      needRoomFirst:'请先创建或加入房间'
+    },
+    'zh-TW': {
+      emailBanned:'這個信箱以前有帳號因違規被封，不能再註冊了',
+      badPasswordDelete:'密碼不對，註銷失敗',
+      guestNoFriend:'訪客不能用好友功能，註冊帳號後就可以啦',
+      cannotSelf:'不能加自己',
+      noSuchPlayer:'沒有這個玩家',
+      playerGone:'對方帳號已經不在了',
+      officialNoUnfriend:'官方好友不能刪除',
+      guestNoEmail:'訪客沒有綁定信箱，不能重設密碼',
+      noEmailBound:'這個帳號沒有綁定信箱，無法重設密碼',
+      mailDown:'信箱服務暫時不可用，請稍後再試',
+      guestNoReset:'訪客不能重設密碼',
+      codeExpired:'驗證碼已過期，請重新傳送',
+      codeTooMany:'錯誤次數太多，請重新傳送驗證碼',
+      pwdLen:'新密碼要 4-32 位',
+      guestNoRename:'訪客不能改名，註冊帳號後才可以',
+      officialNoRename:'官方帳號不能改名',
+      sameName:'和現在的名字一樣',
+      accountGone:'帳號不存在',
+      authExpired:'登入已過期，請重新登入',
+      needRoomFirst:'請先建立或加入房間'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
+/* 补丁 7：本文件的词典比 i18n.js 晚加载，首屏那一次 applyI18n 拿不到新键，
+ * 会出现「界面是英文、通行密钥按钮还是中文」。加载完成后补刷一遍。 */
+(function(){
+  'use strict';
+  function refresh(){
+    try {
+      if (window.applyI18n) window.applyI18n(document);
+      window.dispatchEvent(new CustomEvent('snakelangchange', { detail:{ lang: document.documentElement.lang } }));
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh);
+  else setTimeout(refresh, 0);
+})();
+
+/* 补丁 8：验证码弹窗 / 麦克风静音这几处新键 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { hcError:'The human check failed, please refresh and try again',
+            sentTo:'Sent to ', muteOn:'Mute this person', muteOff:'Unmute this person' },
+    'zh-CN': { hcError:'人机验证出错了，请刷新页面重试',
+            sentTo:'发到：', muteOn:'静音这个人的声音', muteOff:'取消静音' },
+    'zh-TW': { hcError:'人機驗證出錯了，請重新整理頁面再試',
+            sentTo:'發到：', muteOn:'靜音這個人的聲音', muteOff:'取消靜音' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
+/* 补丁 9：带数字的提示（限流、验证码剩余次数、禁言剩余时间） */
+(function(){
+  'use strict';
+  var L = {
+    'en': { mutedLeft:'You are muted, wait {t}', codeWrongLeft:'Wrong code, {n} tries left',
+            tooFast:'Too many requests, try again in {n} seconds' },
+    'zh-CN': { mutedLeft:'你正在禁言中，还需等待 {t}', codeWrongLeft:'验证码不对，还可以试 {n} 次',
+            tooFast:'发太频繁了，{n} 秒后再试' },
+    'zh-TW': { mutedLeft:'你正在禁言中，還需等待 {t}', codeWrongLeft:'驗證碼不對，還可以試 {n} 次',
+            tooFast:'發太頻繁了，{n} 秒後再試' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
+/* 补丁 10：https 页面连 http 后端时的提示 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { mixedContent:'This page is https but the backend is http, the browser blocks it. Use an https backend address.' },
+    'zh-CN': { mixedContent:'这个页面是 https，后端是 http，浏览器会拦掉请求。请把后端换成 https 地址。' },
+    'zh-TW': { mixedContent:'這個頁面是 https，後端是 http，瀏覽器會攔掉請求。請把後端換成 https 位址。' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();

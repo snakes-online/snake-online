@@ -917,3 +917,19 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 补丁 10：https 页面连 http 后端时的提示 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { mixedContent:'This page is https but the backend is http, the browser blocks it. Use an https backend address.' },
+    'zh-CN': { mixedContent:'这个页面是 https，后端是 http，浏览器会拦掉请求。请把后端换成 https 地址。' },
+    'zh-TW': { mixedContent:'這個頁面是 https，後端是 http，瀏覽器會攔掉請求。請把後端換成 https 位址。' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();

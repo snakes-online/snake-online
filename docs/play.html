@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script>if(location.protocol!=="file:"){var b=document.createElement("base");b.href="/";document.head.appendChild(b);}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="appTitle">多人联机贪吃蛇</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=20261205a">
+<script>
+// 提前应用主题，避免先闪一下深色再变浅色
+try {
+  var _s = JSON.parse(localStorage.getItem('snakeSettings') || '{}');
+  if (_s.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+} catch (e) {}
+</script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 面板 1：登录 / 注册 ============ -->
+  <div id="panel-auth" class="panel-wrap">
+    <div class="auth-card">
+      <div class="lang-row">
+        <select id="langSel" class="lang-sel" aria-label="Language">
+          <option value="en">English</option>
+          <option value="uk">Українська</option>
+          <option value="cs">Čeština</option>
+          <option value="zh-CN">简体中文</option>
+          <option value="zh-TW">繁体中文</option>
+          <option value="hu">Magyar</option>
+          <option value="es">Español</option>
+          <option value="fa">فارسی</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="pl">Polski</option>
+          <option value="id">Indonesian</option>
+          <option value="fi">Suomi</option>
+          <option value="ml">മലയാളം</option>
+          <option value="ja">日本語</option>
+          <option value="nl">Nederlands</option>
+          <option value="it">Italiano</option>
+          <option value="ru">Русский</option>
+          <option value="pt-PT">Português (Portugal)</option>
+          <option value="pt-BR">Português (Brasil)</option>
+          <option value="eo">Esperanto</option>
+          <option value="ko">한국어</option>
+          <option value="ar">العربي</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="da">Dansk</option>
+          <option value="el">Ελληνικά</option>
+          <option value="tr">Türkçe</option>
+          <option value="no">Norsk</option>
+          <option value="ro">Română</option>
+          <option value="ka">ქართული</option>
+          <option value="af">Afrikaans</option>
+          <option value="sq">Shqip</option>
+          <option value="am">አማርኛ</option>
+          <option value="az">Azərbaycan</option>
+          <option value="be">Беларуская</option>
+          <option value="bn">বাংলা</option>
+          <option value="bs">Bosanski</option>
+          <option value="bg">Български</option>
+          <option value="ca">Català</option>
+          <option value="cy">Cymraeg</option>
+          <option value="et">Eesti</option>
+          <option value="eu">Euskara</option>
+          <option value="ga">Gaeilge</option>
+          <option value="gl">Galego</option>
+          <option value="hr">Hrvatski</option>
+          <option value="is">Íslenska</option>
+          <option value="he">עברית</option>
+          <option value="hi">हिन्दी</option>
+          <option value="hy">Հայերեն</option>
+          <option value="km">ខ្មែរ</option>
+          <option value="kk">Қазақша</option>
+          <option value="ky">Кыргызча</option>
+          <option value="lo">ລາວ</option>
+          <option value="lt">Lietuvių</option>
+          <option value="lv">Latviešu</option>
+          <option value="mk">Македонски</option>
+          <option value="mt">Malti</option>
+          <option value="mn">Монгол</option>
+          <option value="my">မြန်မာ</option>
+          <option value="ne">नेपाली</option>
+          <option value="nb">Norsk bokmål</option>
+          <option value="nn">Norsk nynorsk</option>
+          <option value="uz">Oʻzbekcha</option>
+          <option value="pa">ਪੰਜਾਬੀ</option>
+          <option value="sr">Српски</option>
+          <option value="si">සිංහල</option>
+          <option value="sk">Slovenčina</option>
+          <option value="sl">Slovenščina</option>
+          <option value="sv">Svenska</option>
+          <option value="sw">Kiswahili</option>
+          <option value="ta">தமிழ்</option>
+          <option value="te">తెలుగు</option>
+          <option value="th">ไทย</option>
+          <option value="ur">اردو</option>
+        </select>
+      </div>
+      <h1 data-i18n="appTitle">🐍 多人联机贪吃蛇</h1>
+      <p class="auth-sub" data-i18n="authSub">注册账号 → 进大厅 → 创建或加入房间开战</p>
+      <p class="feedback-line">🐞 <span data-i18n="feedback">Bug 反馈</span>：<a href="mailto:nqzyy@hotmail.com">nqzyy@hotmail.com</a></p>
+      <div class="auth-tabs">
+        <button class="tab active" data-tab="login" data-i18n="login">登录</button>
+        <button class="tab" data-tab="register" data-i18n="register">注册</button>
+      </div>
+      <div class="auth-body">
+        <input id="authUser" maxlength="16" placeholder="用户名（字母/数字/中文）" data-i18n-ph="username" autocomplete="username">
+        <input id="authPass" type="password" maxlength="32" placeholder="密码（4-32 位）" data-i18n-ph="password" autocomplete="current-password">
+        <div id="regExtra" class="hidden">
+          <input id="authEmail" type="email" maxlength="100" placeholder="邮箱（注册必填，用于账号追溯）" data-i18n-ph="email" autocomplete="email">
+          <div id="mailCodeBox" class="hidden">
+            <div class="code-row">
+              <input id="authCode" maxlength="6" inputmode="numeric" placeholder="6 位验证码" data-i18n-ph="code6">
+              <button id="sendCodeBtn" type="button">发送验证码</button>
+            </div>
+            <p id="codeTip" class="muted"></p>
+          </div>
+        </div>
+        <p id="noMailTip" class="muted hidden" data-i18n="noMailTip">照图片里的 4 个字符填写就能注册</p>
+        <div id="captchaBox" class="hidden">
+          <img id="captchaImg" class="captcha-img" alt="图片验证码">
+          <div class="code-row">
+            <input id="captchaInput" maxlength="4" placeholder="图片里的 4 个字符" data-i18n-ph="captchaPh" autocomplete="off">
+            <button id="captchaRefresh" type="button" data-i18n="refreshImg">换一张</button>
+          </div>
+        </div>
+        <div id="hcaptchaBox" class="hcaptcha-box"></div>
+        <label id="agreeRow" class="agree-row hidden">
+          <input type="checkbox" id="agreeBox">
+          <span><span data-i18n="agreePrefix">我已阅读并同意</span><a href="terms.html#terms" target="_blank" rel="noopener" data-i18n="termsLink">《服务条款》</a><span data-i18n="andWord">和</span><a href="terms.html#privacy" target="_blank" rel="noopener" data-i18n="privacyLink">《隐私政策》</a><span data-i18n="agreeSuffix"></span></span>
+        </label>
+        <button id="authBtn">登录</button>
+        <button id="passkeyLoginBtn" type="button" class="guest-btn" style="margin-top:8px" data-i18n="pkLogin">🔐 用通行密钥登录</button>
+        <p id="authErr" class="error"></p>
+        <button id="guestBtn" type="button" class="guest-btn">🎮 <span data-i18n="guestBtn">游客试玩</span></button>
+        <p class="guest-note" data-i18n="guestNote">没邮箱也能玩：加入房间即可，不保存记录</p>
+        <div id="oauthRow" class="oauth-row hidden">
+          <div class="oauth-title" data-i18n="quickLogin">快捷登录</div>
+          <button type="button" class="oauth-btn" data-p="microsoft">Microsoft</button>
+          <button type="button" class="oauth-btn" data-p="google">Google</button>
+          <button type="button" class="oauth-btn" data-p="github">GitHub</button>
+        </div>
+      </div>
+      <div class="auth-foot">
+        <p data-i18n="foot1">⌨️ 电脑：方向键 / WASD 控制，死亡后空格重生</p>
+        <p data-i18n="foot2">🍎 吃食物变长，撞墙 / 撞自己 / 撞别人 = 失败</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 面板 2：大厅（登录后） ============ -->
+  <div id="panel-lobby" class="panel-wrap hidden">
+    <div class="lobby-header">
+      <div class="lobby-brand" data-i18n="appTitle">🐍 联机贪吃蛇</div>
+      <div class="lobby-user">
+        <span id="lobbyUserName" data-i18n="guest">游客</span>
+        <span id="lobbyBest">最高分 0</span>
+        <span id="adultCountdown" style="font-size:12px;opacity:.72;cursor:default"></span>
+        <button id="settingsBtn" class="ghost-btn" data-i18n="settings">⚙️ 设置</button>
+        <button id="adminBtn" onclick="window.open('admin.html','_blank')" data-i18n="admin">管理后台</button>
+        <button id="logoutBtn" data-i18n="logout">退出</button>
+        <button id="deleteAcctBtn" style="color:#ef4444" data-i18n="deleteAccount">注销账号</button>
+      </div>
+    </div>
+    <div class="lobby-body">
+      <!-- 左：房间列表 + 创建 -->
+      <div class="lobby-left">
+        <h3><span data-i18n="roomList">🏠 房间列表</span><button id="refreshRooms" class="ghost-btn" data-i18n="refresh">刷新</button></h3>
+        <div id="roomList" class="room-list"></div>
+
+        <div id="guestTip" class="guest-tip hidden" data-i18n="guestTip">🎮 游客模式：不能在大厅发言 · 只能加入别人的房间 · 成绩不上排行榜 · 不留记录</div>
+
+        <div id="createRoomBox">
+          <h3 style="margin-top:18px" data-i18n="createRoom">➕ 创建房间</h3>
+          <div class="create-room">
+            <input id="newRoomName" maxlength="20" placeholder="房间名" data-i18n-ph="roomName">
+            <input id="newRoomPass" maxlength="32" placeholder="密码（可选）" data-i18n-ph="passOptional">
+            <button id="createRoomBtn" data-i18n="createJoin">创建并自动加入</button>
+          </div>
+          <div class="create-room" style="margin-top:10px">
+            <select id="soloBot" class="solo-bot" data-i18n-title="soloDiffTip">
+              <option value="easy" data-i18n="soloDiffEasy">简单</option>
+              <option value="normal" selected data-i18n="soloDiffNormal">普通</option>
+              <option value="hard" data-i18n="soloDiffHard">困难</option>
+              <option value="nightmare" data-i18n="soloDiffNightmare">噩梦</option>
+            </select>
+            <button id="soloBtn" style="flex:1" data-i18n="solo">🤖 单人模式</button>
+          </div>
+        </div>
+
+        <!-- 大厅聊天 -->
+        <h3 style="margin-top:18px" data-i18n="lobbyChat">💬 大厅聊天</h3>
+        <div class="chat-box" id="lobbyChat"></div>
+        <div class="chat-input">
+          <input id="lobbyChatInput" maxlength="200" placeholder="说点什么..." data-i18n-ph="chatPh">
+          <button id="lobbyChatSend" data-i18n="send">发送</button>
+        </div>
+      </div>
+
+      <!-- 右：好友 / 所有玩家 / 排行榜 -->
+      <div class="lobby-right">
+        <div class="my-skin" id="mySkinBox">
+          <div class="my-skin-head">
+            <span><span class="ms-emoji">🎨</span> <span data-i18n="mySkin">当前皮肤</span></span>
+            <a href="#" class="my-skin-change" id="mySkinChange" data-i18n="mySkinChange">更换</a>
+          </div>
+          <div class="my-skin-row">
+            <span class="my-skin-dots" id="mySkinDots"></span>
+            <span class="my-skin-name" id="mySkinName">—</span>
+          </div>
+        </div>
+
+        <h3 data-i18n="friends">👥 好友</h3>
+        <div id="friendReqBox"></div>
+        <div id="friendList" class="people-list"></div>
+
+        <h3 style="margin-top:16px" data-i18n="allPlayers">🌐 所有玩家</h3>
+        <div class="chat-input" style="margin-bottom:6px">
+          <input id="playerSearch" maxlength="16" placeholder="搜索玩家名..." data-i18n-ph="searchPh">
+        </div>
+        <div id="playerList" class="people-list"></div>
+
+        <h3 style="margin-top:16px" data-i18n="rank">🏆 排行榜 Top 20</h3>
+        <ol id="rankList"></ol>
+        <div class="bag-block">
+        <h3 style="margin-top:14px" data-i18n="bagTitle">🎒 道具背包</h3>
+        <div class="bag-grid" data-bag><p class="muted" style="font-size:12px" data-i18n="bagLoginTip">登录后显示</p></div>
+        <div class="bag-redeem">
+          <input class="bag-code" maxlength="14" placeholder="卡密（如 8LJ6-AK6W-MJLV）" data-i18n-ph="bagCodePh" autocomplete="off">
+          <button type="button" class="bag-btn" data-i18n="bagRedeem">兑换</button>
+        </div>
+        <p class="bag-tip muted" style="font-size:12px;margin:6px 0 0"></p>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 设置（登录后可从大厅打开） ============ -->
+  <div id="settingsModal" class="modal-mask hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span data-i18n="settings">⚙️ 设置</span>
+        <button id="settingsClose" class="ghost-btn" data-i18n="close">关闭</button>
+      </div>
+
+      <div class="set-group">
+        <label data-i18n="defaultSpeed">默认速度</label>
+        <div class="set-row" id="setSpeeds">
+          <button type="button" class="speed-btn" data-ms="300" data-i18n="slow">慢速</button>
+          <button type="button" class="speed-btn" data-ms="200" data-i18n="normal">标准</button>
+          <button type="button" class="speed-btn" data-ms="110" data-i18n="fast">快速</button>
+          <button type="button" class="speed-btn" data-ms="50" data-i18n="ultra">超快</button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <label data-i18n="theme">界面主题</label>
+        <div class="set-row" id="setThemes">
+          <button type="button" class="theme-btn" data-theme="dark" data-i18n="themeDark">深色</button>
+          <button type="button" class="theme-btn" data-theme="light" data-i18n="themeLight">浅色</button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <label data-i18n="langLabel">界面语言</label>
+        <div class="set-row">
+          <select id="setLangSel" class="lang-sel" aria-label="Language"></select>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <label id="richLabel" data-i18n="richLabel">聊天增强</label>
+        <div class="set-row" id="setRich">
+          <button type="button" class="speed-btn rich-btn" data-rich="md">Markdown</button>
+          <button type="button" class="speed-btn rich-btn" data-rich="tex">LaTeX</button>
+        </div>
+        <p id="richHint" class="set-tip" data-i18n="richHint">开启后聊天支持加粗、代码块和数学公式；不开就是纯文本</p>
+        <div id="richPreview" class="set-tip rt-preview" style="display:none"></div>
+      </div>
+
+      <div class="set-group" id="setNameGroup">
+        <label data-i18n="accountName">账号名字</label>
+        <div class="set-row">
+          <input id="setNameInput" maxlength="16" placeholder="新用户名" data-i18n-ph="namePh">
+          <button id="setNameBtn" data-i18n="saveName">改名</button>
+        </div>
+        <p id="setNameTip" class="set-tip" data-i18n="nameTip">改名后排行榜、好友关系都会跟着变</p>
+      </div>
+
+      <div class="set-group" id="passGroup">
+        <label data-i18n="resetTitle">重置密码</label>
+        <p class="set-tip" data-i18n="resetHint">验证码会发到你注册时填的邮箱</p>
+        <div class="set-row">
+          <input id="resetCode" maxlength="6" inputmode="numeric" placeholder="6 位验证码" data-i18n-ph="code6">
+          <button id="resetSendBtn" type="button" data-i18n="resetSend">发送验证码</button>
+        </div>
+        <div class="set-row">
+          <input id="resetPass" type="password" maxlength="32" placeholder="新密码（4-32 位）" data-i18n-ph="newPassPh">
+          <button id="resetPassBtn" type="button" data-i18n="resetConfirm">确认重置</button>
+        </div>
+        <p id="resetTip" class="set-tip"></p>
+      </div>
+
+      <div class="set-group" id="passkeyGroup">
+        <label data-i18n="pkTitle">通行密钥（免密码登录）</label>
+        <p class="set-tip" data-i18n="pkTip">绑一次，以后在这台设备上点「用通行密钥登录」，按一下 Touch ID 就进去了。</p>
+        <div id="passkeyList"><p class="set-tip" data-i18n="pkLoading">加载中…</p></div>
+        <button id="passkeyAddBtn2" type="button" class="ghost-btn" style="width:100%;margin-top:8px" data-i18n="pkAdd">🔐 给这个账号加通行密钥</button>
+        <p class="set-tip pk-tip"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 面板 3：游戏（加入房间后） ============ -->
+  <div id="panel-game" class="panel-wrap hidden">
+    <div id="stage">
+      <div id="topbar">
+        <div class="brand"><span data-i18n="appTitle">🐍 多人贪吃蛇</span> · <span id="curRoomName" data-i18n="roomWord">房间</span></div>
+        <div id="hud">
+          <span id="myScore" class="hud-item">得分 0</span>
+          <span id="online" class="hud-item">在线 0 人</span>
+          <span id="ping" class="hud-item">延迟 -</span>
+        </div>
+      </div>
+      <div id="canvasWrap">
+        <canvas id="game" width="840" height="600"></canvas>
+
+        <!-- 加入房间菜单（选择速度 + 服务器） -->
+        <div id="menu" class="overlay">
+          <div class="panel">
+            <h2><span data-i18n="enterPrefix">进入：</span><span id="enterRoomName"></span></h2>
+            <div class="speed-row" id="speedRow">
+              <button type="button" class="speed-btn" data-ms="300" data-i18n="slow">慢速</button>
+              <button type="button" class="speed-btn active" data-ms="200" data-i18n="normal">标准</button>
+              <button type="button" class="speed-btn" data-ms="110" data-i18n="fast">快速</button>
+              <button type="button" class="speed-btn" data-ms="50" data-i18n="ultra">超快</button>
+            </div>
+            <button id="enterBtn" data-i18n="enterRoom">进入房间</button>
+            <p id="menuError" class="error"></p>
+          </div>
+        </div>
+
+        <!-- 死亡提示 -->
+        <div id="dead" class="overlay hidden">
+          <div class="panel small">
+            <h2 data-i18n="died">你挂了 💀</h2>
+            <p id="deadReason" class="sub"></p>
+            <p><span data-i18n="roundScore">本局得分：</span><b id="deadScore">0</b></p>
+            <button id="respawnBtn" data-i18n="respawn">马上重生（空格）</button>
+          </div>
+        </div>
+
+        <!-- 断线提示 -->
+        <div id="toast" class="hidden"></div>
+      </div>
+    </div>
+
+    <!-- 右侧：房间成员 + 房间聊天 + 设置 -->
+    <aside id="sidebar">
+      <div class="sidebar-head">
+        <h3 data-i18n="members">👥 房间成员</h3>
+        <button id="micBtn" class="ghost-btn" title="和房间里的人语音聊天" data-i18n="micOn" data-i18n-title="micTitle">🎤 开麦</button>
+        <button id="silenceBtn" class="ghost-btn" title="一键把队友的声音全关掉" data-i18n="silenceOn" data-i18n-title="silenceTitle">🔊 队友有声</button>
+        <button id="leaveBtn" class="ghost-btn" data-i18n="leaveRoom">离开房间</button>
+      </div>
+      <ul id="memberList" class="member-list"></ul>
+
+      <h3 style="margin-top:14px" data-i18n="roomChat">💬 房间聊天</h3>
+      <div class="chat-box" id="roomChat"></div>
+      <div class="chat-input">
+        <input id="roomChatInput" maxlength="200" placeholder="聊天（按 Enter 发送）" data-i18n-ph="roomChatPh">
+      </div>
+
+      <div class="bag-block">
+        <h3 style="margin-top:14px" data-i18n="bagTitle">🎒 道具背包</h3>
+        <div class="bag-grid" data-bag><p class="muted" style="font-size:12px" data-i18n="bagLoginTip">登录后显示</p></div>
+        <div class="bag-redeem">
+          <input class="bag-code" maxlength="14" placeholder="卡密（如 8LJ6-AK6W-MJLV）" data-i18n-ph="bagCodePh" autocomplete="off">
+          <button type="button" class="bag-btn" data-i18n="bagRedeem">兑换</button>
+        </div>
+        <p class="bag-tip muted" style="font-size:12px;margin:6px 0 0"></p>
+      </div>
+
+      <h3 style="margin-top:14px" data-i18n="settings">⚙️ 设置</h3>
+      <div class="speed-row" id="speedRow2">
+        <button type="button" class="speed-btn" data-ms="300" data-i18n="slow">慢</button>
+        <button type="button" class="speed-btn active" data-ms="200" data-i18n="normal">标</button>
+        <button type="button" class="speed-btn" data-ms="110" data-i18n="fast">快</button>
+        <button type="button" class="speed-btn" data-ms="50" data-i18n="ultra">超</button>
+      </div>
+      <p class="muted" id="serverAddr"></p>
+    </aside>
+  </div>
+
+  <!-- ============ 好友私聊小窗口 ============ -->
+  <div id="dmBox" class="dm-box hidden">
+    <div class="dm-head">
+      <span id="dmTitle" data-i18n="dm">私聊</span>
+      <button id="dmClose" class="ghost-btn" data-i18n="close">关闭</button>
+    </div>
+    <div id="dmMsgs" class="chat-box dm-msgs"></div>
+    <div class="chat-input">
+      <input id="dmInput" maxlength="200" placeholder="发消息（Enter 发送）" data-i18n-ph="dmPh">
+      <button id="dmSend" data-i18n="send">发送</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  // 成年倒计时彩蛋：目标日 2036-03-26（本地零点）
+  var TARGET = new Date(2036, 2, 26, 0, 0, 0).getTime();
+  function tick(){
+    var el = document.getElementById('adultCountdown');
+    if (!el) return;
+    var left = TARGET - Date.now();
+    var tr = function(k, v){ return typeof window.t === 'function' ? window.t(k, v) : null; };
+    if (left <= 0){ el.textContent = '🎉 ' + (tr('adult_done') || '已成年'); el.title = '2036-03-26'; return; }
+    el.textContent = '⏳ ' + (tr('adult_left', { n: Math.floor(left / 86400000) }) || ('距离成年还有 ' + Math.floor(left / 86400000) + ' 天'));
+    el.title = '2036-03-26';
+  }
+  tick();
+  setInterval(tick, 600000);
+  // 内联脚本比 i18n.js 先跑，那时还没有 t()，等 DOM 就绪后补画一次
+  document.addEventListener('DOMContentLoaded', tick);
+  window.addEventListener('load', tick);
+  window.addEventListener('snakelangchange', tick);
+})();
+</script>
+<script src="config.js"></script>
+<script src="i18n.js?v=20261120a"></script>
+<script src="lang-late.js?v=20261206j"></script>
+<script src="richtext.js?v=20261121b"></script>
+<script src="route.js?v=20261206a"></script>
+<script src="game.js?v=20261206i"></script>
+<script src="groups.js?v=20261206c"></script>
+<script src="shop.js?v=20261206c"></script>
+  <!-- Cookie 提示条：只问一次，选择记在本地 -->
+  <div id="cookieBar" class="cookie-bar hidden">
+    <div class="cookie-text" data-i18n="cookie_notice">我们用 Cookie 记住你的登录状态和语言偏好，不用于广告。</div>
+    <div class="cookie-actions">
+      <a class="cookie-more" href="terms.html#privacy" data-i18n="cookie_more">了解更多</a>
+      <button id="cookieAccept" data-i18n="cookie_accept">知道了</button>
+    </div>
+  </div>
+</body>
+</html>

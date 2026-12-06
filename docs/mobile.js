@@ -1,0 +1,1556 @@
+'use strict';
+/*
+ * 多人联机贪吃蛇 —— 手机版完整客户端
+ * 三面板：auth → lobby → game
+ * 输入：虚拟十字键 + 屏幕滑动
+ */
+
+// ============================================================
+//  面板切换
+// ============================================================
+const $ = id => document.getElementById(id);
+const panels = { auth: $('panel-auth'), lobby: $('panel-lobby'), game: $('panel-game') };
+let currentPanel = null;
+function showPanel(name){
+  if (currentPanel === name) return;
+  currentPanel = name;
+  panels.auth.classList.toggle('hidden', name !== 'auth');
+  panels.lobby.classList.toggle('hidden', name !== 'lobby');
+  panels.game.classList.toggle('hidden', name !== 'game');
+  if (name === 'lobby') refreshMySkinChip();
+}
+
+// ============================================================
+//  当前皮肤（大厅头部小徽章）
+// ============================================================
+const SKIN_COLORS = {
+  classic:{ c:['#22c55e'] }, neon:{ c:['#a855f7'] }, ice:{ c:['#38bdf8'] }, lime:{ c:['#a3e635'] },
+  gold:{ c:['#facc15'], glow:1 }, rose:{ c:['#fb7185'], glow:1 },
+  rainbow:{ c:['#f472b6','#facc15','#22d3ee','#a3e635','#a855f7'] }, shadow:{ c:['#f8fafc'], glow:1 }
+};
+let mySkinId = 'classic';
+function renderMySkinChip(id){
+  mySkinId = id || 'classic';
+  const chip = $('mySkinChip');
+  if (!chip) return;
+  const sk = SKIN_COLORS[mySkinId] || SKIN_COLORS.classic;
+  chip.innerHTML = '';
+  for (let i = 0; i < 4; i++){
+    const d = document.createElement('i');
+    const c = sk.c.length > 1 ? sk.c[i % sk.c.length] : sk.c[0];
+    d.style.background = c;
+    if (sk.glow) d.style.boxShadow = '0 0 6px ' + c;
+    chip.appendChild(d);
+  }
+  const n = (typeof t === 'function') ? t('skin_' + mySkinId) : mySkinId;
+  chip.title = (n && n.indexOf('skin_') !== 0) ? n : mySkinId;
+}
+async function refreshMySkinChip(){
+  if (!authToken && !localStorage.getItem('snakeUser')){ renderMySkinChip('classic'); return; }
+  try {
+    const d = await api('/api/shop');
+    renderMySkinChip((d && d.ok && d.skin) || 'classic');
+  } catch (e){ renderMySkinChip('classic'); }
+}
+window.addEventListener('skinchanged', e => renderMySkinChip((e.detail && e.detail.skin) || 'classic'));
+window.addEventListener('snakelangchange', () => renderMySkinChip(mySkinId));
+
+// ============================================================
+//  HTTP API
+// ============================================================
+// API 地址推导：与 WebSocket 同源逻辑
+// - 同源（Mac 直接访问 / 局域网）：用 location.origin
+// - 本机 server：file:// 或非 https 页面探测 localhost:8180
+// - 其他（如 Cloudflare Pages）：用 Funnel 公网地址
+const FALLBACK_WS = 'wss://snake-online.hostless.app';
+const FALLBACK_HTTP = 'https://snake-online.hostless.app';
+let API_BASE = FALLBACK_HTTP;
+let WS_BASE_OVERRIDE = null;
+
+// 手动指定后端：config.js 里的 window.SNAKE_BACKEND，或地址栏 ?api=http://host:端口
+function configuredBackend(){
+  var q = new URLSearchParams(location.search).get('api');
+  var b = q || (window.SNAKE_BACKEND || '');
+  return String(b || '').replace(/\/+$/, '');
+}
+function wsFromBackend(base){
+  return base.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
+}
+
+// 探测：同源是不是游戏服务器？本机有没有 server？都没有就保持 Funnel
+async function detectLocalServer(){
+  var forced = configuredBackend();
+  if (forced){
+    API_BASE = forced;
+    WS_BASE_OVERRIDE = wsFromBackend(forced);
+    if (location.protocol === 'https:' && forced.indexOf('http:') === 0){
+      console.warn('[snake] 页面是 https，后端是 http，浏览器会拦截请求：' + forced);
+      setTimeout(function(){ if (typeof hcNotice === 'function') hcNotice(t('mixedContent')); }, 1200);
+    }
+    return;
+  }
+  if (/^https?:$/.test(location.protocol)) {
+    try {
+      const r = await fetch(location.origin + '/api/scores', { signal: AbortSignal.timeout(1500) });
+      // 必须真的是游戏服务器回的 JSON 才算数：静态托管对未知路径可能回 200 + 首页 HTML
+      if (r.ok && (r.headers.get('content-type') || '').includes('json')){
+        const d = await r.json();
+        if (d && d.ok === true){ API_BASE = location.origin; return; }
+      }
+    } catch {}
+  }
+  // 手机版也只在 http 页面（本地调试）才探本机，真机打开一律走线上，避免两套账号
+  if (location.protocol === 'http:') {
+    try {
+      const r = await fetch('http://localhost:8180/api/scores', { signal: AbortSignal.timeout(800) });
+      if (r.ok){
+        API_BASE = 'http://localhost:8180';
+        WS_BASE_OVERRIDE = 'ws://localhost:8180';
+        return;
+      }
+    } catch {}
+  }
+}
+let authToken = localStorage.getItem('snakeToken') || null;
+let authUser = localStorage.getItem('snakeUser') || null;
+
+async function api(path, opts={}){
+  const h = {'Content-Type':'application/json'};
+  if (authToken) h.Authorization = 'Bearer ' + authToken;
+  const r = await fetch(API_BASE + path, { headers:h, credentials:'include', ...opts });
+  return r.json();
+}
+
+let authTab = 'login';
+function setAuthTab(tab){
+  authTab = tab === 'register' ? 'register' : 'login';
+  document.querySelectorAll('.auth-tabs .tab').forEach(x => x.classList.toggle('active', x.dataset.tab === authTab));
+  if ($('authBtn')) $('authBtn').textContent = authTab === 'login' ? t('login') : t('register');
+  if ($('authErr')) $('authErr').textContent = '';
+  applyRegExtra();
+  if ($('authPass')) $('authPass').autocomplete = authTab === 'login' ? 'current-password' : 'new-password';
+  if (authTab === 'register') refreshMailReady();
+}
+$('authBtn').addEventListener('click', doAuth);
+$('authPass').addEventListener('keydown', e => { if (e.key==='Enter') doAuth(); });
+document.querySelectorAll('.auth-tabs .tab').forEach(b => {
+  b.addEventListener('click', () => {
+    setAuthTab(b.dataset.tab);
+    try { Router.to(authTab === 'register' ? '/signup' : '/login'); } catch (_) {}
+  });
+});
+
+// 邮箱发信是否可用：不可用时注册就改成图片验证码
+let mailReady = null;
+// 邮箱格式：和服务器一致，用户名@域名.后缀，比如 abc@example.com
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
+let captchaId = '';
+function applyRegExtra(){
+  const reg = authTab === 'register';
+  // 邮箱一直是必填（用于封号追溯）；验证码行只在邮件服务真的可用时才出现
+  $('regExtra').classList.toggle('hidden', !reg);
+  $('mailCodeBox').classList.toggle('hidden', !(reg && mailReady === true));
+  $('captchaBox').classList.toggle('hidden', !(reg && mailReady === false));
+  $('noMailTip').classList.toggle('hidden', !(reg && mailReady === false));
+  $('agreeRow').classList.toggle('hidden', !reg);
+}
+async function refreshMailReady(){
+  try {
+    const r = await api('/api/mail-status');
+    mailReady = !!(r && r.ok && r.configured);
+  } catch (e) { mailReady = null; }
+  applyRegExtra();
+  if (mailReady === false) refreshCaptcha();
+}
+async function refreshCaptcha(){
+  try {
+    const r = await api('/api/captcha');
+    if (!r || !r.ok) return;
+    captchaId = r.id;
+    $('captchaImg').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg);
+    $('captchaInput').value = '';
+  } catch (e) {}
+}
+$('captchaRefresh').addEventListener('click', refreshCaptcha);
+$('captchaImg').addEventListener('click', refreshCaptcha);
+
+// —— 注册：发送邮箱验证码（60 秒内不能重发）——
+let codeLeft = 0, codeTimer = null;
+$('sendCodeBtn').addEventListener('click', async () => {
+  if (codeLeft > 0) return;
+  const email = $('authEmail').value.trim();
+  const u = $('authUser').value.trim();
+  const btn = $('sendCodeBtn');
+  if (!email) { $('authErr').textContent = t('errEmail'); return; }
+  if (!EMAIL_RE.test(email)) { $('authErr').textContent = t('errEmailFormat'); return; }
+  $('authErr').textContent = '';
+  $('codeTip').textContent = '';
+  btn.disabled = true; btn.textContent = t('sending');
+  try {
+    const r = await api('/api/send-code', { method:'POST', body: JSON.stringify({ email, u }) });
+    if (!r.ok){
+      $('authErr').textContent = errMsg(r, t('sendFailed'));
+      btn.disabled = false; btn.textContent = t('sendCode');
+      refreshMailReady();   // 发不出去就切到「免验证码注册」
+      return;
+    }
+    $('codeTip').textContent = t('codeSent', { email });
+    codeLeft = 60;
+    btn.textContent = t('seconds', { n: codeLeft });
+    clearInterval(codeTimer);
+    codeTimer = setInterval(() => {
+      codeLeft--;
+      if (codeLeft <= 0){
+        clearInterval(codeTimer);
+        btn.disabled = false; btn.textContent = t('resend');
+      } else btn.textContent = t('seconds', { n: codeLeft });
+    }, 1000);
+  } catch (e){
+    $('authErr').textContent = t('errCodeNet');
+    btn.disabled = false; btn.textContent = t('sendCode');
+  }
+});
+
+// —— hCaptcha：登录/注册前的人机验证 ——
+// Site Key 由服务端 /api/config 下发，没配置就不显示，也不拦
+let hcEnabled = false, hcWidget = null, hcSiteKey = '';
+// hCaptcha 不跟随页面语言，要把站内语言码转成它认识的写法
+function hcLangCode(){
+  const l = (window.getLang && window.getLang()) || 'en';
+  const map = { 'zh-CN':'zh', 'zh-TW':'zh-tw', 'pt-PT':'pt', 'pt-BR':'pt' };
+  return map[l] || String(l).split('-')[0];
+}
+// 验证码加载/渲染失败时，在原本要放验证码的位置显示一句能看懂的提示
+function hcNotice(text){
+  const box = $('hcaptchaBox');
+  if (!box) return;
+  box.innerHTML = '<div style="padding:10px 12px;border:1px dashed #f0a35e;border-radius:8px;color:#f0a35e;font-size:13px;line-height:1.6">' + text + '</div>';
+}
+function hcRender(){
+  const box = $('hcaptchaBox');
+  if (!box || !hcSiteKey || !window.hcaptcha) return;
+  const light = document.documentElement.getAttribute('data-theme') === 'light';
+  try { if (hcWidget !== null && window.hcaptcha.reset) window.hcaptcha.reset(hcWidget); } catch (_) {}
+  box.innerHTML = '';
+  hcWidget = window.hcaptcha.render(box, {
+    sitekey: hcSiteKey,
+    theme: light ? 'light' : 'dark',
+    hl: hcLangCode(),
+    // 域名没加白、网络被挡时会让验证码报错，这时不要再拦登录
+    'error-callback': function(){ hcEnabled = false; hcNotice(t('hcError')); }
+  });
+}
+async function setupHcaptcha(){
+  try {
+    const cfg = await api('/api/config');
+    if (!cfg || !cfg.siteKey) return;
+    if (!window.hcaptcha){
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://js.hcaptcha.com/1/api.js?render=explicit';
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    if (!window.hcaptcha){ hcNotice(t('hcLoadFail')); return; }
+    hcSiteKey = cfg.siteKey;
+    hcRender();
+    hcEnabled = true;
+    // 验证码是独立 iframe，切语言后要重新渲染才会跟着变
+    window.addEventListener('snakelangchange', hcRender);
+  } catch (_) { hcNotice(t('hcLoadFail')); }
+}
+
+// 服务端错误提示：先用返回的 key 取译文；没有译文时，中文原文只在中文界面显示，
+// 其它语言一律给本地化的通用提示，避免英文界面里冒出中文。
+function errMsg(r, fallback){
+  if (r && r.key){
+    // 带占位符的译文（比如「N 秒后再试」）要用服务端给的 args 填进去
+    const s = t(r.key, r.args || null);
+    if (s && s !== r.key) return s;
+  }
+  const fb = fallback || (typeof t === 'function' ? t('opFailed') : '') || '';
+  if (r && r.msg){
+    const lg = String((typeof getLang === 'function' ? getLang() : 'zh-CN') || '').toLowerCase();
+    if (lg.indexOf('zh') === 0) return r.msg;
+    return fb;
+  }
+  return fb;
+}
+
+// 官方账号第二步：弹出邮箱验证码输入框。确定返回字符串，取消返回 null。
+function askOfficialCode(message, email){
+  return new Promise(function(resolve){
+    var tx = function(k, fb){ var s = (typeof t === 'function') ? t(k) : k; return (s && s !== k) ? s : fb; };
+    var L = { title: tx('officialCodeTitle','Email code'),
+              tip: tx('needOfficialCode','A 6-digit code was sent to the official mailbox.'),
+              cancel: tx('cancel','Cancel'), ok: tx('ok','Confirm') };
+    // 这个弹窗以前用了没定义的 en，官方登录一弹就抛 ReferenceError，
+    // 被外层 catch 当成「网络错误」。语言判断统一在这里做。
+    var isEn = (typeof getLang === 'function') && getLang() === 'en';
+    var mask = document.createElement('div');
+    mask.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px;';
+    var card = document.createElement('div');
+    card.style.cssText = 'box-sizing:border-box;width:100%;max-width:380px;background:#fff;border-radius:14px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.22);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d1d1f;';
+    var title = document.createElement('div');
+    title.style.cssText = 'font-size:15px;font-weight:600;margin-bottom:6px;';
+    title.textContent = L.title;
+    var tip = document.createElement('div');
+    tip.style.cssText = 'font-size:13px;color:#6e6e73;margin-bottom:14px;';
+    // 服务器返回的提示是中文写死的，当前语言有译文时优先用译文，别让中文漏进英文界面
+    var hasTip = (typeof t === 'function') && t('needOfficialCode') && t('needOfficialCode') !== 'needOfficialCode';
+    tip.textContent = hasTip ? L.tip : (message || L.tip);
+    if (email){
+      var to = document.createElement('div');
+      to.style.cssText = 'font-size:12px;color:#86868b;margin:-8px 0 12px;';
+      to.textContent = t('sentTo') + email;
+      card.appendChild(title); card.appendChild(tip); card.appendChild(to);
+    } else {
+      card.appendChild(title); card.appendChild(tip);
+    }
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.maxLength = 6;
+    input.autocomplete = 'one-time-code';
+    input.spellcheck = false;
+    input.placeholder = t('code6');
+    input.style.cssText = 'box-sizing:border-box;width:100%;height:46px;padding:0 12px;border:1px solid #d2d2d7;border-radius:10px;font-size:22px;letter-spacing:6px;text-align:center;outline:none;';
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:16px;';
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = L.cancel;
+    cancel.style.cssText = 'height:38px;padding:0 16px;border:1px solid #d2d2d7;background:#fff;color:#1d1d1f;border-radius:10px;font-size:14px;cursor:pointer;';
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.textContent = L.ok;
+    ok.style.cssText = 'height:38px;padding:0 18px;border:0;background:#0071e3;color:#fff;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;';
+    row.appendChild(cancel); row.appendChild(ok);
+    card.appendChild(input); card.appendChild(row);
+    mask.appendChild(card);
+    document.body.appendChild(mask);
+    input.focus();
+    function done(v){
+      document.removeEventListener('keydown', onKey, true);
+      if (mask.parentNode) mask.parentNode.removeChild(mask);
+      resolve(v);
+    }
+    function onKey(e){
+      if (e.key === 'Enter'){ e.preventDefault(); done(input.value.replace(/[^0-9]/g, '')); }
+      else if (e.key === 'Escape'){ e.preventDefault(); done(null); }
+    }
+    document.addEventListener('keydown', onKey, true);
+    cancel.addEventListener('click', function(){ done(null); });
+    ok.addEventListener('click', function(){ done(input.value.replace(/[^0-9]/g, '')); });
+  });
+}
+
+async function doAuth(){
+  const u = $('authUser').value.trim();
+  const p = $('authPass').value;
+  const email = $('authEmail').value.trim();
+  const code = $('authCode').value.trim();
+  const captcha = $('captchaInput').value.trim();
+  const hcToken = (hcEnabled && window.hcaptcha && hcWidget !== null) ? window.hcaptcha.getResponse(hcWidget) : '';
+  $('authErr').textContent = '';
+  // 不在这里硬拦：hCaptcha 在中国大陆常加载不出题目，服务端对空票据是放行的，
+  // 只有带票据时才严格校验。客户端拦死会把所有人关在门外，所以票据为空也照常提交。
+  if (authTab === 'register'){
+    if (!email) { $('authErr').textContent = t('errEmailRequired'); return; }
+    if (!EMAIL_RE.test(email)) { $('authErr').textContent = t('errEmailFormat'); return; }
+    if (mailReady === true && !code) { $('authErr').textContent = t('errNeedCode'); return; }
+    if (mailReady === false && !captcha){ $('authErr').textContent = t('errNeedCaptcha'); return; }
+    if (!$('agreeBox').checked){ $('authErr').textContent = t('errAgree'); return; }
+  }
+  try {
+    const r = await api(authTab === 'login' ? '/api/login' : '/api/register', {
+      method:'POST', body: JSON.stringify(authTab === 'login' ? {u, p, hcaptcha: hcToken} : {u, p, email, code, cid: captchaId, captcha, hcaptcha: hcToken, agree: true})
+    });
+    // 官方账号：密码对了，服务端已往官方邮箱发验证码，这里弹窗让人填
+    if (r && r.needOfficialCode){
+      const c = await askOfficialCode('', r.email || '');
+      if (c === null){ $('authErr').textContent = ''; return; }
+      if (!c){ $('authErr').textContent = t('errNeedCode'); return; }
+      const ru = await api('/api/official/code', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: c }) });
+      if (!ru.ok){ $('authErr').textContent = errMsg(ru, t('officialCodeWrong')); return; }
+      saveAuth(ru);
+      return;
+    }
+    if (!r.ok){
+      $('authErr').textContent = errMsg(r, t('opFailed'));
+      if (window.hcaptcha && hcWidget !== null) window.hcaptcha.reset(hcWidget);
+      if (authTab === 'register' && mailReady === false) refreshCaptcha();
+      return;
+    }
+    if (authTab === 'login') {
+      saveAuth(r);
+    } else if (r.token) {
+      saveAuth(r);
+    } else {
+      const r2 = await api('/api/login', { method:'POST', body: JSON.stringify({u, p, hcaptcha: hcToken}) });
+      if (r2.ok) saveAuth(r2); else $('authErr').textContent = errMsg(r2, t('regLoginFailed'));
+    }
+  } catch (e) { $('authErr').textContent = t('networkError'); }
+}
+
+// —— 游客试玩：不注册、不保存，直接进大厅 ——
+let isGuestUser = false;
+function applyGuestUI(){
+  document.body.classList.toggle('is-guest', isGuestUser);
+  const box = $('createRoomBox'); if (box) box.classList.toggle('hidden', isGuestUser);
+  const tip = $('guestTip'); if (tip) tip.classList.toggle('hidden', !isGuestUser);
+}
+$('guestBtn').addEventListener('click', async () => {
+  $('authErr').textContent = '';
+  try {
+    const r = await api('/api/guest', { method:'POST' });
+    if (!r.ok){ $('authErr').textContent = errMsg(r, t('opFailed')); return; }
+    saveAuth(r);
+  } catch (e) { $('authErr').textContent = t('networkError'); }
+});
+
+function saveAuth(r){
+  isGuestUser = !!r.guest;
+  authToken = r.token; authUser = r.user;
+  localStorage.setItem('snakeToken', authToken);
+  localStorage.setItem('snakeUser', authUser);
+  enterLobby();
+}
+
+// ================= 通行密钥（Passkey / WebAuthn） =================
+function pkB64u(buf){ let bin=''; const u=new Uint8Array(buf); for(let i=0;i<u.length;i++) bin+=String.fromCharCode(u[i]); return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function pkUnb64u(str){ let s=String(str).replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+function pkSupported(){ return !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials); }
+
+async function passkeyLogin(){
+  const u = ($('authUser') && $('authUser').value || '').trim();
+  if ($('authErr')) $('authErr').textContent = '';
+  if (!u) { if ($('authErr')) $('authErr').textContent = t('pkNoUser'); return; }
+  if (!pkSupported()) { if ($('authErr')) $('authErr').textContent = t('pkNotSecure'); return; }
+  if ($('passkeyLoginBtn')) $('passkeyLoginBtn').disabled = true;
+  try {
+    const begin = await api('/api/passkey/login/begin', { method:'POST', body: JSON.stringify({ u }) });
+    if (!begin.ok) { $('authErr').textContent = errMsg(begin, t('pkStartFail')); return; }
+    const pk = begin.publicKey;
+    pk.challenge = pkUnb64u(pk.challenge);
+    pk.allowCredentials = (pk.allowCredentials||[]).map(c => ({ ...c, id: pkUnb64u(c.id) }));
+    const cred = await navigator.credentials.get({ publicKey: pk });
+    const r = cred.response;
+    const fin = await api('/api/passkey/login/finish', {
+      method:'POST',
+      body: JSON.stringify({
+        u, flowId: begin.flowId, rawId: pkB64u(cred.rawId),
+        clientDataJSON: pkB64u(r.clientDataJSON),
+        authenticatorData: pkB64u(r.authenticatorData),
+        signature: pkB64u(r.signature),
+        userHandle: r.userHandle ? pkB64u(r.userHandle) : null
+      })
+    });
+    if (!fin.ok) { $('authErr').textContent = errMsg(fin, t('pkLoginFail')); return; }
+    saveAuth(fin);
+  } catch (e) {
+    console.warn('[passkey login]', e);
+    const nm = (e && e.name) || '';
+    if (nm === 'NotAllowedError') $('authErr').textContent = t('pkNotAllowed');
+    else if (nm === 'SecurityError') $('authErr').textContent = t('pkDomainFail') + (e.message || '');
+    else $('authErr').textContent = t('pkFail') + nm + (e.message ? ' · ' + String(e.message).slice(0, 60) : '');
+  } finally {
+    if ($('passkeyLoginBtn')) $('passkeyLoginBtn').disabled = false;
+  }
+}
+
+(function(){
+  const btn = document.getElementById('passkeyLoginBtn');
+  if (!btn) return;
+  btn.addEventListener('click', passkeyLogin);
+  if (!pkSupported()) btn.style.display = 'none';
+})();
+// =================================================================
+
+$('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('snakeToken'); localStorage.removeItem('snakeUser');
+  authToken = null; authUser = null;
+  isGuestUser = false; applyGuestUI();
+  if (ws) ws.close(); ws = null;
+  showPanel('auth');
+  if (window.Router) Router.logout();
+});
+
+// 注销账号：密码确认后永久删除
+$('deleteAcctBtn').addEventListener('click', async () => {
+  if (!confirm(t('confirmDelete'))) return;
+  const p = prompt(t('promptPwd'));
+  if (p === null) return;
+  try {
+    const r = await api('/api/delete-account', { method:'POST', body: JSON.stringify({ p }) });
+    if (r.ok){
+      alert(t('deleted'));
+      localStorage.removeItem('snakeToken'); localStorage.removeItem('snakeUser');
+      authToken = null; authUser = null;
+      if (ws) ws.close(); ws = null;
+      showPanel('auth');
+    } else {
+      alert(errMsg(r, t('deleteFailed')));
+    }
+  } catch (e) { alert(t('deleteNet')); }
+});
+
+// —— 第三方快捷登录：Microsoft / Google / GitHub ——
+// 哪些可用由服务端 /api/config 决定，没配 key 的按钮直接不显示
+let oauthBase = '';
+async function setupOauth(){
+  try {
+    const cfg = await api('/api/config');
+    oauthBase = cfg.oauthBase || '';
+    const row = $('oauthRow');
+    if (!row) return;
+    let any = false;
+    row.querySelectorAll('[data-p]').forEach(btn => {
+      const on = !!(cfg.oauth && cfg.oauth[btn.dataset.p]);
+      btn.classList.toggle('hidden', !on);
+      if (!on) return;
+      any = true;
+      btn.onclick = () => {
+        location.href = oauthBase + '/api/oauth/' + btn.dataset.p + '/start?return=' +
+          encodeURIComponent(location.origin + location.pathname);
+      };
+    });
+    if (any) row.classList.remove('hidden');
+  } catch (_) {}
+}
+// 第三方登录回来会带 ?oauthCode=xxx，用它换真正的登录态
+async function handleOauthReturn(){
+  const q = new URLSearchParams(location.search);
+  const code = q.get('oauthCode');
+  const err = q.get('oauth');
+  if (!code && !err) return false;
+  history.replaceState(null, '', location.pathname);
+  if (code){
+    try {
+      const r = await api('/api/oauth/exchange', { method:'POST', body: JSON.stringify({ code }) });
+      if (r && r.ok && r.token){ saveAuth(r); return true; }
+    } catch (_) {}
+    showPanel('auth');
+    const e = $('authErr'); if (e) e.textContent = t('oauthFail');
+  } else {
+    showPanel('auth');
+    const e = $('authErr');
+    if (e) e.textContent = (err === 'banned') ? t('bannedMsg') : t('oauthFail');
+  }
+  return false;
+}
+
+
+
+(async function init(){
+  await detectLocalServer();  // file:// 时先探测本机 server
+  if (await handleOauthReturn()) return;
+  refreshMailReady();
+  if (authToken){
+    const r = await api('/api/me');
+    if (r.ok && r.user === authUser){ isGuestUser = !!r.guest; enterLobby(); return; }
+    localStorage.removeItem('snakeToken'); localStorage.removeItem('snakeUser');
+    authToken = null; authUser = null;
+  }
+  // 浏览器里登录态存在 httpOnly Cookie 里，页面读不到，只能问一次服务器
+  const c = await api('/api/me');
+  if (c.ok && c.user){ authUser = c.user; isGuestUser = !!c.guest; enterLobby(); return; }
+  // 先显示登录面板再渲染 hCaptcha，避免在隐藏容器里渲染尺寸异常
+  showPanel('auth');
+  setupHcaptcha();
+  setupOauth();
+  if (window.Router) Router.ready(false);
+})();
+
+// —— Cookie 提示条：只问一次，选择记在本地 ——
+(function(){
+  function setupCookieBar(){
+    const bar = document.getElementById('cookieBar');
+    if (!bar) return;
+    if (localStorage.getItem('snakeCookieNotice') === '1'){ bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    const setT = (sel, key) => {
+      const el = typeof sel === 'string' && sel.charAt(0) === '#' ? document.getElementById(sel.slice(1)) : document.querySelector(sel);
+      if (el && typeof t === 'function') el.textContent = t(key);
+    };
+    setT('#cookieBar .cookie-text', 'cookie_notice');
+    setT('#cookieBar .cookie-more', 'cookie_more');
+    setT('#cookieAccept', 'cookie_accept');
+    const btn = document.getElementById('cookieAccept');
+    if (btn) btn.addEventListener('click', () => {
+      localStorage.setItem('snakeCookieNotice', '1');
+      bar.classList.add('hidden');
+    });
+  }
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', setupCookieBar);
+  else setupCookieBar();
+})();
+
+// ============================================================
+//  WebSocket
+// ============================================================
+function defaultWsUrl(){
+  if (WS_BASE_OVERRIDE) return WS_BASE_OVERRIDE;
+  if (API_BASE === location.origin) {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    return proto + '://' + location.host;
+  }
+  return FALLBACK_WS;
+}
+let ws = null;
+
+function connectWs(){
+  if (ws && ws.readyState < 2) return;
+  ws = new WebSocket(defaultWsUrl());
+  ws.onopen = () => ws.send(JSON.stringify({t:'auth', token:authToken}));
+  ws.onclose = () => {
+    if (currentPanel === 'lobby' || currentPanel === 'game'){
+      showToast(t('reconnecting'));
+      setTimeout(connectWs, 1500);
+    }
+  };
+  ws.onmessage = ev => {
+    let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+    handleWs(msg);
+  };
+}
+
+function handleWs(msg){
+  switch (msg.t){
+    case 'auth_ok': onAuthOk(msg.user); break;
+    case 'auth_fail': onAuthFail(msg.msg); break;
+    case 'need_auth':
+      localStorage.removeItem('snakeToken'); localStorage.removeItem('snakeUser');
+      authToken = null; authUser = null; showPanel('auth'); break;
+    case 'rooms': renderRooms(msg.items); break;
+    case 'room_created': /* 自动 joined_room */ break;
+    case 'joined_room': onJoinedRoom(msg); break;
+    case 'room_full': showToast(t('roomFull')); break;
+    case 'left_room': showPanel('lobby'); break;
+    case 'chat': onChat(msg); break;
+    case 'sys': showToast(msg.key ? t(msg.key, msg.args) : msg.msg); break;
+    case 'mic': onMicState(msg); break;
+    case 'rtc': onRtc(msg); break;
+    // —— 好友实时事件 ——
+    case 'friend_request': showToast(t('friendWants', { name: msg.from })); refreshFriends(); refreshPlayers(); break;
+    case 'friend_accept': showToast(t('nowFriends', { name: msg.by })); refreshFriends(); refreshPlayers(); break;
+    case 'friend_msg':
+      if (dmWith === msg.from && !$('dmBox').classList.contains('hidden')) appendDm(msg);
+      else showToast(t('friendMsg', { name: msg.from, text: msg.text }));
+      break;
+    case 'friend_recall': markDmRecall(msg.mid); break;
+    case 'presence': onPresence(msg.user, msg.online); break;
+    case 'state': onState(msg); break;
+    case 'pong': onPong(msg); break;
+    case 'need_room': break;  // server 提示，忽略
+    default:
+      // 群组事件交给 groups.js 处理
+      if (window.Groups && String(msg.t||'').indexOf('group_') === 0) Groups.onEvent(msg);
+  }
+}
+
+function sendWS(obj){ if (ws && ws.readyState===1) ws.send(JSON.stringify(obj)); }
+
+function onAuthOk(user){
+  authUser = user;
+  $('lobbyUserName').textContent = isGuestUser ? user + ' · ' + t('guestTag') : user;
+  applyGuestUI();
+  refreshMe(); refreshScores();
+  refreshFriends(); refreshPlayers();
+  startSocialPoll();
+  showPanel('lobby');
+  refreshRooms();
+  if (window.Router) Router.ready(true);
+}
+
+// 好友/玩家面板定时刷新：WS 推送可能因为断线或页面在后台而错过，靠轮询兜底
+let socialTimer = null;
+function startSocialPoll(){
+  if (socialTimer) return;
+  socialTimer = setInterval(() => {
+    if (currentPanel !== 'lobby') return;   // 只在看大厅时刷新，不打扰游戏
+    refreshFriends(); refreshPlayers();
+  }, 8000);
+}
+function onAuthFail(msg){
+  showToast(msg);
+  localStorage.removeItem('snakeToken'); localStorage.removeItem('snakeUser');
+  authToken = null; authUser = null; showPanel('auth');
+}
+
+async function refreshMe(){
+  const r = await api('/api/me');
+  if (r.ok){
+    myBest = r.best || 0; $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
+    // 官方账号不可注销，直接把按钮藏掉
+    if (r.official){ const b = $('deleteAcctBtn'); if (b) b.style.display = 'none'; }
+  }
+}
+async function refreshScores(){
+  const r = await api('/api/scores');
+  if (r.ok) renderLeaderboard(r.items);
+}
+function enterLobby(){ connectWs(); }
+
+// ============================================================
+//  好友：申请 / 列表 / 私聊
+// ============================================================
+let friendCache = { friends: [], requests: [] };
+let playerCache = [];
+let dmWith = null;
+
+function escHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// 名字 + 官方徽章（off 由服务器标记）；名字单独包一层，超长时只省略名字，徽章不被裁掉
+function nameHtml(u, off){
+  return '<span class="nm-t">' + escHtml(u) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
+}
+// 大数字加千分位：10000000000 → 10,000,000,000
+function fmtNum(n){ return Number(n || 0).toLocaleString('en-US'); }
+
+async function refreshFriends(){
+  const r = await api('/api/friends');
+  if (!r.ok) return;
+  friendCache = { friends: r.friends || [], requests: r.requests || [] };
+  renderFriends();
+}
+async function refreshPlayers(){
+  const r = await api('/api/players');
+  if (!r.ok) return;
+  playerCache = r.items || [];
+  renderPlayers();
+}
+
+function renderFriends(){
+  const reqBox = $('friendReqBox');
+  reqBox.innerHTML = '';
+  for (const q of friendCache.requests){
+    const row = document.createElement('div');
+    row.className = 'req-row';
+    row.innerHTML = `<span>${t('friendWants', { name: '<b>' + escHtml(q.from) + '</b>' })}</span>`;
+    const okBtn = document.createElement('button');
+    okBtn.className = 'mini-btn'; okBtn.textContent = t('accept');
+    okBtn.onclick = async () => {
+      await api('/api/friend/accept', { method:'POST', body: JSON.stringify({ from:q.from }) });
+      refreshFriends(); refreshPlayers();
+    };
+    const noBtn = document.createElement('button');
+    noBtn.className = 'mini-btn ghost'; noBtn.textContent = t('reject');
+    noBtn.onclick = async () => {
+      await api('/api/friend/reject', { method:'POST', body: JSON.stringify({ from:q.from }) });
+      refreshFriends();
+    };
+    row.appendChild(okBtn); row.appendChild(noBtn);
+    reqBox.appendChild(row);
+  }
+  const list = $('friendList');
+  list.innerHTML = '';
+  if (!friendCache.friends.length){
+    list.innerHTML = '<div class="empty-tip">' + escHtml(t('noFriends')) + '</div>';
+    return;
+  }
+  for (const f of friendCache.friends){
+    const row = document.createElement('div');
+    row.className = 'people-row';
+    row.innerHTML = `<span class="dot${f.online ? ' on' : ''}"></span><span class="pn">${nameHtml(f.u, f.off)}</span><span class="pb">${t('best', { n: fmtNum(f.best) })}</span>`;
+    const chatBtn = document.createElement('button');
+    chatBtn.className = 'mini-btn'; chatBtn.textContent = t('chat');
+    chatBtn.onclick = () => openDm(f.u);
+    row.appendChild(chatBtn);
+    list.appendChild(row);
+  }
+}
+
+function renderPlayers(){
+  const q = ($('playerSearch').value || '').trim().toLowerCase();
+  const list = $('playerList');
+  list.innerHTML = '';
+  const items = playerCache.filter(p => !q || p.u.toLowerCase().includes(q));
+  if (!items.length){
+    list.innerHTML = '<div class="empty-tip">' + escHtml(playerCache.length ? t('noSearch') : t('noPlayers')) + '</div>';
+    return;
+  }
+  for (const p of items.slice(0, 100)){
+    const row = document.createElement('div');
+    row.className = 'people-row';
+    row.innerHTML = `<span class="dot${p.online ? ' on' : ''}"></span><span class="pn">${nameHtml(p.u, p.off)}</span><span class="pb">${t('best', { n: fmtNum(p.best) })}</span>`;
+    const btn = document.createElement('button');
+    btn.className = 'mini-btn';
+    if (p.relation === 'friend'){
+      btn.textContent = t('chat'); btn.onclick = () => openDm(p.u);
+    } else if (p.relation === 'outgoing'){
+      btn.textContent = t('requested'); btn.disabled = true;
+    } else if (p.relation === 'incoming'){
+      btn.textContent = t('accept');
+      btn.onclick = async () => {
+        await api('/api/friend/accept', { method:'POST', body: JSON.stringify({ from:p.u }) });
+        refreshFriends(); refreshPlayers();
+      };
+    } else {
+      btn.textContent = t('addFriend');
+      btn.onclick = async () => {
+        const r = await api('/api/friend/request', { method:'POST', body: JSON.stringify({ to:p.u }) });
+        showToast(errMsg(r, r.ok ? t('reqSent') : t('reqFail')));
+        refreshPlayers(); refreshFriends();
+      };
+    }
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+
+function onPresence(user, online){
+  let changed = false;
+  for (const f of friendCache.friends) if (f.u === user){ f.online = online; changed = true; }
+  for (const p of playerCache) if (p.u === user){ p.online = online; changed = true; }
+  if (changed){ renderFriends(); renderPlayers(); }
+}
+
+// —— 私聊（手机上是底部抽屉）——
+function openDm(user){
+  if (window.Router) Router.dm(user);
+  dmWith = user;
+  $('dmTitle').textContent = '💬 ' + user;
+  $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(t('loading')) + '</div>';
+  $('dmBox').classList.remove('hidden');
+  $('dmInput').value = '';
+  setTimeout(() => $('dmInput').focus(), 50);
+  api('/api/friend/history', { method:'POST', body: JSON.stringify({ with:user }) }).then(r => {
+    if (dmWith !== user) return;
+    $('dmMsgs').innerHTML = '';
+    if (!r.ok){ $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(errMsg(r, t('loadFail'))) + '</div>'; return; }
+    if (!r.items.length) $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(t('noHistory')) + '</div>';
+    else for (const m of r.items) appendDm(m);
+  });
+}
+function appendDm(m){
+  const box = $('dmMsgs');
+  if (box.querySelector('.empty-tip')) box.innerHTML = '';
+  box.appendChild(dmNode(m));
+  box.scrollTop = box.scrollHeight;
+}
+function richT(k, fallback){ return window.RichText ? RichText.T(k) : fallback; }
+function dmNode(m){
+  const mine = m.from === authUser;
+  const div = document.createElement('div');
+  div.className = 'msg dm' + (mine ? ' mine' : '');
+  if (m.id) div.setAttribute('data-mid', m.id);
+  if (m.recalled){
+    div.classList.add('recalled');
+    div.textContent = (mine ? '' : m.from + ' ') + richT('recalled', '撤回了一条消息');
+    return div;
+  }
+  const from = document.createElement('span');
+  from.className = 'from';
+  from.textContent = (mine ? t('me') : m.from) + ':';
+  div.appendChild(from);
+  const body = document.createElement('span');
+  body.className = 'txt';
+  div.appendChild(body);
+  if (window.RichText) RichText.mount(body, m.text);
+  else body.textContent = m.text;
+  if (mine && m.id){
+    const rc = document.createElement('button');
+    rc.type = 'button';
+    rc.className = 'dm-recall';
+    rc.textContent = richT('recall', '撤回');
+    rc.onclick = () => recallDm(m, div);
+    div.appendChild(rc);
+  }
+  return div;
+}
+async function recallDm(m, node){
+  if (!dmWith || !m || !m.id) return;
+  const r = await api('/api/friend/recall', { method:'POST', body: JSON.stringify({ to: dmWith, mid: m.id }) });
+  if (!r.ok) return showToast(errMsg(r, t('opFailed')));
+  m.recalled = true; m.text = '';
+  if (node && node.parentNode) node.parentNode.replaceChild(dmNode(m), node);
+}
+function markDmRecall(mid){
+  const box = $('dmMsgs'); if (!box || !mid) return;
+  const node = box.querySelector('[data-mid="' + mid + '"]');
+  if (!node) return;
+  node.classList.add('recalled');
+  node.textContent = richT('recalled', '撤回了一条消息');
+}
+async function sendDm(){
+  const input = $('dmInput');
+  const text = input.value.trim();
+  if (!text || !dmWith) return;
+  input.value = '';
+  const r = await api('/api/friend/chat', { method:'POST', body: JSON.stringify({ to: dmWith, text }) });
+  if (!r.ok){ showToast(errMsg(r, t('sendFailed'))); input.value = text; return; }
+  appendDm(r.item || { from: authUser, text });
+}
+$('dmSend').addEventListener('click', sendDm);
+$('dmInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendDm(); });
+$('dmClose').addEventListener('click', () => { $('dmBox').classList.add('hidden'); dmWith = null; if (window.Router) Router.dmClosed(); });
+$('playerSearch').addEventListener('input', renderPlayers);
+
+// ============================================================
+//  大厅：房间列表 / 创建 / 加入
+// ============================================================
+$('refreshRooms').addEventListener('click', refreshRooms);
+function refreshRooms(){ sendWS({t:'list_rooms'}); }
+
+function renderRooms(items){
+  if (window.Router) Router.rooms(items);
+  lastRooms = items; roomsLoaded = true;
+  const el = $('roomList');
+  if (!items.length){ el.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px;text-align:center">' + escHtml(t('noRooms')) + '</div>'; return; }
+  el.innerHTML = '';
+  for (const r of items){
+    const row = document.createElement('div');
+    row.className = 'room-row';
+    row.innerHTML = `<div><div class="room-name">${esc(r.name)}${r.hasPwd ? '<span class="room-pass"> ' + escHtml(t('roomPwdTag')) + '</span>' : ''}</div><div class="room-meta">${t('roomMeta', { name: esc(r.owner), n: r.count, max: r.max })}</div></div>`;
+    row.addEventListener('click', () => joinRoom(r));
+    el.appendChild(row);
+  }
+}
+
+function joinRoom(room){
+  if (room.hasPwd){
+    const p = prompt(t('roomPwdPrompt'));
+    if (p === null) return;
+    sendWS({t:'join_room', id:room.id, pass:p});
+  } else {
+    sendWS({t:'join_room', id:room.id});
+  }
+}
+
+// 单人模式：服务器会开一间私密房，并按下拉框的难度塞进派派
+const soloBtnEl = $('soloBtn');
+if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
+  const sel = $('soloBot');
+  sendWS({ t:'solo', diff: sel ? sel.value : 'normal' });
+});
+
+$('createRoomBtn').addEventListener('click', () => {
+  const name = $('newRoomName').value.trim();
+  const pass = $('newRoomPass').value.trim();
+  if (!name) { showToast(t('needRoomName')); return; }
+  sendWS({t:'create_room', name, pass: pass || undefined});
+  $('newRoomName').value = ''; $('newRoomPass').value = '';
+});
+
+function onJoinedRoom(msg){
+  wsPlayerId = msg.id;  // 关键：记录自己的玩家 ID
+  const roomLabel = msg.solo ? t('soloRoomName', { name: msg.soloOf || authUser }) : msg.roomName;
+  $('curRoomName').textContent = roomLabel;
+  $('enterRoomName').textContent = roomLabel;
+  $('menuError').textContent = '';
+  $('menu').classList.remove('hidden');
+  $('dead').classList.add('hidden');
+  showPanel('game');
+  if (window.Router) Router.joined(msg.solo ? '' : msg.roomName);
+}
+
+$('enterBtn').addEventListener('click', () => {
+  $('menu').classList.add('hidden');
+  updateHUD();
+});
+
+// ============================================================
+//  排行榜
+// ============================================================
+function renderLeaderboard(items){
+  lastRank = items || [];
+  const el = $('rankList'); if (!el) return;
+  el.innerHTML = '';
+  items.forEach((p,i) => {
+    const li = document.createElement('li');
+    if (p.u === authUser) li.classList.add('me');
+    li.classList.add('top' + (i+1));
+    li.innerHTML = `<span class="rk">${i+1}</span><span class="nm">${nameHtml(p.u, p.off)}</span><span class="sc">${fmtNum(p.s)}</span>`;
+    el.appendChild(li);
+  });
+}
+
+function esc(s){ return escHtml(s); }
+
+function onChat(msg){
+  // 聊天进入侧栏；侧栏收起时才用 toast 提示，避免遮挡游戏画面
+  if (msg.history) return;
+  appendRoomChat(msg);
+  if (currentPanel === 'game' && !isDrawerOpen()) showToast(msg.from + ': ' + msg.text);
+}
+
+// ============================================================
+//  游戏状态
+// ============================================================
+const CELL = 20;
+let COLS=42, ROWS=30, TICK_MS=200;
+let wsPlayerId = null;
+let players = new Map();
+let foods = [];
+let curAt = 0;
+let stateGap = 0;   // state 帧间隔滑动平均：帧抖时不再让蛇抽搐
+let halfRtt = 0;
+let inputSeq = 0, pendingTurns = [];
+let deadShown = false;
+let chosenMs = 200;
+
+// 速度选择
+document.querySelectorAll('#speedRow .speed-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    chosenMs = Number(b.dataset.ms) || 200;
+    document.querySelectorAll('#speedRow .speed-btn').forEach(x =>
+      x.classList.toggle('active', Number(x.dataset.ms)===chosenMs)
+    );
+  });
+});
+
+$('respawnBtn').addEventListener('click', () => { sendWS({t:'respawn'}); $('dead').classList.add('hidden'); });
+
+// —— 发送转向 ——
+// 注意：手机版之前漏了这个函数，方向键一点就抛 ReferenceError，看起来像"按键没反应"
+const OPPOSITE_DIR = { up:'down', down:'up', left:'right', right:'left' };
+function sendDir(dir){
+  const me = players.get(wsPlayerId);
+  if (!me || !me.alive) return;
+  const last = pendingTurns.length ? pendingTurns[pendingTurns.length-1].dir : me.dir;
+  if (dir === last || dir === OPPOSITE_DIR[last]) return;
+  pendingTurns.push({ seq: ++inputSeq, dir });
+  if (pendingTurns.length > 2) pendingTurns.shift();
+  sendWS({ t:'dir', dir, seq: inputSeq });
+}
+
+// —— 输入：虚拟十字键 ——
+document.querySelectorAll('.vbtn').forEach(btn => {
+  const fire = e => {
+    e.preventDefault();
+    if (wsPlayerId) sendDir(btn.dataset.dir);
+  };
+  btn.addEventListener('touchstart', fire, { passive: false });
+  btn.addEventListener('mousedown', fire);
+});
+
+// —— 输入：屏幕滑动 ——
+// 绑在整个游戏区（#stage）而不是只绑 canvas：手指落在画布外的留白上也能滑
+let touchStart = null;
+const canvasEl = $('game');
+const swipeArea = $('stage');
+swipeArea.addEventListener('touchstart', e => {
+  if (e.target.closest('button')) { touchStart = null; return; }
+  const t = e.touches[0];
+  touchStart = { x: t.clientX, y: t.clientY };
+}, { passive: true });
+
+swipeArea.addEventListener('touchmove', e => {
+  if (!touchStart) return;
+  const t = e.touches[0];
+  const dx = t.clientX - touchStart.x;
+  const dy = t.clientY - touchStart.y;
+  if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+  sendDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  touchStart = { x: t.clientX, y: t.clientY };
+}, { passive: true });
+
+// 手指抬起后重置起点，否则下一滑会从上次的落点开始算，方向会错
+swipeArea.addEventListener('touchend', () => { touchStart = null; }, { passive: true });
+swipeArea.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+
+// 死亡层点击重生
+$('dead').addEventListener('touchstart', () => {
+  if (wsPlayerId) { sendWS({t:'respawn'}); $('dead').classList.add('hidden'); }
+}, { passive: true });
+
+// —— 全屏横屏 ——
+$('fsBtn').addEventListener('click', async () => {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch (e) {
+    showToast(t('noLandscape'));
+  }
+});
+
+// ping
+setInterval(() => { if (ws && ws.readyState===1) ws.send(JSON.stringify({t:'ping', ts:Date.now()})); }, 2000);
+function onPong(msg){ halfRtt = Math.min(250, Math.max(0, Date.now()-msg.ts)/2); }
+
+// ============================================================
+//  渲染
+// ============================================================
+const ctx = canvasEl.getContext('2d');
+
+function resizeCanvas(){
+  const stage = $('stage');
+  const dpr = window.devicePixelRatio || 1;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  // 保持 42:30 比例
+  const scale = Math.min(w/840, h/600);
+  canvasEl.style.width = Math.round(840*scale) + 'px';
+  canvasEl.style.height = Math.round(600*scale) + 'px';
+  canvasEl.width = Math.round(840*scale*dpr);
+  canvasEl.height = Math.round(600*scale*dpr);
+  ctx.setTransform(dpr*scale, 0, 0, dpr*scale, 0, 0);
+}
+window.addEventListener('resize', () => { if (currentPanel==='game') resizeCanvas(); });
+
+function onState(msg){
+  if (msg.tickMs) TICK_MS = msg.tickMs;
+  const _an = performance.now();
+if (curAt) { const _dt = _an - curAt; if (_dt > 30 && _dt < 1200) stateGap = stateGap ? stateGap*0.82 + _dt*0.18 : _dt; }
+curAt = _an;
+  players.clear();
+  for (const p of msg.players){
+    players.set(p.id, { ...p });
+    if (p.id === wsPlayerId && p.seq !== undefined){
+      pendingTurns = pendingTurns.filter(t => t.seq > p.seq);
+      if (!p.alive) pendingTurns = [];
+    }
+  }
+  foods = msg.foods;
+  if (msg.tickMs) TICK_MS = msg.tickMs;
+  render(); updateHUD(); updateMemberList(); syncSpeedButtons(msg.tickMs); syncVoicePeers();
+}
+
+function updateHUD(){
+  const me = players.get(wsPlayerId);
+  if (me){
+    $('myScore').textContent = t('score', { n: me.score });
+    if (!me.alive){
+      if (!deadShown){
+        deadShown = true;
+        $('deadReason').textContent = me.deathReason ? t(me.deathReason) : '';
+        $('deadScore').textContent = me.score;
+        $('dead').classList.remove('hidden');
+      }
+    } else { deadShown = false; $('dead').classList.add('hidden'); }
+  }
+  $('online').textContent = t('online', { n: players.size });
+  $('ping').textContent = t('ping', { n: Math.round(halfRtt*2) });
+}
+
+const DIRS_MAP = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+
+function render(){
+  if (currentPanel !== 'game') return;
+  resizeCanvas();
+  const cw = 840/COLS, ch = 600/ROWS;
+  ctx.fillStyle = '#0a0e1c'; ctx.fillRect(0,0,840,600);
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 1;
+  for (let x=0;x<=COLS;x++){ ctx.beginPath(); ctx.moveTo(x*cw,0); ctx.lineTo(x*cw,600); ctx.stroke(); }
+  for (let y=0;y<=ROWS;y++){ ctx.beginPath(); ctx.moveTo(0,y*ch); ctx.lineTo(840,y*ch); ctx.stroke(); }
+  ctx.fillStyle = '#ffd34d';
+  for (const [x,y] of foods){ ctx.beginPath(); ctx.arc(x*cw+cw/2, y*ch+ch/2, cw*0.35, 0, Math.PI*2); ctx.fill(); }
+  const now = performance.now();
+  const _T = stateGap || TICK_MS;
+const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / _T));
+  const cell = Math.min(cw, ch);
+  for (const p of players.values()){
+    const color = p.alive ? p.color : 'rgba(107,114,128,.45)';
+    let bend = null;
+    // 本地预测只在低延迟时启用，避免高延迟下回弹
+    if (p.id === wsPlayerId && p.alive && pendingTurns.length && frac > 0 && halfRtt < 80) bend = pendingTurns[0].dir;
+    const cells = p.body;
+    if (!cells || !cells.length) continue;
+    const lerpSeg = (i) => {
+      if (i === 0){
+        const d = DIRS_MAP[bend || p.dir] || {x:0,y:0};
+        return [cells[0][0] + d.x*frac, cells[0][1] + d.y*frac];
+      }
+      const prev = cells[i-1];
+      return [cells[i][0] + (prev[0]-cells[i][0])*frac, cells[i][1] + (prev[1]-cells[i][1])*frac];
+    };
+    for (let i=cells.length-1; i>=0; i--){
+      const g = lerpSeg(i);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(g[0]*cw + cw/2, g[1]*ch + ch/2, cell * (i===0 ? 0.46 : 0.4), 0, Math.PI*2);
+      ctx.fill();
+    }
+    if (p.alive){
+      const h = lerpSeg(0);
+      const hx = h[0]*cw + cw/2, hy = h[1]*ch + ch/2;
+      const d = DIRS_MAP[bend || p.dir] || {x:0,y:0};
+      const px = -d.y, py = d.x;
+      const eo = cell*0.16, fo = cell*0.14;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(hx + d.x*fo + px*eo, hy + d.y*fo + py*eo, cell*0.09, 0, Math.PI*2);
+      ctx.arc(hx + d.x*fo - px*eo, hy + d.y*fo - py*eo, cell*0.09, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  requestAnimationFrame(render);
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath(); ctx.fill();
+}
+
+function showToast(msg){
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.add('hidden'), 2200);
+}
+
+// ============================================================
+//  多语言：静态标注由 applyI18n 处理，这里补动态文案
+// ============================================================
+let myBest = 0, lastRooms = [], lastRank = [], roomsLoaded = false;
+
+function refreshI18nText(){
+  if (window.applyI18n) applyI18n(document);
+  const cap = $('captchaImg'); if (cap) cap.alt = t('captchaAlt');
+  const authBtn = $('authBtn'); if (authBtn) authBtn.textContent = authTab === 'login' ? t('login') : t('register');
+  const codeBtn = $('sendCodeBtn');
+  if (codeBtn && !codeBtn.disabled && codeLeft <= 0) codeBtn.textContent = t('sendCode');
+  if ($('lobbyBest')) $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
+  if (dmWith) $('dmTitle').textContent = '💬 ' + dmWith;
+  if (roomsLoaded) renderRooms(lastRooms);
+  if (!players.size){
+    $('myScore').textContent = t('score', { n: 0 });
+    $('online').textContent = t('online', { n: 0 });
+    $('ping').textContent = t('pingDash');
+  }
+  if (lastRank.length) renderLeaderboard(lastRank);
+  if (currentPanel === 'lobby'){ renderFriends(); renderPlayers(); }
+  if (currentPanel === 'game' && wsPlayerId) updateHUD();
+}
+
+window.addEventListener('snakelangchange', refreshI18nText);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshI18nText);
+else refreshI18nText();
+
+// ============================================================
+//  房间侧栏（成员 / 聊天 / 设置 / 离开）
+// ============================================================
+function updateMemberList(){
+  const el = $('memberList'); if (!el) return;
+  el.innerHTML = '';
+  for (const p of players.values()){
+    const li = document.createElement('li');
+    const me = p.id === wsPlayerId;
+    if (me) li.className = 'me';
+    const muteBtn = me ? '' : ('<button class="mute-btn" data-pid="' + p.id + '">'
+      + (mutedPeers.has(p.id) ? '🔇' : '🔊') + '</button>');
+    li.innerHTML = '<div class="left"><span class="dot" style="background:'
+      + escHtml(p.color || '#5b8cff') + '"></span><span class="nm">' + escHtml(p.name)
+      + (me ? escHtml(t('meSuffix')) : '') + '</span>'
+      + (p.mic ? '<span class="mic-tag">🎤</span>' : '') + '</div>'
+      + '<span class="right">' + muteBtn + '<span class="sc">' + (p.score || 0) + '</span></span>';
+    el.appendChild(li);
+  }
+}
+
+function isDrawerOpen(){
+  const d = $('drawer');
+  return !!(d && d.classList.contains('open'));
+}
+function openDrawer(){
+  const d = $('drawer'), m = $('drawerMask');
+  if (!d || !m) return;
+  d.classList.add('open'); m.classList.remove('hidden');
+  updateMemberList();
+}
+function closeDrawer(){
+  const d = $('drawer'), m = $('drawerMask');
+  if (!d || !m) return;
+  d.classList.remove('open'); m.classList.add('hidden');
+}
+if ($('drawerBtn')) $('drawerBtn').addEventListener('click', openDrawer);
+if ($('drawerClose')) $('drawerClose').addEventListener('click', closeDrawer);
+if ($('drawerMask')) $('drawerMask').addEventListener('click', closeDrawer);
+
+// —— 房间聊天 ——
+function appendRoomChat(msg){
+  const box = $('roomChat'); if (!box) return;
+  const div = document.createElement('div');
+  div.className = 'msg';
+  const isSys = !!msg.sys || msg.from === '系统';
+  const cls = isSys ? 'sys' : (msg.from === authUser ? 'me' : '');
+  const name = isSys ? t('sysLabel') : msg.from;
+  const body = msg.key ? t(msg.key, msg.args) : msg.text;
+  const nameEl = document.createElement('span');
+  nameEl.className = 'from ' + cls;
+  nameEl.textContent = name + ':';
+  div.appendChild(nameEl);
+  const bodyEl = document.createElement('span');
+  bodyEl.className = 'txt';
+  div.appendChild(bodyEl);
+  if (isSys || !window.RichText) bodyEl.textContent = body;
+  else RichText.mount(bodyEl, body);
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function sendRoomChat(){
+  const input = $('roomChatInput'); if (!input) return;
+  const text = input.value.trim(); if (!text) return;
+  sendWS({ t:'chat', text });
+  input.value = '';
+}
+if ($('roomChatSend')) $('roomChatSend').addEventListener('click', sendRoomChat);
+if ($('roomChatInput')) $('roomChatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendRoomChat();
+});
+
+// —— 设置：游戏内切速度 ——
+document.querySelectorAll('#speedRow2 .speed-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    const ms = Number(b.dataset.ms) || 200;
+    chosenMs = ms;
+    document.querySelectorAll('#speedRow2 .speed-btn').forEach(x =>
+      x.classList.toggle('active', Number(x.dataset.ms) === ms));
+    if (wsPlayerId) sendWS({ t:'speed', ms });
+  });
+});
+function syncSpeedButtons(ms){
+  if (!ms) return;
+  chosenMs = ms;
+  document.querySelectorAll('#speedRow .speed-btn, #speedRow2 .speed-btn').forEach(x =>
+    x.classList.toggle('active', Number(x.dataset.ms) === ms));
+}
+
+// —— 聊天增强开关（Markdown / LaTeX），和桌面端共用同一份本地设置 ——
+function syncRichBtns(){
+  const st = window.RichText ? RichText.get() : { md:false, tex:false };
+  document.querySelectorAll('#setRich .rich-btn').forEach(b => {
+    b.classList.toggle('active', !!st[b.dataset.rich]);
+  });
+  paintRichPreview();
+}
+function paintRichPreview(){
+  if (!window.RichText) return;
+  const prev = $('richPreview');
+  if (!prev) return;
+  const on = RichText.on();
+  prev.style.display = on ? '' : 'none';
+  if (on) RichText.mount(prev, RichText.T('richPreview'));
+  else prev.textContent = '';
+}
+document.querySelectorAll('#setRich .rich-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    if (!window.RichText) return;
+    const k = b.dataset.rich;
+    const cur = RichText.get();
+    RichText.set(k, !cur[k]);
+    syncRichBtns();
+    if (k === 'tex' && RichText.get().tex) showToast(t('loading'));
+  });
+});
+syncRichBtns();
+
+// 换语言后同步动态内容（手机端只有房间聊天和侧栏，重画一下就好）
+window.addEventListener('snakelangchange', () => {
+  syncRichBtns();
+  try {
+    refreshRooms(); refreshFriends(); refreshPlayers(); refreshScores();
+  } catch (e){}
+});
+
+// —— 离开房间 ——
+if ($('leaveBtn')) $('leaveBtn').addEventListener('click', () => {
+  sendWS({ t:'leave_room' });
+  stopMic(true);
+  closeDrawer();
+  players.clear(); wsPlayerId = null;
+  showPanel('lobby');
+  refreshRooms();
+  if (window.Router) Router.left();
+});
+
+
+// ============================================================
+//  语音开麦（移动端）：WebRTC 点对点 + 单人静音 / 一键静音
+// ============================================================
+let micOn = false;
+let micStream = null;
+const voicePeers = new Map();          // playerId -> { pc, audio, added }
+const mutedPeers = new Set();
+try { JSON.parse(localStorage.getItem('snakeMutedPeers') || '[]').forEach(id => mutedPeers.add(Number(id))); } catch (e) {}
+let masterMuted = localStorage.getItem('snakeMasterMuted') === '1';
+const RTC_CFG = { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' }
+] };
+
+function saveMuted(){
+  try {
+    localStorage.setItem('snakeMutedPeers', JSON.stringify([...mutedPeers]));
+    localStorage.setItem('snakeMasterMuted', masterMuted ? '1' : '0');
+  } catch (e) {}
+}
+function peerAudible(id){ return !masterMuted && !mutedPeers.has(Number(id)); }
+function applyPeerAudio(id){
+  const pe = voicePeers.get(Number(id));
+  if (pe && pe.audio) pe.audio.muted = !peerAudible(id);
+}
+function applyAllAudio(){
+  for (const [id, pe] of voicePeers) if (pe.audio) pe.audio.muted = !peerAudible(id);
+}
+function toggleMutePeer(id){
+  id = Number(id);
+  if (mutedPeers.has(id)) mutedPeers.delete(id); else mutedPeers.add(id);
+  saveMuted(); applyPeerAudio(id); updateMemberList();
+}
+
+function micLabel(){
+  const txt = micOn ? t('micOff') : t('micOn');
+  const b = $('micBtn'); if (b) b.textContent = txt;
+  const fab = $('micFab');
+  if (fab){
+    fab.textContent = micOn ? '🔴' : '🎤';
+    fab.classList.toggle('on', micOn);
+  }
+  const s = $('silenceBtn');
+  if (s){
+    s.textContent = masterMuted ? t('silenceOff') : t('silenceOn');
+    s.style.background = masterMuted ? '#7d2f2f' : '';
+    s.style.color = masterMuted ? '#fff' : '';
+  }
+}
+function toggleMasterMute(){
+  masterMuted = !masterMuted;
+  saveMuted(); applyAllAudio(); micLabel();
+}
+
+function micSupported(){
+  return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection);
+}
+
+async function toggleMic(){
+  if (micOn){ stopMic(true); return; }
+  if (!micSupported()){ showToast('这个浏览器不支持语音'); return; }
+  if (location.protocol === 'http:' && !/localhost|127\.0\.0\.1/.test(location.hostname)){
+    showToast('iPhone/安卓只有 https 网页才能用麦克风'); return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true }
+    });
+  } catch (e){
+    const n = e && e.name;
+    showToast(n === 'NotAllowedError' ? t('micDenied') :
+              n === 'NotFoundError' ? t('micNoDevice') : t('micFail'));
+    return;
+  }
+  micOn = true; micLabel();
+  sendWS({ t:'mic', on:true });
+  for (const id of players.keys()) if (id !== wsPlayerId) connectVoicePeer(id);
+}
+
+function stopMic(inform){
+  micOn = false; micLabel();
+  for (const [, pe] of voicePeers) closeVoicePeer(pe);
+  voicePeers.clear();
+  if (micStream){ micStream.getTracks().forEach(tr => tr.stop()); micStream = null; }
+  if (inform) sendWS({ t:'mic', on:false });
+}
+
+function closeVoicePeer(pe){
+  try { pe.pc.onicecandidate = null; pe.pc.ontrack = null; pe.pc.close(); } catch (e) {}
+  if (pe.audio){ try { pe.audio.srcObject = null; } catch (e) {} pe.audio.remove(); }
+}
+
+function getVoicePeer(id){
+  let pe = voicePeers.get(id);
+  if (pe) return pe;
+  pe = { pc: new RTCPeerConnection(RTC_CFG), audio: document.createElement('audio'), added: false };
+  pe.audio.autoplay = true;
+  pe.audio.style.display = 'none';
+  document.body.appendChild(pe.audio);
+  const pc = pe.pc;
+  pc.onicecandidate = ev => {
+    if (!ev.candidate) return;
+    sendWS({ t:'rtc', kind:'ice', to:id, candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
+  };
+  pc.ontrack = ev => {
+    pe.audio.srcObject = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
+    pe.audio.muted = !peerAudible(id);
+    pe.audio.play().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') dropVoicePeer(id);
+  };
+  voicePeers.set(id, pe);
+  return pe;
+}
+
+function dropVoicePeer(id){
+  const pe = voicePeers.get(id); if (!pe) return;
+  closeVoicePeer(pe); voicePeers.delete(id);
+}
+
+function attachMic(pe){
+  if (pe.added || !micStream) return;
+  micStream.getTracks().forEach(tr => pe.pc.addTrack(tr, micStream));
+  pe.added = true;
+}
+
+function connectVoicePeer(id){
+  if (!micOn || voicePeers.has(id)) return;
+  const pe = getVoicePeer(id);
+  attachMic(pe);
+  pe.pc.createOffer()
+    .then(o => pe.pc.setLocalDescription(o))
+    .then(() => sendWS({ t:'rtc', kind:'offer', to:id, sdp:pe.pc.localDescription }))
+    .catch(e => { console.warn('语音 offer 失败', e); dropVoicePeer(id); });
+}
+
+async function onRtc(msg){
+  const from = Number(msg.from);
+  if (!from || from === wsPlayerId) return;
+  try {
+    if (msg.kind === 'offer'){
+      let pe = getVoicePeer(from);
+      if (pe.pc.signalingState === 'have-local-offer'){
+        if (wsPlayerId > from){ dropVoicePeer(from); pe = getVoicePeer(from); }
+        else return;
+      }
+      await pe.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      attachMic(pe);
+      const ans = await pe.pc.createAnswer();
+      await pe.pc.setLocalDescription(ans);
+      sendWS({ t:'rtc', kind:'answer', to:from, sdp:pe.pc.localDescription });
+    } else if (msg.kind === 'answer'){
+      const pe = voicePeers.get(from); if (!pe) return;
+      await pe.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+    } else if (msg.kind === 'ice'){
+      const pe = voicePeers.get(from); if (!pe) return;
+      await pe.pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+    }
+  } catch (e){
+    console.warn('语音信令处理失败', msg.kind, e);
+  }
+}
+
+function syncVoicePeers(){
+  for (const id of voicePeers.keys()) if (!players.has(id)) dropVoicePeer(id);
+  if (!micOn) return;
+  for (const id of players.keys()) if (id !== wsPlayerId && !voicePeers.has(id)) connectVoicePeer(id);
+}
+
+function onMicState(msg){
+  const p = players.get(msg.id);
+  if (p) p.mic = !!msg.on;
+  updateMemberList();
+}
+
+if ($('micBtn')) $('micBtn').addEventListener('click', e => { e.preventDefault(); toggleMic(); });
+if ($('micFab')) $('micFab').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleMic(); });
+if ($('silenceBtn')) $('silenceBtn').addEventListener('click', e => { e.preventDefault(); toggleMasterMute(); });
+if ($('memberList')) $('memberList').addEventListener('click', ev => {
+  const btn = ev.target.closest && ev.target.closest('.mute-btn');
+  if (!btn) return;
+  ev.preventDefault(); ev.stopPropagation();
+  toggleMutePeer(btn.dataset.pid);
+});
+micLabel();
