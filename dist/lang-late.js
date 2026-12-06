@@ -879,3 +879,22 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh);
   else setTimeout(refresh, 0);
 })();
+
+/* 补丁 8：验证码弹窗 / 麦克风静音这几处新键 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { hcError:'The human check failed, please refresh and try again',
+            sentTo:'Sent to ', muteOn:'Mute this person', muteOff:'Unmute this person' },
+    'zh-CN': { hcError:'人机验证出错了，请刷新页面重试',
+            sentTo:'发到：', muteOn:'静音这个人的声音', muteOff:'取消静音' },
+    'zh-TW': { hcError:'人機驗證出錯了，請重新整理頁面再試',
+            sentTo:'發到：', muteOn:'靜音這個人的聲音', muteOff:'取消靜音' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();

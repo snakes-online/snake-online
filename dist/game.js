@@ -235,7 +235,7 @@ function hcRender(){
     theme: light ? 'light' : 'dark',
     hl: hcLangCode(),
     // 域名没加白、网络被挡时会让验证码报错，这时不要再拦登录
-    'error-callback': function(){ hcEnabled = false; hcNotice('人机验证出错了，请刷新页面重试'); }
+    'error-callback': function(){ hcEnabled = false; hcNotice(t('hcError')); }
   });
 }
 async function setupHcaptcha(){
@@ -252,13 +252,13 @@ async function setupHcaptcha(){
         document.head.appendChild(s);
       });
     }
-    if (!window.hcaptcha){ hcNotice('人机验证加载失败，请刷新页面或换个网络再试'); return; }
+    if (!window.hcaptcha){ hcNotice(t('hcLoadFail')); return; }
     hcSiteKey = cfg.siteKey;
     hcRender();
     hcEnabled = true;
     // 验证码是独立 iframe，切语言后要重新渲染才会跟着变
     window.addEventListener('snakelangchange', hcRender);
-  } catch (_) { hcNotice('人机验证加载失败，请刷新页面或换个网络再试'); }
+  } catch (_) { hcNotice(t('hcLoadFail')); }
 }
 
 // 服务端错误提示：先用返回的 key 取译文；没有译文时，中文原文只在中文界面显示，
@@ -302,7 +302,7 @@ function askOfficialCode(message, email){
     if (email){
       var to = document.createElement('div');
       to.style.cssText = 'font-size:12px;color:#86868b;margin:-8px 0 12px;';
-      to.textContent = (isEn ? 'Sent to ' : '发到：') + email;
+      to.textContent = t('sentTo') + email;
       card.appendChild(title); card.appendChild(tip); card.appendChild(to);
     } else {
       card.appendChild(title); card.appendChild(tip);
@@ -313,7 +313,7 @@ function askOfficialCode(message, email){
     input.maxLength = 6;
     input.autocomplete = 'one-time-code';
     input.spellcheck = false;
-    input.placeholder = isEn ? '6-digit code' : '6 位数字';
+    input.placeholder = t('code6');
     input.style.cssText = 'box-sizing:border-box;width:100%;height:46px;padding:0 12px;border:1px solid #d2d2d7;border-radius:10px;font-size:22px;letter-spacing:6px;text-align:center;outline:none;';
     var row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:16px;';
@@ -370,9 +370,9 @@ async function doAuthAction(){
     if (r && r.needOfficialCode){
       const c = await askOfficialCode('', r.email || '');
       if (c === null){ $('authErr').textContent = ''; return; }
-      if (!c){ $('authErr').textContent = '请输入 6 位验证码'; return; }
+      if (!c){ $('authErr').textContent = t('errNeedCode'); return; }
       const ru = await api('/api/official/code', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: c }) });
-      if (!ru.ok){ $('authErr').textContent = errMsg(ru, '验证码不对'); return; }
+      if (!ru.ok){ $('authErr').textContent = errMsg(ru, t('officialCodeWrong')); return; }
       authToken = ru.token; authUser = ru.user;
       localStorage.setItem('snakeToken', authToken);
       localStorage.setItem('snakeUser', authUser);
@@ -1574,7 +1574,7 @@ function updateMemberList(){
     const li = document.createElement('li');
     const me = p.id === wsPlayerId ? ' me' : '';
     li.className = me;
-    const muteBtn = me ? '' : `<button class="mute-btn" data-pid="${p.id}" title="${mutedPeers.has(p.id) ? '取消静音' : '静音这个人的声音'}">${mutedPeers.has(p.id) ? '🔇' : '🔊'}</button>`;
+    const muteBtn = me ? '' : `<button class="mute-btn" data-pid="${p.id}" title="${mutedPeers.has(p.id) ? t('muteOff') : t('muteOn')}">${mutedPeers.has(p.id) ? '🔇' : '🔊'}</button>`;
     li.innerHTML = `<div class="left"><span class="dot" style="background:${p.color}"></span><span class="nm">${escape(p.name)}${me ? escHtml(t('meSuffix')) : ''}</span>${p.mic ? '<span class="mic-tag">🎤</span>' : ''}</div><span class="right">${muteBtn}<span>${p.score}</span></span>`;
     el.appendChild(li);
   }
