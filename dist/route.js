@@ -27,6 +27,9 @@
   }
 
   function go(p, replace){
+    // 静态托管（GitHub Pages）没有服务器重写，/play/xxx 这种地址刷新会 404，
+    // 这种模式下只切界面、不改地址栏
+    if (global.SNAKE_STATIC) return;
     var url = pathOf(p) + location.search;
     try {
       if (replace) history.replaceState({ snake: 1 }, '', url);
@@ -35,6 +38,10 @@
   }
 
   function goHash(h, replace){
+    if (global.SNAKE_STATIC){
+      try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (e) {}
+      return;
+    }
     var url = location.pathname + location.search + (h ? '#' + h : '');
     try {
       if (replace) history.replaceState({ snake: 1 }, '', url);
