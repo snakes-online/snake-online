@@ -1933,3 +1933,48 @@ if ($('memberList')) $('memberList').addEventListener('click', ev => {
 });
 micLabel();
 updateSilenceBtn();
+
+// —— 背景音乐：默认开，浏览器不让自动出声时等第一次点按再起 ——
+(function(){
+  var bgm = document.getElementById('bgm');
+  var btn = document.getElementById('bgmBtn');
+  if (!bgm) return;
+  bgm.volume = 0.25;
+  var on = localStorage.getItem('snakeBgm') !== 'off';
+
+  function label(){
+    if (!btn) return;
+    var txt = (typeof t === 'function') ? t(on ? 'bgmOn' : 'bgmOff') : (on ? '🎵 音乐：开' : '🔇 音乐：关');
+    btn.textContent = txt;
+    btn.title = txt;
+    btn.style.opacity = on ? '1' : '.6';
+  }
+  function play(){
+    if (!on) return;
+    var p = bgm.play();
+    if (p && p.catch) p.catch(function(){});
+  }
+  function apply(){ if (on) play(); else bgm.pause(); label(); }
+
+  if (btn) btn.addEventListener('click', function(){
+    on = !on;
+    localStorage.setItem('snakeBgm', on ? 'on' : 'off');
+    apply();
+  });
+
+  apply();
+  // 自动播放被浏览器拦下时，第一次交互补一次
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function(ev){
+    document.addEventListener(ev, function once(){
+      if (on && bgm.paused) play();
+      ['pointerdown', 'keydown', 'touchstart'].forEach(function(e){
+        document.removeEventListener(e, once);
+      });
+    }, { passive: true });
+  });
+  // 切走页面就停，回来接着放
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) bgm.pause(); else if (on) play();
+  });
+  window.addEventListener('snakelangchange', label);
+})();

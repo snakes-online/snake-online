@@ -952,3 +952,19 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 补丁 12：背景音乐开关 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { bgmOn:'🎵 Music: on', bgmOff:'🔇 Music: off' },
+    'zh-CN': { bgmOn:'🎵 音乐：开', bgmOff:'🔇 音乐：关' },
+    'zh-TW': { bgmOn:'🎵 音樂：開', bgmOff:'🔇 音樂：關' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();

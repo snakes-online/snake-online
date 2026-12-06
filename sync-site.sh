@@ -15,7 +15,7 @@ FILES=(
   index.html play.html mobile.html
   style.css mobile.css
   game.js mobile.js i18n.js lang-late.js shop.js groups.js route.js richtext.js
-  favicon.png terms.html qr.html snake-ext.js
+  bgm.mp3 favicon.png terms.html qr.html snake-ext.js
   贪吃蛇.dmg 贪吃蛇-win64.zip 贪吃蛇.deb 贪吃蛇.apk 贪吃蛇-unsigned.ipa 联机贪吃蛇.sb3
 )
 
