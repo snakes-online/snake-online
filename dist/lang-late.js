@@ -898,3 +898,22 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 补丁 9：带数字的提示（限流、验证码剩余次数、禁言剩余时间） */
+(function(){
+  'use strict';
+  var L = {
+    'en': { mutedLeft:'You are muted, wait {t}', codeWrongLeft:'Wrong code, {n} tries left',
+            tooFast:'Too many requests, try again in {n} seconds' },
+    'zh-CN': { mutedLeft:'你正在禁言中，还需等待 {t}', codeWrongLeft:'验证码不对，还可以试 {n} 次',
+            tooFast:'发太频繁了，{n} 秒后再试' },
+    'zh-TW': { mutedLeft:'你正在禁言中，還需等待 {t}', codeWrongLeft:'驗證碼不對，還可以試 {n} 次',
+            tooFast:'發太頻繁了，{n} 秒後再試' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();

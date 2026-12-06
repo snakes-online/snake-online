@@ -265,7 +265,8 @@ async function setupHcaptcha(){
 // 其它语言一律给本地化的通用提示，避免英文界面里冒出中文。
 function errMsg(r, fallback){
   if (r && r.key){
-    const s = t(r.key);
+    // 带占位符的译文（比如「N 秒后再试」）要用服务端给的 args 填进去
+    const s = t(r.key, r.args || null);
     if (s && s !== r.key) return s;
   }
   const fb = fallback || (typeof t === 'function' ? t('opFailed') : '') || '';

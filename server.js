@@ -1506,7 +1506,7 @@ function punishBannedWord(user){
 function blockChatIfNeeded(ws, text){
   const left = muteLeftOf(ws.user);
   if (left > 0){
-    ws.sendText(JSON.stringify({t:'sys', msg:'你正在禁言中，还需等待 ' + fmtLeft(left), key:'mutedFor', args:{t:fmtLeft(left)}}));
+    ws.sendText(JSON.stringify({t:'sys', msg:'你正在禁言中，还需等待 ' + fmtLeft(left), key:'mutedLeft', args:{ t: fmtLeft(left) }, key:'mutedFor', args:{t:fmtLeft(left)}}));
     return true;
   }
   if (hasBannedWord(text)){
@@ -1584,7 +1584,7 @@ async function handleApi(req, res, urlPath){
     }
     const last = codeCooldown.get(email) || 0;
     if (Date.now() - last < CODE_GAP){
-      return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) + ' 秒后再试'});
+      return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) + ' 秒后再试', key:'tooFast', args:{ n: Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) }});
     }
     const code = String(100000 + randInt(900000));
     emailCodes.set(email, { code, exp: Date.now() + CODE_TTL });
@@ -2084,7 +2084,7 @@ async function handleApi(req, res, urlPath){
     if (!text) return sendJSON(res, 400, {ok:false,msg:'不能发空消息', key:'emptyMsg'});
     if (!areFriends(me, to)) return sendJSON(res, 403, {ok:false,msg:'你们还不是好友', key:'notFriends'});
     const left = muteLeftOf(me);
-    if (left > 0) return sendJSON(res, 403, {ok:false,msg:'你正在禁言中，还需等待 ' + fmtLeft(left)});
+    if (left > 0) return sendJSON(res, 403, {ok:false,msg:'你正在禁言中，还需等待 ' + fmtLeft(left), key:'mutedLeft', args:{ t: fmtLeft(left) }});
     if (hasBannedWord(text)){
       const m = punishBannedWord(me);
       if (m) pushToUser(me, {t:'sys', msg:m});
@@ -2137,7 +2137,7 @@ async function handleApi(req, res, urlPath){
     const key = 'reset:' + me;
     const last = codeCooldown.get(key) || 0;
     if (Date.now() - last < CODE_GAP){
-      return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) + ' 秒后再试'});
+      return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) + ' 秒后再试', key:'tooFast', args:{ n: Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) }});
     }
     const code = String(100000 + randInt(900000));
     resetCodes.set(me, { code, exp: Date.now() + CODE_TTL, tries: 0 });
@@ -2176,7 +2176,7 @@ async function handleApi(req, res, urlPath){
     }
     if (String(body.code || '').trim() !== rec.code){
       rec.tries++;
-      return sendJSON(res, 400, {ok:false,msg:'验证码不对，还可以试 ' + (5 - rec.tries) + ' 次'});
+      return sendJSON(res, 400, {ok:false,msg:'验证码不对，还可以试 ' + (5 - rec.tries) + ' 次', key:'codeWrongLeft', args:{ n: 5 - rec.tries }});
     }
     const np = String(body.pass || '');
     if (np.length < 4 || np.length > 32) return sendJSON(res, 400, {ok:false,msg:'新密码要 4-32 位', key:'pwdLen'});
