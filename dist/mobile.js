@@ -1584,17 +1584,21 @@ micLabel();
 // —— 背景音乐：默认开，浏览器不让自动出声时等第一次点按再起 ——
 (function(){
   var bgm = document.getElementById('bgm');
-  var btn = document.getElementById('bgmBtn');
-  if (!bgm) return;
+  var btns = document.querySelectorAll('.bgm-btn');
+  if (!bgm || !btns.length) return;
   bgm.volume = 0.25;
   var on = localStorage.getItem('snakeBgm') !== 'off';
 
+  function txt(){
+    return (typeof t === 'function') ? t(on ? 'bgmOn' : 'bgmOff') : (on ? '🎵 音乐：开' : '🔇 音乐：关');
+  }
   function label(){
-    if (!btn) return;
-    var txt = (typeof t === 'function') ? t(on ? 'bgmOn' : 'bgmOff') : (on ? '🎵 音乐：开' : '🔇 音乐：关');
-    btn.textContent = txt;
-    btn.title = txt;
-    btn.style.opacity = on ? '1' : '.6';
+    var s = txt();
+    for (var i = 0; i < btns.length; i++){
+      btns[i].textContent = s;
+      btns[i].title = s;
+      btns[i].style.opacity = on ? '1' : '.6';
+    }
   }
   function play(){
     if (!on) return;
@@ -1603,11 +1607,13 @@ micLabel();
   }
   function apply(){ if (on) play(); else bgm.pause(); label(); }
 
-  if (btn) btn.addEventListener('click', function(){
-    on = !on;
-    localStorage.setItem('snakeBgm', on ? 'on' : 'off');
-    apply();
-  });
+  for (var i = 0; i < btns.length; i++){
+    btns[i].addEventListener('click', function(){
+      on = !on;
+      localStorage.setItem('snakeBgm', on ? 'on' : 'off');
+      apply();
+    });
+  }
 
   apply();
   // 自动播放被浏览器拦下时，第一次交互补一次

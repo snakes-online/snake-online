@@ -47,7 +47,12 @@ PY
 cd "$DST"
 git add -A
 if git diff --cached --quiet; then
-  echo "没有改动，不用推送"
+  # 本地已经提交但没推上去（上次推送失败）时，这里要补推，不能直接退出
+  if [ -n "$(git log origin/main..HEAD --oneline 2>/dev/null)" ]; then
+    git push origin main && echo "补推送未同步的提交" && git log --oneline -1
+  else
+    echo "没有改动，不用推送"
+  fi
   exit 0
 fi
 git commit -q -m "$MSG"
