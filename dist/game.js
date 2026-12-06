@@ -261,13 +261,20 @@ async function setupHcaptcha(){
   } catch (_) { hcNotice('人机验证加载失败，请刷新页面或换个网络再试'); }
 }
 
-// 服务端错误提示：优先用返回的 key 翻译，翻不到再用中文原文
+// 服务端错误提示：先用返回的 key 取译文；没有译文时，中文原文只在中文界面显示，
+// 其它语言一律给本地化的通用提示，避免英文界面里冒出中文。
 function errMsg(r, fallback){
   if (r && r.key){
     const s = t(r.key);
     if (s && s !== r.key) return s;
   }
-  return (r && r.msg) || fallback || '';
+  const fb = fallback || (typeof t === 'function' ? t('opFailed') : '') || '';
+  if (r && r.msg){
+    const lg = String((typeof getLang === 'function' ? getLang() : 'zh-CN') || '').toLowerCase();
+    if (lg.indexOf('zh') === 0) return r.msg;
+    return fb;
+  }
+  return fb;
 }
 
 // 官方账号第二步：弹出邮箱验证码输入框。确定返回字符串，取消返回 null。
@@ -361,7 +368,7 @@ async function doAuthAction(){
     });
     // 官方账号：密码对了，服务端已往官方邮箱发验证码，这里弹窗让人填
     if (r && r.needOfficialCode){
-      const c = await askOfficialCode(r.msg || '', r.email || '');
+      const c = await askOfficialCode('', r.email || '');
       if (c === null){ $('authErr').textContent = ''; return; }
       if (!c){ $('authErr').textContent = '请输入 6 位验证码'; return; }
       const ru = await api('/api/official/code', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: c }) });
@@ -515,7 +522,7 @@ async function loadPasskeyList(){
   if (!authUser){ box.innerHTML = '<p class="set-tip">' + escHtml(t('pkNeedLogin')) + '</p>'; return; }
   try {
     const r = await api('/api/passkey/list');
-    if (!r.ok){ box.innerHTML = '<p class="set-tip">' + escHtml(r.msg || t('pkReadFail')) + '</p>'; return; }
+    if (!r.ok){ box.innerHTML = '<p class="set-tip">' + escHtml(errMsg(r, t('pkReadFail'))) + '</p>'; return; }
     if (!r.items.length){ box.innerHTML = '<p class="set-tip">' + escHtml(t('pkNone')) + '</p>'; return; }
     box.innerHTML = r.items.map(it => {
       const d = it.created ? new Date(it.created).toLocaleDateString() : '';
@@ -524,7 +531,7 @@ async function loadPasskeyList(){
     }).join('');
     box.querySelectorAll('.pk-del').forEach(b => b.addEventListener('click', async () => {
       const rr = await api('/api/passkey/remove', { method:'POST', body: JSON.stringify({ id: b.dataset.id }) });
-      pkTip(rr.ok ? t('pkDeleted') : (rr.msg || t('pkReadFail')));
+      pkTip(rr.ok ? t('pkDeleted') : errMsg(rr, t('pkReadFail')));
       loadPasskeyList();
     }));
   } catch { box.innerHTML = '<p class="set-tip">' + escHtml(t('pkReadFail')) + '</p>'; }
@@ -566,7 +573,7 @@ async function loadBag(retry){
     const r = await api('/api/inventory');
     if (!r.ok){
       if (retry || bagData) return;              // 已有数据就别拿错误覆盖界面
-      bagTip(r.msg || t('bagReadFail'));
+      bagTip(errMsg(r, t('bagReadFail')));
       setTimeout(() => loadBag(true), 1200);      // 服务器地址探测完再试一次
       return;
     }
@@ -611,7 +618,7 @@ async function redeemCodeUI(inp, btn){
       if (inp) inp.value = '';
       await loadBag();
       bagTip(t('bagOk'));
-    } else bagTip(r.msg ? ('❌ ' + r.msg) : t('bagFail'));
+    } else bagTip(r.msg || !r.ok ? ('❌ ' + errMsg(r, t('bagFail'))) : t('bagFail'));
   } catch { bagTip(t('bagNet')); }
   if (btn) btn.disabled = false;
 }
@@ -651,7 +658,7 @@ $('deleteAcctBtn').addEventListener('click', async () => {
       showPanel('auth');
       if (window.Router) Router.logout();
     } else {
-      alert(r.msg || t('deleteFailed'));
+      alert(errMsg(r, t('deleteFailed')));
     }
   } catch (e) { alert(t('deleteNet')); }
 });
@@ -980,7 +987,7 @@ function renderPlayers(){
       btn.textContent = t('addFriend');
       btn.onclick = async () => {
         const r = await api('/api/friend/request', { method:'POST', body: JSON.stringify({ to:p.u }) });
-        showToast(r.msg || (r.ok ? t('reqSent') : t('reqFail')));
+        showToast(errMsg(r, r.ok ? t('reqSent') : t('reqFail')));
         refreshPlayers(); refreshFriends();
       };
     }
@@ -1009,7 +1016,7 @@ function openDm(user){
   api('/api/friend/history', { method:'POST', body: JSON.stringify({ with:user }) }).then(r => {
     if (dmWith !== user) return;
     $('dmMsgs').innerHTML = '';
-    if (!r.ok){ $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(r.msg || t('loadFail')) + '</div>'; return; }
+    if (!r.ok){ $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(errMsg(r, t('loadFail'))) + '</div>'; return; }
     if (!r.items.length) $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(t('noHistory')) + '</div>';
     else for (const m of r.items) appendDm(m);
   });
@@ -1053,7 +1060,7 @@ function dmNode(m){
 async function recallDm(m, node){
   if (!dmWith || !m || !m.id) return;
   const r = await api('/api/friend/recall', { method:'POST', body: JSON.stringify({ to: dmWith, mid: m.id }) });
-  if (!r.ok) return showToast(r.msg || t('opFailed'));
+  if (!r.ok) return showToast(errMsg(r, t('opFailed')));
   m.recalled = true; m.text = '';
   if (node && node.parentNode) node.parentNode.replaceChild(dmNode(m), node);
 }
@@ -1070,7 +1077,7 @@ async function sendDm(){
   if (!text || !dmWith) return;
   input.value = '';
   const r = await api('/api/friend/chat', { method:'POST', body: JSON.stringify({ to: dmWith, text }) });
-  if (!r.ok){ showToast(r.msg || t('sendFailed')); input.value = text; return; }
+  if (!r.ok){ showToast(errMsg(r, t('sendFailed'))); input.value = text; return; }
   appendDm(r.item || { from: authUser, text });
 }
 $('dmSend').addEventListener('click', sendDm);
@@ -1410,7 +1417,7 @@ $('setNameBtn').addEventListener('click', async () => {
       headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + authToken },
       body: JSON.stringify({ name: nu })
     }).then(x => x.json());
-    if (!r.ok){ tip.textContent = r.msg || '改名失败'; tip.classList.add('err'); return; }
+    if (!r.ok){ tip.textContent = errMsg(r, t('reqFail')); tip.classList.add('err'); return; }
     localStorage.setItem('snakeUser', r.user);
     tip.textContent = t('nameOk');
     tip.classList.add('ok');
@@ -1436,9 +1443,9 @@ $('resetSendBtn').addEventListener('click', async () => {
       headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + authToken },
       body: '{}'
     }).then(x => x.json());
-    if (!r.ok){ tip.className='set-tip err'; tip.textContent = r.msg || t('resetFail'); btn.disabled = false; return; }
+    if (!r.ok){ tip.className='set-tip err'; tip.textContent = errMsg(r, t('resetFail')); btn.disabled = false; return; }
     tip.className = 'set-tip ok';
-    tip.textContent = r.msg || t('resetSent');
+    tip.textContent = errMsg(r, t('resetSent'));
     let left = 60;
     btn.textContent = left + 's';
     clearInterval(resetTimer);
@@ -1468,9 +1475,9 @@ $('resetPassBtn').addEventListener('click', async () => {
       headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + authToken },
       body: JSON.stringify({ code, pass })
     }).then(x => x.json());
-    if (!r.ok){ tip.className='set-tip err'; tip.textContent = r.msg || t('resetFail'); return; }
+    if (!r.ok){ tip.className='set-tip err'; tip.textContent = errMsg(r, t('resetFail')); return; }
     tip.className = 'set-tip ok';
-    tip.textContent = r.msg || t('resetOk');
+    tip.textContent = errMsg(r, t('resetOk'));
     $('resetCode').value = '';
     $('resetPass').value = '';
   } catch {

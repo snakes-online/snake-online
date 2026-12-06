@@ -657,3 +657,132 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 补丁 4：道具 / 签币 / 撤回 / 限流这些后端错误键的译文
+ * 原来只带中文 msg，英文界面会漏中文；这里补齐三种语言。
+ */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      codeInvalid:'That code does not exist, check for typos',
+      codeUsed:'That code has already been used',
+      killDrop:'{killer} took out {victim} with {item}',
+      guestNoCoin:'Guests cannot earn coins, sign up first',
+      checkedToday:'Already checked in today, come back tomorrow',
+      guestNoSkin:'Guests cannot buy skins, sign up first',
+      officialAllSkins:'The official account has every skin unlocked',
+      alreadyOwned:'You already own this skin',
+      noEnoughCoins:'Not enough coins',
+      notOwned:'You have not bought this skin yet',
+      guestNoItem:'Guests cannot redeem codes, sign up first',
+      recallMissing:'Message not found',
+      recallDone:'That message was already recalled',
+      recallSelfOnly:'You can only recall your own messages',
+      recallTooLate:'Too late to recall, the 5 minute window has passed',
+      noSuchItem:'No such item',
+      notInRoom:'Join a room before using items',
+      roomTooBig:'Items are disabled in rooms this large',
+      itemUsedThisLife:'You already used that item this life',
+      noItem:'You have run out of that item',
+      stillAlive:'You are still alive, save the revive for later',
+      itemUsed:'{name} used a {item}',
+      tooFast:'Too many requests, slow down a bit'
+    },
+    'zh-CN': {
+      codeInvalid:'这个卡密不存在，检查一下有没有打错',
+      codeUsed:'这个卡密已经被用过了',
+      killDrop:'{killer} 用{item}干掉了 {victim}',
+      guestNoCoin:'游客不能领金币，注册个账号再来',
+      checkedToday:'今天已经签到过了，明天再来',
+      guestNoSkin:'游客不能买皮肤，注册个账号再来',
+      officialAllSkins:'官方账号皮肤全部解锁，直接换就行',
+      alreadyOwned:'这个皮肤你已经有了',
+      noEnoughCoins:'金币不够',
+      notOwned:'还没买这个皮肤',
+      guestNoItem:'游客不能用卡密，注册个账号再来',
+      recallMissing:'找不到这条消息',
+      recallDone:'这条消息已经撤回过了',
+      recallSelfOnly:'只能撤回自己发的消息',
+      recallTooLate:'超过 5 分钟，撤不回来了',
+      noSuchItem:'没有这个道具',
+      notInRoom:'要先进房间才能用道具',
+      roomTooBig:'房间人数太多时不能用道具',
+      itemUsedThisLife:'这一条命里这个道具已经用过一次了',
+      noItem:'这个道具用完了，去商店再买一张',
+      stillAlive:'还活着，死了才能用复活卡',
+      itemUsed:'{name} 用了一张{item}',
+      tooFast:'请求太频繁，请稍后再试'
+    },
+    'zh-TW': {
+      codeInvalid:'這個卡密不存在，檢查一下有沒有打錯',
+      codeUsed:'這個卡密已經被用過了',
+      killDrop:'{killer} 用{item}幹掉了 {victim}',
+      guestNoCoin:'訪客不能領金幣，註冊個帳號再來',
+      checkedToday:'今天已經簽到過了，明天再來',
+      guestNoSkin:'訪客不能買造型，註冊個帳號再來',
+      officialAllSkins:'官方帳號造型全部解鎖，直接換就行',
+      alreadyOwned:'這個造型你已經有了',
+      noEnoughCoins:'金幣不夠',
+      notOwned:'還沒買這個造型',
+      guestNoItem:'訪客不能用卡密，註冊個帳號再來',
+      recallMissing:'找不到這則訊息',
+      recallDone:'這則訊息已經收回過了',
+      recallSelfOnly:'只能收回自己發的訊息',
+      recallTooLate:'超過 5 分鐘，收不回來了',
+      noSuchItem:'沒有這個道具',
+      notInRoom:'要先進房間才能用道具',
+      roomTooBig:'房間人數太多時不能用道具',
+      itemUsedThisLife:'這一條命裡這個道具已經用過一次了',
+      noItem:'這個道具用完了，去商店再買一張',
+      stillAlive:'還活著，死了才能用復活卡',
+      itemUsed:'{name} 用了一張{item}',
+      tooFast:'請求太頻繁，請稍後再試'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
+/* 补丁 5：注册/登录/好友这些通用错误键的译文 */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      badRequest:'Bad request', notLoggedIn:'You are not signed in', pleaseLogin:'Please sign in first',
+      emailBad:'That email does not look right, use something like abc@example.com',
+      emailTaken:'That email is already registered', userExists:'That username is taken',
+      userBad:'Username must be 1-16 characters, letters, numbers or Chinese only',
+      userBlocked:'That username contains a blocked word', nameGuestTaken:'That name is in use by a guest, pick another',
+      officialNoDelete:'The official account cannot be deleted', unauthorized:'Not authorized',
+      badPassword:'Wrong password', skinMissing:'No such skin', alreadyFriends:'You two are already friends',
+      notFriends:'You two are not friends yet', emptyMsg:'Cannot send an empty message', paramMissing:'Missing parameters'
+    },
+    'zh-CN': {
+      badRequest:'请求格式错误', notLoggedIn:'未登录', pleaseLogin:'请先登录',
+      emailBad:'邮箱格式不对，要像 abc@example.com 这样', emailTaken:'这个邮箱已经注册过账号了', userExists:'用户名已存在',
+      userBad:'用户名 1-16 字，只允许字母/数字/中文', userBlocked:'用户名含有不允许的字词，换一个吧',
+      nameGuestTaken:'这个名字正被游客使用，换一个吧', officialNoDelete:'官方账号不允许注销',
+      unauthorized:'未授权', badPassword:'密码不对', skinMissing:'没有这个皮肤',
+      alreadyFriends:'你们已经是好友了', notFriends:'你们还不是好友', emptyMsg:'不能发空消息', paramMissing:'参数不完整'
+    },
+    'zh-TW': {
+      badRequest:'請求格式錯誤', notLoggedIn:'未登入', pleaseLogin:'請先登入',
+      emailBad:'電子郵件格式不對，要像 abc@example.com 這樣', emailTaken:'這個信箱已經註冊過帳號了', userExists:'使用者名稱已存在',
+      userBad:'使用者名稱 1-16 字，只允許字母/數字/中文', userBlocked:'使用者名稱含有不允許的字詞，換一個吧',
+      nameGuestTaken:'這個名字正被訪客使用，換一個吧', officialNoDelete:'官方帳號不允許註銷',
+      unauthorized:'未授權', badPassword:'密碼不對', skinMissing:'沒有這個造型',
+      alreadyFriends:'你們已經是好友了', notFriends:'你們還不是好友', emptyMsg:'不能傳空訊息', paramMissing:'參數不完整'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();

@@ -1570,12 +1570,12 @@ async function handleApi(req, res, urlPath){
   // 发送注册验证码：邮箱 → 6 位数字，10 分钟有效
   if (req.method === 'POST' && urlPath === '/api/send-code'){
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const email = normalizeEmail(body.email);
     const u = String(body.u||'').trim();
-    if (!EMAIL_RE.test(email)) return sendJSON(res, 400, {ok:false,msg:'邮箱格式不对，要像 abc@example.com 这样'});
-    if (u && accounts.has(u)) return sendJSON(res, 409, {ok:false,msg:'用户名已存在'});
-    for (const a of accounts.values()) if (a.email === email) return sendJSON(res, 409, {ok:false,msg:'这个邮箱已经注册过账号了'});
+    if (!EMAIL_RE.test(email)) return sendJSON(res, 400, {ok:false,msg:'邮箱格式不对，要像 abc@example.com 这样', key:'emailBad'});
+    if (u && accounts.has(u)) return sendJSON(res, 409, {ok:false,msg:'用户名已存在', key:'userExists'});
+    for (const a of accounts.values()) if (a.email === email) return sendJSON(res, 409, {ok:false,msg:'这个邮箱已经注册过账号了', key:'emailTaken'});
     if (bannedHit(email, '')) return sendJSON(res, 403, {ok:false,msg:'这个邮箱以前有账号因违规被封，不能再注册了'});
     if (!mailUsable()){
       return sendJSON(res, 503, {ok:false, msg: Date.now() < mailBrokenUntil
@@ -1608,7 +1608,7 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/register'){
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     // 注册必须先勾选同意服务条款与隐私政策。
     // 已发布的老客户端请求里没有这个字段，所以只拦截显式拒绝（false），避免它们无法注册。
     if (body.agree === false) return sendJSON(res, 400, {ok:false,msg:'请先阅读并同意服务条款和隐私政策', key:'errAgree'});
@@ -1649,7 +1649,7 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/login'){
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     if (!(await verifyCaptcha(body.hcaptcha, clientIp(req))))
       return sendJSON(res, 400, {ok:false,msg:'人机验证没通过，请重新验证', key:'errHcaptcha'});
     const u = String(body.u||'').trim();
@@ -1690,7 +1690,7 @@ async function handleApi(req, res, urlPath){
   // 官方账号第二步：一次性票据 + 邮箱验证码 → 换令牌
   if (req.method === 'POST' && urlPath === '/api/official/code'){
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const ticket = String(body.ticket || '').trim();
     const code = String(body.code || '').replace(/[^0-9]/g, '');
     const rec = officialTickets.get(ticket);
@@ -1728,10 +1728,10 @@ async function handleApi(req, res, urlPath){
   // 注销账号：需 token + 密码确认，删除账号/排行榜/所有登录态
   if (req.method === 'POST' && urlPath === '/api/delete-account'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
-    if (u === OFFICIAL_NAME) return sendJSON(res, 403, {ok:false,msg:'官方账号不允许注销'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    if (u === OFFICIAL_NAME) return sendJSON(res, 403, {ok:false,msg:'官方账号不允许注销', key:'officialNoDelete'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const p = String(body.p||'');
     const a = accounts.get(u);
     if (!a || !verifyPass(p, a.salt, a.hash)) return sendJSON(res,401,{ok:false,msg:'密码不对，注销失败'});
@@ -1747,14 +1747,14 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'GET' && urlPath === '/api/me'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const score = leaderboard.find(x=>x.u===u);
     return sendJSON(res, 200, {ok:true, user:u, best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
   }
   // —— 皮肤商店 / 签到 / 金币 ——
   if (req.method === 'GET' && urlPath === '/api/shop'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     if (isGuest(u)) return sendJSON(res, 200, {ok:true, guest:true, coins:0, skin:'classic', owned:[], checkedToday:false, streak:0, skins:SKINS});
     const a = accounts.get(u);
     const today = dayKey();
@@ -1770,7 +1770,7 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/shop/checkin'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客不能领金币，注册个账号再来', key:'guestNoCoin'});
     const a = accounts.get(u);
     const today = dayKey();
@@ -1785,12 +1785,12 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/shop/buy'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客不能买皮肤，注册个账号再来', key:'guestNoSkin'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const sk = skinById(body.id);
-    if (!sk) return sendJSON(res, 404, {ok:false,msg:'没有这个皮肤'});
+    if (!sk) return sendJSON(res, 404, {ok:false,msg:'没有这个皮肤', key:'skinMissing'});
     const a = accounts.get(u);
     a.owned = a.owned || [];
     if (isOfficial(u))
@@ -1807,11 +1807,11 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/shop/equip'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const sk = skinById(body.id);
-    if (!sk) return sendJSON(res, 404, {ok:false,msg:'没有这个皮肤'});
+    if (!sk) return sendJSON(res, 404, {ok:false,msg:'没有这个皮肤', key:'skinMissing'});
     const a = accounts.get(u) || {};
     if (!ownedSkinsOf(u, a).includes(sk.id))
       return sendJSON(res, 403, {ok:false,msg:'还没买这个皮肤', key:'notOwned'});
@@ -1822,24 +1822,24 @@ async function handleApi(req, res, urlPath){
   // —— 道具：背包 / 兑换卡密 / 局内使用 ——
   if (req.method === 'GET' && urlPath === '/api/inventory'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     return sendJSON(res, 200, {ok:true, items: invGet(u), skus: ITEM_SKUS, names: ITEM_NAMES, prices: ITEM_PRICES, total: invTotal(u)});
   }
   if (req.method === 'POST' && urlPath === '/api/redeem'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客不能用卡密，注册个账号再来', key:'guestNoItem'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const r = redeemCode(body.code, u);
     if (!r.ok) return sendJSON(res, 400, r);
     return sendJSON(res, 200, r);
   }
   if (req.method === 'POST' && urlPath === '/api/use-item'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const r = useItemFor(u, String(body.sku || ''));
     if (!r.ok) return sendJSON(res, 400, r);
     return sendJSON(res, 200, r);
@@ -1850,7 +1850,7 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/token'){
     const u = authFromReq(req);
-    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, {ok:false,msg:'官方账号只能在授权设备上登录', key:'officialGuard'});
     return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:muteLeftOf(u), guest:isGuest(u)}, {'Set-Cookie': authCookie(token)});
@@ -1961,7 +1961,7 @@ async function handleApi(req, res, urlPath){
   // 所有玩家（带在线状态和我和他的关系）
   if (req.method === 'GET' && urlPath === '/api/players'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const items = [...accounts.keys()].filter(u => u !== me).map(u => ({
       u, best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
     })).sort((a,b) => (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
@@ -1970,7 +1970,7 @@ async function handleApi(req, res, urlPath){
   // 我的好友 + 待处理的好友申请
   if (req.method === 'GET' && urlPath === '/api/friends'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     // 游客没有好友：不加官方、不读写 friends.json
     if (isGuest(me)) return sendJSON(res, 200, {ok:true, friends:[], requests:[]});
     const friends = friendListOf(me).map(u => ({ u, online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
@@ -1984,13 +1984,13 @@ async function handleApi(req, res, urlPath){
   // 发好友申请（如果对方已经申请过我，就直接成为好友）
   if (req.method === 'POST' && urlPath === '/api/friend/request'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const to = String(body.to||'').trim();
     if (to === me) return sendJSON(res, 400, {ok:false,msg:'不能加自己'});
     if (!accounts.has(to)) return sendJSON(res, 404, {ok:false,msg:'没有这个玩家'});
-    if (areFriends(me, to)) return sendJSON(res, 200, {ok:true, msg:'你们已经是好友了'});
+    if (areFriends(me, to)) return sendJSON(res, 200, {ok:true, msg:'你们已经是好友了', key:'alreadyFriends'});
     if ((social.reqs[me] || []).some(r => r.from === to)){
       social.reqs[me] = social.reqs[me].filter(r => r.from !== to);
       if (!social.reqs[me].length) delete social.reqs[me];
@@ -1998,7 +1998,7 @@ async function handleApi(req, res, urlPath){
       saveSocial();
       pushToUser(to, { t:'friend_accept', by: me });
       pushToUser(me, { t:'friend_accept', by: to });
-      return sendJSON(res, 200, {ok:true, msg:'你们已经是好友了'});
+      return sendJSON(res, 200, {ok:true, msg:'你们已经是好友了', key:'alreadyFriends'});
     }
     if ((social.reqs[to] || []).some(r => r.from === me)) return sendJSON(res, 200, {ok:true, msg:'已经申请过了，等对方同意'});
     social.reqs[to] = social.reqs[to] || [];
@@ -2010,11 +2010,11 @@ async function handleApi(req, res, urlPath){
   // 同意好友申请
   if (req.method === 'POST' && urlPath === '/api/friend/accept'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const from = String(body.from||'').trim();
-    if (!(social.reqs[me] || []).some(r => r.from === from)) return sendJSON(res, 404, {ok:false,msg:'没有这条申请'});
+    if (!(social.reqs[me] || []).some(r => r.from === from)) return sendJSON(res, 404, {ok:false,msg:'没有这条申请', key:'groupNoReq'});
     social.reqs[me] = social.reqs[me].filter(r => r.from !== from);
     if (!social.reqs[me].length) delete social.reqs[me];
     if (!accounts.has(from)){ saveSocial(); return sendJSON(res, 404, {ok:false,msg:'对方账号已经不在了'}); }
@@ -2027,9 +2027,9 @@ async function handleApi(req, res, urlPath){
   // 拒绝好友申请
   if (req.method === 'POST' && urlPath === '/api/friend/reject'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const from = String(body.from||'').trim();
     social.reqs[me] = (social.reqs[me] || []).filter(r => r.from !== from);
     if (!social.reqs[me].length) delete social.reqs[me];
@@ -2039,9 +2039,9 @@ async function handleApi(req, res, urlPath){
   // 删除好友
   if (req.method === 'POST' && urlPath === '/api/friend/remove'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const u = String(body.u||'').trim();
     if (u === OFFICIAL_NAME) return sendJSON(res, 403, {ok:false,msg:'官方好友不能删除'});
     social.friends[me] = (social.friends[me] || []).filter(x => x !== u);
@@ -2055,11 +2055,11 @@ async function handleApi(req, res, urlPath){
   // 好友私聊记录（最近 100 条）
   if (req.method === 'POST' && urlPath === '/api/friend/history'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const withWho = String(body.with||'').trim();
-    if (!areFriends(me, withWho)) return sendJSON(res, 403, {ok:false,msg:'你们还不是好友'});
+    if (!areFriends(me, withWho)) return sendJSON(res, 403, {ok:false,msg:'你们还不是好友', key:'notFriends'});
     const k = pairKey(me, withWho);
     let items = social.msgs[k] || [];
     // 打开和官方的私聊就先把欢迎语放进去，不用等对方先说话
@@ -2076,13 +2076,13 @@ async function handleApi(req, res, urlPath){
   // 发私聊消息
   if (req.method === 'POST' && urlPath === '/api/friend/chat'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const to = String(body.to||'').trim();
     const text = String(body.text||'').trim().slice(0, 200);
-    if (!text) return sendJSON(res, 400, {ok:false,msg:'不能发空消息'});
-    if (!areFriends(me, to)) return sendJSON(res, 403, {ok:false,msg:'你们还不是好友'});
+    if (!text) return sendJSON(res, 400, {ok:false,msg:'不能发空消息', key:'emptyMsg'});
+    if (!areFriends(me, to)) return sendJSON(res, 403, {ok:false,msg:'你们还不是好友', key:'notFriends'});
     const left = muteLeftOf(me);
     if (left > 0) return sendJSON(res, 403, {ok:false,msg:'你正在禁言中，还需等待 ' + fmtLeft(left)});
     if (hasBannedWord(text)){
@@ -2103,12 +2103,12 @@ async function handleApi(req, res, urlPath){
   // 撤回私聊消息：只有发送者本人、5 分钟内有效
   if (req.method === 'POST' && urlPath === '/api/friend/recall'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const to = String(body.to||'').trim();
     const mid = String(body.mid||'').trim();
-    if (!to || !mid) return sendJSON(res, 400, {ok:false,msg:'参数不完整'});
+    if (!to || !mid) return sendJSON(res, 400, {ok:false,msg:'参数不完整', key:'paramMissing'});
     const arr = social.msgs[pairKey(me, to)];
     if (!arr) return sendJSON(res, 404, {ok:false,msg:'找不到这条消息', key:'recallMissing'});
     const idx = arr.findIndex(m => m && m.id === mid);
@@ -2128,7 +2128,7 @@ async function handleApi(req, res, urlPath){
   // 验证码只发到账号已绑定的邮箱，前端传不了别的地址
   if (req.method === 'POST' && urlPath === '/api/reset_code'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'请先登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'请先登录', key:'pleaseLogin'});
     if (isGuest(me)) return sendJSON(res, 403, {ok:false,msg:'游客没有绑定邮箱，不能重置密码'});
     const acc = accounts.get(me);
     const email = acc && acc.email;
@@ -2161,10 +2161,10 @@ async function handleApi(req, res, urlPath){
 
   if (req.method === 'POST' && urlPath === '/api/reset_pass'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'请先登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'请先登录', key:'pleaseLogin'});
     if (isGuest(me)) return sendJSON(res, 403, {ok:false,msg:'游客不能重置密码'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const rec = resetCodes.get(me);
     if (!rec || rec.exp < Date.now()){
       resetCodes.delete(me);
@@ -2195,18 +2195,18 @@ async function handleApi(req, res, urlPath){
   // —— 改名：账号名整体迁移（账号、排行榜、登录态、好友、私聊）——
   if (req.method === 'POST' && urlPath === '/api/rename'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'请先登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'请先登录', key:'pleaseLogin'});
     if (isGuest(me)) return sendJSON(res, 403, {ok:false,msg:'游客不能改名，注册账号后才可以'});
     if (me === OFFICIAL_NAME) return sendJSON(res, 403, {ok:false,msg:'官方账号不能改名'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const nu = String(body.name||'').trim();
     if (!nu || nu.length>16 || /[^\w\u4e00-\u9fa5]/.test(nu))
-      return sendJSON(res, 400, {ok:false,msg:'用户名 1-16 字，只允许字母/数字/中文'});
+      return sendJSON(res, 400, {ok:false,msg:'用户名 1-16 字，只允许字母/数字/中文', key:'userBad'});
     if (nu === me) return sendJSON(res, 400, {ok:false,msg:'和现在的名字一样'});
-    if (accounts.has(nu)) return sendJSON(res, 409, {ok:false,msg:'用户名已存在'});
-    if (guests.has(nu)) return sendJSON(res, 409, {ok:false,msg:'这个名字正被游客使用，换一个吧'});
-    if (hasBannedWord(nu)) return sendJSON(res, 400, {ok:false,msg:'用户名含有不允许的字词，换一个吧'});
+    if (accounts.has(nu)) return sendJSON(res, 409, {ok:false,msg:'用户名已存在', key:'userExists'});
+    if (guests.has(nu)) return sendJSON(res, 409, {ok:false,msg:'这个名字正被游客使用，换一个吧', key:'nameGuestTaken'});
+    if (hasBannedWord(nu)) return sendJSON(res, 400, {ok:false,msg:'用户名含有不允许的字词，换一个吧', key:'userBlocked'});
 
     // 1) 账号本体（密码、邮箱、处罚记录原样带走）
     const acc = accounts.get(me);
@@ -2247,14 +2247,14 @@ async function handleApi(req, res, urlPath){
   // —— 管理员接口 ——
   if (req.method === 'POST' && urlPath === '/api/admin/login'){
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
-    if (String(body.p||'') !== ADMIN_PASS) return sendJSON(res,401,{ok:false,msg:'密码不对'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    if (String(body.p||'') !== ADMIN_PASS) return sendJSON(res,401,{ok:false,msg:'密码不对', key:'badPassword'});
     const t = crypto.randomBytes(16).toString('hex');
     adminSessions.add(t);
     return sendJSON(res, 200, {ok:true, token:t});
   }
   if (req.method === 'GET' && urlPath === '/api/admin/accounts'){
-    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权'});
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
     const items = [...accounts.entries()].map(([u, a]) => {
       const s = leaderboard.find(x=>x.u===u);
       return { u, best: s ? s.s : 0, email: a.email || '', ip: a.ip || '', strikes: a.strikes || 0 };
@@ -2262,12 +2262,12 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, {ok:true, items, total:items.length});
   }
   if (req.method === 'POST' && urlPath === '/api/admin/delete'){
-    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权'});
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const u = String(body.u||'').trim();
     if (!accounts.has(u)) return sendJSON(res, 404, {ok:false,msg:'账号不存在'});
-    if (isOfficial(u)) return sendJSON(res, 403, {ok:false,msg:'官方账号不允许注销'});
+    if (isOfficial(u)) return sendJSON(res, 403, {ok:false,msg:'官方账号不允许注销', key:'officialNoDelete'});
     banAccount(accounts.get(u));   // 管理员删号也进黑名单
     accounts.delete(u);
     try { passkey.dropUser(u); } catch {}
@@ -2282,16 +2282,16 @@ async function handleApi(req, res, urlPath){
   // ========== 群组 ==========
   if (req.method === 'GET' && urlPath === '/api/groups'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const items = Object.values(groups).filter(g => (g.members||[]).includes(me)).map(g => groupBrief(g, me));
     return sendJSON(res, 200, {ok:true, items, max:GROUP_MAX_OWNED, owned: groupsOwnedBy(me).length});
   }
   if (req.method === 'POST' && urlPath === '/api/group/create'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     if (guests.has(me)) return sendJSON(res, 403, {ok:false,msg:'游客不能建群，先注册吧', key:'groupGuest'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const name = String(body.name||'').trim().slice(0,16);
     if (!name) return sendJSON(res, 400, {ok:false,msg:'群名不能为空', key:'groupNameBad'});
     if (hasBannedWord(name)) return sendJSON(res, 400, {ok:false,msg:'群名含有不允许的字词', key:'groupNameBad'});
@@ -2304,9 +2304,9 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/group/find'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const q = String(body.q||'').trim().toLowerCase();
     if (!q) return sendJSON(res, 200, {ok:true, items:[]});
     const items = Object.values(groups)
@@ -2318,9 +2318,9 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/group/apply'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if ((g.members||[]).includes(me)) return sendJSON(res, 200, {ok:true, already:true, msg:'你已经在这个群里了'});
@@ -2333,9 +2333,9 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/group/detail'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (!(g.members||[]).includes(me)) return sendJSON(res, 403, {ok:false,msg:'你还不是这个群的成员', key:'groupNotMember'});
@@ -2348,9 +2348,9 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/group/accept'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (g.owner !== me) return sendJSON(res, 403, {ok:false,msg:'只有群主能同意申请', key:'groupNotOwner'});
@@ -2365,9 +2365,9 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/group/reject'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (g.owner !== me) return sendJSON(res, 403, {ok:false,msg:'只有群主能拒绝申请', key:'groupNotOwner'});
@@ -2378,9 +2378,9 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && (urlPath === '/api/group/kick' || urlPath === '/api/group/leave')){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (!(g.members||[]).includes(me)) return sendJSON(res, 403, {ok:false,msg:'你还不是这个群的成员', key:'groupNotMember'});
@@ -2396,9 +2396,9 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/group/delete'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (g.owner !== me) return sendJSON(res, 403, {ok:false,msg:'只有群主能解散群', key:'groupNotOwner'});
@@ -2409,14 +2409,14 @@ async function handleApi(req, res, urlPath){
   }
   if (req.method === 'POST' && urlPath === '/api/group/chat'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (!(g.members||[]).includes(me)) return sendJSON(res, 403, {ok:false,msg:'你还不是这个群的成员', key:'groupNotMember'});
     const text = String(body.text||'').trim().slice(0, 200);
-    if (!text) return sendJSON(res, 400, {ok:false,msg:'不能发空消息'});
+    if (!text) return sendJSON(res, 400, {ok:false,msg:'不能发空消息', key:'emptyMsg'});
     const item = { id: nextMid(), from: me, text, ts: Date.now() };
     g.msgs = g.msgs || [];
     g.msgs.push(item);
@@ -2428,14 +2428,14 @@ async function handleApi(req, res, urlPath){
   // 撤回群消息：只有发送者本人、5 分钟内有效
   if (req.method === 'POST' && urlPath === '/api/group/recall'){
     const me = authFromReq(req);
-    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录'});
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const body = await readBody(req);
-    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (!(g.members||[]).includes(me)) return sendJSON(res, 403, {ok:false,msg:'你还不是这个群的成员', key:'groupNotMember'});
     const mid = String(body.mid||'').trim();
-    if (!mid) return sendJSON(res, 400, {ok:false,msg:'参数不完整'});
+    if (!mid) return sendJSON(res, 400, {ok:false,msg:'参数不完整', key:'paramMissing'});
     g.msgs = g.msgs || [];
     const idx = g.msgs.findIndex(m => m && m.id === mid);
     if (idx < 0) return sendJSON(res, 404, {ok:false,msg:'找不到这条消息', key:'recallMissing'});
@@ -2585,7 +2585,7 @@ function handleWsMessage(ws, text){
       }
       return;
     }
-    ws.sendText(JSON.stringify({t:'need_auth', msg:'请先登录'}));
+    ws.sendText(JSON.stringify({t:'need_auth', msg:'请先登录', key:'pleaseLogin'}));
     return;
   }
 

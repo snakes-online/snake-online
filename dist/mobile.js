@@ -243,13 +243,20 @@ async function setupHcaptcha(){
   } catch (_) { hcNotice('人机验证加载失败，请刷新页面或换个网络再试'); }
 }
 
-// 服务端错误提示：优先用返回的 key 翻译，翻不到再用中文原文
+// 服务端错误提示：先用返回的 key 取译文；没有译文时，中文原文只在中文界面显示，
+// 其它语言一律给本地化的通用提示，避免英文界面里冒出中文。
 function errMsg(r, fallback){
   if (r && r.key){
     const s = t(r.key);
     if (s && s !== r.key) return s;
   }
-  return (r && r.msg) || fallback || '';
+  const fb = fallback || (typeof t === 'function' ? t('opFailed') : '') || '';
+  if (r && r.msg){
+    const lg = String((typeof getLang === 'function' ? getLang() : 'zh-CN') || '').toLowerCase();
+    if (lg.indexOf('zh') === 0) return r.msg;
+    return fb;
+  }
+  return fb;
 }
 
 // 官方账号第二步：弹出邮箱验证码输入框。确定返回字符串，取消返回 null。
@@ -343,7 +350,7 @@ async function doAuth(){
     });
     // 官方账号：密码对了，服务端已往官方邮箱发验证码，这里弹窗让人填
     if (r && r.needOfficialCode){
-      const c = await askOfficialCode(r.msg || '', r.email || '');
+      const c = await askOfficialCode('', r.email || '');
       if (c === null){ $('authErr').textContent = ''; return; }
       if (!c){ $('authErr').textContent = '请输入 6 位验证码'; return; }
       const ru = await api('/api/official/code', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: c }) });
@@ -465,7 +472,7 @@ $('deleteAcctBtn').addEventListener('click', async () => {
       if (ws) ws.close(); ws = null;
       showPanel('auth');
     } else {
-      alert(r.msg || t('deleteFailed'));
+      alert(errMsg(r, t('deleteFailed')));
     }
   } catch (e) { alert(t('deleteNet')); }
 });
@@ -767,7 +774,7 @@ function renderPlayers(){
       btn.textContent = t('addFriend');
       btn.onclick = async () => {
         const r = await api('/api/friend/request', { method:'POST', body: JSON.stringify({ to:p.u }) });
-        showToast(r.msg || (r.ok ? t('reqSent') : t('reqFail')));
+        showToast(errMsg(r, r.ok ? t('reqSent') : t('reqFail')));
         refreshPlayers(); refreshFriends();
       };
     }
@@ -795,7 +802,7 @@ function openDm(user){
   api('/api/friend/history', { method:'POST', body: JSON.stringify({ with:user }) }).then(r => {
     if (dmWith !== user) return;
     $('dmMsgs').innerHTML = '';
-    if (!r.ok){ $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(r.msg || t('loadFail')) + '</div>'; return; }
+    if (!r.ok){ $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(errMsg(r, t('loadFail'))) + '</div>'; return; }
     if (!r.items.length) $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(t('noHistory')) + '</div>';
     else for (const m of r.items) appendDm(m);
   });
@@ -839,7 +846,7 @@ function dmNode(m){
 async function recallDm(m, node){
   if (!dmWith || !m || !m.id) return;
   const r = await api('/api/friend/recall', { method:'POST', body: JSON.stringify({ to: dmWith, mid: m.id }) });
-  if (!r.ok) return showToast(r.msg || t('opFailed'));
+  if (!r.ok) return showToast(errMsg(r, t('opFailed')));
   m.recalled = true; m.text = '';
   if (node && node.parentNode) node.parentNode.replaceChild(dmNode(m), node);
 }
@@ -856,7 +863,7 @@ async function sendDm(){
   if (!text || !dmWith) return;
   input.value = '';
   const r = await api('/api/friend/chat', { method:'POST', body: JSON.stringify({ to: dmWith, text }) });
-  if (!r.ok){ showToast(r.msg || t('sendFailed')); input.value = text; return; }
+  if (!r.ok){ showToast(errMsg(r, t('sendFailed'))); input.value = text; return; }
   appendDm(r.item || { from: authUser, text });
 }
 $('dmSend').addEventListener('click', sendDm);
