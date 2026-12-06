@@ -200,6 +200,12 @@ function hcLangCode(){
   const map = { 'zh-CN':'zh', 'zh-TW':'zh-tw', 'pt-PT':'pt', 'pt-BR':'pt' };
   return map[l] || String(l).split('-')[0];
 }
+// 验证码加载/渲染失败时，在原本要放验证码的位置显示一句能看懂的提示
+function hcNotice(text){
+  const box = $('hcaptchaBox');
+  if (!box) return;
+  box.innerHTML = '<div style="padding:10px 12px;border:1px dashed #f0a35e;border-radius:8px;color:#f0a35e;font-size:13px;line-height:1.6">' + text + '</div>';
+}
 function hcRender(){
   const box = $('hcaptchaBox');
   if (!box || !hcSiteKey || !window.hcaptcha) return;
@@ -211,7 +217,7 @@ function hcRender(){
     theme: light ? 'light' : 'dark',
     hl: hcLangCode(),
     // 域名没加白、网络被挡时会让验证码报错，这时不要再拦登录
-    'error-callback': function(){ hcEnabled = false; }
+    'error-callback': function(){ hcEnabled = false; hcNotice('人机验证出错了，请刷新页面重试'); }
   });
 }
 async function setupHcaptcha(){
@@ -228,13 +234,13 @@ async function setupHcaptcha(){
         document.head.appendChild(s);
       });
     }
-    if (!window.hcaptcha) return;
+    if (!window.hcaptcha){ hcNotice('人机验证加载失败，请刷新页面或换个网络再试'); return; }
     hcSiteKey = cfg.siteKey;
     hcRender();
     hcEnabled = true;
     // 验证码是独立 iframe，切语言后要重新渲染才会跟着变
     window.addEventListener('snakelangchange', hcRender);
-  } catch (_) { /* 脚本加载失败就不拦，服务端仍会校验 */ }
+  } catch (_) { hcNotice('人机验证加载失败，请刷新页面或换个网络再试'); }
 }
 
 // 服务端错误提示：优先用返回的 key 翻译，翻不到再用中文原文
