@@ -155,7 +155,9 @@
   .card.fit .fit-badge { display: inline-block; }
   .card .name { font-size: 17px; font-weight: 700; margin-bottom: 7px; padding-inline-end: 8px; }
   .card.fit .name { padding-inline-end: 112px; }
-  .card .meta { font-size: 13px; color: var(--muted); margin-bottom: 15px; line-height: 1.65; min-height: 42px; }
+  .card .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; line-height: 1.65; min-height: 42px; }
+  .card .fname { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
+    opacity: .8; margin-bottom: 12px; word-break: break-all; }
   .card a {
     display: inline-block; padding: 9px 18px; border-radius: 9px; text-decoration: none;
     font-size: 14px; font-weight: 600; color: #fff;
@@ -242,19 +244,22 @@
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🍎 <bdi>macOS</bdi></div>
         <div class="meta" data-i18n="dlMacMeta">贪吃蛇.app · DMG 安装包 · 原生 WKWebView 窗口</div>
-        <a href="/贪吃蛇.dmg?v=20261118d"><span data-i18n="dlDownload">下载</span> DMG</a>
+        <div class="fname" data-fname="mac">贪吃蛇.dmg</div>
+        <a data-key="mac" href="/贪吃蛇.dmg?v=20261118d"><span data-i18n="dlDownload">下载</span> DMG</a>
       </div>
       <div class="card" data-platform="win">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🖥️ <bdi>Windows</bdi></div>
         <div class="meta" data-i18n="dlWinMeta">Snake.exe · Win64 ZIP · 需安装 WebView2 Runtime</div>
-        <a href="/贪吃蛇-win64.zip?v=20261118d"><span data-i18n="dlDownload">下载</span> ZIP</a>
+        <div class="fname" data-fname="win">贪吃蛇-win64.zip</div>
+        <a data-key="win" href="/贪吃蛇-win64.zip?v=20261118d"><span data-i18n="dlDownload">下载</span> ZIP</a>
       </div>
       <div class="card" data-platform="linux">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🐧 <bdi>Linux</bdi></div>
         <div class="meta" data-i18n="dlLinuxMeta">snake-game · DEB 包 · Debian / Ubuntu / 深度</div>
-        <a href="/贪吃蛇.deb?v=20261118d"><span data-i18n="dlDownload">下载</span> DEB</a>
+        <div class="fname" data-fname="linux">贪吃蛇.deb</div>
+        <a data-key="linux" href="/贪吃蛇.deb?v=20261118d"><span data-i18n="dlDownload">下载</span> DEB</a>
       </div>
     </div>
   </section>
@@ -266,13 +271,15 @@
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🤖 <bdi>Android</bdi></div>
         <div class="meta" data-i18n="dlAndroidMeta">com.snake.game · APK · Android 5.0+</div>
-        <a href="/贪吃蛇.apk?v=20261118d"><span data-i18n="dlDownload">下载</span> APK</a>
+        <div class="fname" data-fname="android">贪吃蛇.apk</div>
+        <a data-key="android" href="/贪吃蛇.apk?v=20261118d"><span data-i18n="dlDownload">下载</span> APK</a>
       </div>
       <div class="card" data-platform="ios">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name" data-i18n="dlIosName">🍎 iOS（未签名）</div>
         <div class="meta" data-i18n="dlIosMeta">IPA · 需自行签名 · 用 Sideloadly / AltStore 安装</div>
-        <a href="/贪吃蛇-unsigned.ipa?v=20261118d"><span data-i18n="dlDownload">下载</span> IPA</a>
+        <div class="fname" data-fname="ios">贪吃蛇-unsigned.ipa</div>
+        <a data-key="ios" href="/贪吃蛇-unsigned.ipa?v=20261118d"><span data-i18n="dlDownload">下载</span> IPA</a>
       </div>
     </div>
   </section>
@@ -283,7 +290,8 @@
       <div class="card">
         <div class="name" data-i18n="dlSb3Name">🎮 Scratch 3 工程文件</div>
         <div class="meta" data-i18n="dlSb3Meta">.sb3 · 导入 TurboWarp 点绿旗即玩 · 全屏打开最新网页版，永不落伍</div>
-        <a href="/联机贪吃蛇.sb3?v=20261116a"><span data-i18n="dlDownload">下载</span> SB3</a>
+        <div class="fname" data-fname="sb3">联机贪吃蛇.sb3</div>
+        <a data-key="sb3" href="/联机贪吃蛇.sb3?v=20261116a"><span data-i18n="dlDownload">下载</span> SB3</a>
         <a href="snake-ext.js" class="ghost" target="_blank" data-i18n="dlExt">查看扩展</a>
       </div>
     </div>
@@ -369,6 +377,8 @@
       btn.href = info.href;
       btn.innerHTML = '<span data-i18n="dlDownload">下载</span> ' + info.ext;
       btn.style.display = '';
+      btn.setAttribute('data-key', plat);
+      if (typeof applyFileNames === 'function') applyFileNames();
       if (window.applyI18n) applyI18n(btn);
     } else {
       document.getElementById('smartIcon').textContent = '🌐';
@@ -394,6 +404,37 @@
       if (j.platform !== local && !keepIos) applyPlat(j.platform);
     }).catch(function () {});
   }
+
+
+  /* ---------- 文件名跟随界面语言切换 ---------- */
+  var FNAME = {
+    mac:     { zh: '贪吃蛇.dmg',          en: 'snake-online-macos.dmg' },
+    win:     { zh: '贪吃蛇-win64.zip',    en: 'snake-online-win64.zip' },
+    linux:   { zh: '贪吃蛇.deb',          en: 'snake-online-linux.deb' },
+    android: { zh: '贪吃蛇.apk',          en: 'snake-online-android.apk' },
+    ios:     { zh: '贪吃蛇-unsigned.ipa', en: 'snake-online-ios-unsigned.ipa' },
+    sb3:     { zh: '联机贪吃蛇.sb3',       en: 'snake-online-scratch.sb3' }
+  };
+  function isZh(){
+    var l = (window.getLang && window.getLang()) || document.documentElement.lang || 'zh-CN';
+    return String(l).toLowerCase().indexOf('zh') === 0;
+  }
+  function applyFileNames(){
+    var zh = isZh();
+    var links = document.querySelectorAll('a[data-key]');
+    for (var i = 0; i < links.length; i++){
+      var k = links[i].getAttribute('data-key');
+      var n = FNAME[k];
+      if (!n) continue;
+      var name = zh ? n.zh : n.en;
+      links[i].setAttribute('download', name);   // 存盘时用这个文件名
+      var box = document.querySelector('.fname[data-fname="' + k + '"]');
+      if (box) box.textContent = name;
+    }
+  }
+  applyFileNames();
+  window.addEventListener('snakelangchange', applyFileNames);
+  setTimeout(applyFileNames, 300);
 
   /* ---------- 防连点：同一个下载 2.5 秒内只触发一次 ---------- */
   var BUSY_MS = 2500;
