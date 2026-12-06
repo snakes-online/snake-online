@@ -443,7 +443,7 @@ async function passkeyRegister(){
   say(t('pkStarting'));
   try {
     const begin = await api('/api/passkey/register/begin', { method:'POST', body:'{}' });
-    if (!begin.ok) return say(begin.msg || t('pkStartFail'));
+    if (!begin.ok) return say(errMsg(begin, t('pkStartFail')));
     const pk = begin.publicKey;
     pk.challenge = unb64u(pk.challenge);
     pk.user.id = unb64u(pk.user.id);
@@ -460,7 +460,7 @@ async function passkeyRegister(){
         name: t('pkDefault') + ' · ' + new Date().toLocaleDateString()
       })
     });
-    say(fin.ok ? t('pkAdded') : (t('pkFail') + (fin.msg||'')));
+    say(fin.ok ? t('pkAdded') : (t('pkFail') + errMsg(fin, '')));
   } catch (e) {
     console.warn('[passkey register]', e);
     const nm = (e && e.name) || '';
@@ -479,7 +479,7 @@ async function passkeyLogin(){
   if (!pkSupported()) { $('authErr').textContent = t('pkNotSecure'); return; }
   try {
     const begin = await api('/api/passkey/login/begin', { method:'POST', body: JSON.stringify({ u }) });
-    if (!begin.ok) { $('authErr').textContent = begin.msg || t('pkStartFail'); return; }
+    if (!begin.ok) { $('authErr').textContent = errMsg(begin, t('pkStartFail')); return; }
     const pk = begin.publicKey;
     pk.challenge = unb64u(pk.challenge);
     pk.allowCredentials = (pk.allowCredentials||[]).map(c => ({ ...c, id: unb64u(c.id) }));
@@ -495,7 +495,7 @@ async function passkeyLogin(){
         userHandle: r.userHandle ? b64u(r.userHandle) : null
       })
     });
-    if (!fin.ok) { $('authErr').textContent = fin.msg || t('pkLoginFail'); return; }
+    if (!fin.ok) { $('authErr').textContent = errMsg(fin, t('pkLoginFail')); return; }
     authToken = fin.token; authUser = fin.user;
     localStorage.setItem('snakeToken', authToken);
     localStorage.setItem('snakeUser', authUser);

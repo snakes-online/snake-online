@@ -405,7 +405,7 @@ async function passkeyLogin(){
   if ($('passkeyLoginBtn')) $('passkeyLoginBtn').disabled = true;
   try {
     const begin = await api('/api/passkey/login/begin', { method:'POST', body: JSON.stringify({ u }) });
-    if (!begin.ok) { $('authErr').textContent = begin.msg || t('pkStartFail'); return; }
+    if (!begin.ok) { $('authErr').textContent = errMsg(begin, t('pkStartFail')); return; }
     const pk = begin.publicKey;
     pk.challenge = pkUnb64u(pk.challenge);
     pk.allowCredentials = (pk.allowCredentials||[]).map(c => ({ ...c, id: pkUnb64u(c.id) }));
@@ -421,7 +421,7 @@ async function passkeyLogin(){
         userHandle: r.userHandle ? pkB64u(r.userHandle) : null
       })
     });
-    if (!fin.ok) { $('authErr').textContent = fin.msg || t('pkLoginFail'); return; }
+    if (!fin.ok) { $('authErr').textContent = errMsg(fin, t('pkLoginFail')); return; }
     saveAuth(fin);
   } catch (e) {
     console.warn('[passkey login]', e);

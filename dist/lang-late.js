@@ -401,6 +401,12 @@
   'use strict';
   var L = {
     'en': {
+      passkeyNone:'This account has no passkey yet. Sign in with your password, then add one in Settings',
+      passkeyExpired:'The passkey request expired, try again',
+      passkeyGuest:'Guests cannot use passkeys',
+      passkeyLoginFail:'Sign-in failed, try again',
+      passkeyRegFail:'Could not add the passkey, try again',
+      officialGuard:'Admin key required for the official account',
       pkLogin:'🔐 Sign in with a passkey', pkTitle:'Passkey (no password)',
       pkTip:'Bind once, then tap “Sign in with a passkey” on this device and confirm with Touch ID.',
       pkLoading:'Loading…', pkAdd:'🔐 Add a passkey to this account',
@@ -438,6 +444,12 @@
       micNoDevice:'No microphone found', micFail:'Could not open the microphone'
     },
     'zh-CN': {
+      passkeyNone:'这个账号还没设通行密钥，先用密码登录，登录后在设置里添加',
+      passkeyExpired:'通行密钥请求过期了，再试一次',
+      passkeyGuest:'游客不能用通行密钥',
+      passkeyLoginFail:'登录失败，再试一次',
+      passkeyRegFail:'通行密钥没添加成功，再试一次',
+      officialGuard:'官方账号需要管理员密钥',
       pkLogin:'🔐 用通行密钥登录', pkTitle:'通行密钥（免密码登录）',
       pkTip:'绑一次，以后在这台设备上点「用通行密钥登录」，按一下 Touch ID 就进去了。',
       pkLoading:'加载中…', pkAdd:'🔐 给这个账号加通行密钥',
@@ -465,6 +477,12 @@
       micNoDevice:'没找到麦克风', micFail:'打不开麦克风'
     },
     'zh-TW': {
+      passkeyNone:'這個帳號還沒設通行金鑰，先用密碼登入，登入後在設定裡新增',
+      passkeyExpired:'通行金鑰請求過期了，再試一次',
+      passkeyGuest:'訪客不能用通行金鑰',
+      passkeyLoginFail:'登入失敗，再試一次',
+      passkeyRegFail:'通行金鑰沒新增成功，再試一次',
+      officialGuard:'官方帳號需要管理員金鑰',
       pkLogin:'🔐 用通行金鑰登入', pkTitle:'通行金鑰（免密碼登入）',
       pkTip:'綁一次，以後在這台裝置上點「用通行金鑰登入」，按一下 Touch ID 就進去了。',
       pkLoading:'載入中…', pkAdd:'🔐 給這個帳號新增通行金鑰',
