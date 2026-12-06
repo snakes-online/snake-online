@@ -360,30 +360,32 @@
     ios:     { name: 'iOS',     icon: '📱', href: BASE + '贪吃蛇-unsigned.ipa?v=20261118d', ext: 'IPA' }
   };
   /* ---------- 文件名跟随界面语言切换 ---------- */
-  /* 中文（简体 / 繁体）用中文名，其余语言统一用 ASCII 英文名：
-     非中文系统上带汉字的文件名在部分解压工具 / 邮件附件里会乱码。 */
-  var FNAME = {
-    mac:     { zh: '贪吃蛇.dmg',          tw: '貪吃蛇.dmg',          en: 'snake-online-macos.dmg' },
-    win:     { zh: '贪吃蛇-win64.zip',    tw: '貪吃蛇-win64.zip',    en: 'snake-online-win64.zip' },
-    linux:   { zh: '贪吃蛇.deb',          tw: '貪吃蛇.deb',          en: 'snake-online-linux.deb' },
-    android: { zh: '贪吃蛇.apk',          tw: '貪吃蛇.apk',          en: 'snake-online-android.apk' },
-    ios:     { zh: '贪吃蛇-unsigned.ipa', tw: '貪吃蛇-unsigned.ipa', en: 'snake-online-ios-unsigned.ipa' },
-    sb3:     { zh: '联机贪吃蛇.sb3',       tw: '聯機貪吃蛇.sb3',       en: 'snake-online-scratch.sb3' }
-  };
-  function zhVariant(){
-    var l = String((window.getLang && window.getLang()) || document.documentElement.lang || 'zh-CN').toLowerCase();
-    if (l.indexOf('zh') !== 0) return '';
-    if (l.indexOf('zh-tw') === 0 || l.indexOf('zh-hk') === 0 || l.indexOf('zh-hant') === 0) return 'tw';
-    return 'zh';
+  /* 名字直接取当前语言界面里的游戏名（TRANSLATIONS[lang].dlHead），和界面完全一致；
+     扩展名固定 ASCII，下载下来的文件和卡片上写的是同一个名字。 */
+  var FN_SUFFIX = { mac: '.dmg', win: '-win64.zip', linux: '.deb',
+                    android: '.apk', ios: '-unsigned.ipa', sb3: '.sb3' };
+  var FN_SHORT  = { 'zh-CN': '贪吃蛇', 'zh-TW': '貪吃蛇' };   // 中文沿用惯用短名
+  function fnBase(){
+    var lang = String((window.getLang && window.getLang()) || document.documentElement.lang || 'en');
+    if (FN_SHORT[lang]) return FN_SHORT[lang];
+    var T = window.TRANSLATIONS || {};
+    var d = T[lang] || {};
+    var s = d.dlHead || (T.en && T.en.dlHead) || 'Snake Online';
+    s = String(s)
+      .replace(/^[^0-9A-Za-z\u00C0-\uFFFF]+/, '')   // 去开头符号
+      .replace(/[\\/:*?"<>|]+/g, '')                 // 去文件名非法字符
+      .replace(/\s+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return s || 'snake-online';
   }
   function applyFileNames(){
-    var v = zhVariant();
+    var base = fnBase();
     var links = document.querySelectorAll('a[data-key]');
     for (var i = 0; i < links.length; i++){
       var k = links[i].getAttribute('data-key');
-      var n = FNAME[k];
-      if (!n) continue;
-      var name = v ? n[v] : n.en;
+      var sx = FN_SUFFIX[k];
+      if (!sx) continue;
+      var name = base + sx;
       links[i].setAttribute('download', name);   // 存盘时用这个文件名
       var box = document.querySelector('.fname[data-fname="' + k + '"]');
       if (box) box.textContent = name;
