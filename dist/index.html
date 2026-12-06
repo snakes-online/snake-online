@@ -359,6 +359,36 @@
     android: { name: 'Android', icon: '🤖', href: BASE + '贪吃蛇.apk?v=20261118d',         ext: 'APK' },
     ios:     { name: 'iOS',     icon: '📱', href: BASE + '贪吃蛇-unsigned.ipa?v=20261118d', ext: 'IPA' }
   };
+  /* ---------- 文件名跟随界面语言切换 ---------- */
+  var FNAME = {
+    mac:     { zh: '贪吃蛇.dmg',          en: 'snake-online-macos.dmg' },
+    win:     { zh: '贪吃蛇-win64.zip',    en: 'snake-online-win64.zip' },
+    linux:   { zh: '贪吃蛇.deb',          en: 'snake-online-linux.deb' },
+    android: { zh: '贪吃蛇.apk',          en: 'snake-online-android.apk' },
+    ios:     { zh: '贪吃蛇-unsigned.ipa', en: 'snake-online-ios-unsigned.ipa' },
+    sb3:     { zh: '联机贪吃蛇.sb3',       en: 'snake-online-scratch.sb3' }
+  };
+  function isZh(){
+    var l = (window.getLang && window.getLang()) || document.documentElement.lang || 'zh-CN';
+    return String(l).toLowerCase().indexOf('zh') === 0;
+  }
+  function applyFileNames(){
+    var zh = isZh();
+    var links = document.querySelectorAll('a[data-key]');
+    for (var i = 0; i < links.length; i++){
+      var k = links[i].getAttribute('data-key');
+      var n = FNAME[k];
+      if (!n) continue;
+      var name = zh ? n.zh : n.en;
+      links[i].setAttribute('download', name);   // 存盘时用这个文件名
+      var box = document.querySelector('.fname[data-fname="' + k + '"]');
+      if (box) box.textContent = name;
+    }
+  }
+  applyFileNames();
+  window.addEventListener('snakelangchange', applyFileNames);
+  setTimeout(applyFileNames, 300);
+
   function applyPlat(plat){
     var info = MAP[plat];
 
@@ -405,36 +435,6 @@
     }).catch(function () {});
   }
 
-
-  /* ---------- 文件名跟随界面语言切换 ---------- */
-  var FNAME = {
-    mac:     { zh: '贪吃蛇.dmg',          en: 'snake-online-macos.dmg' },
-    win:     { zh: '贪吃蛇-win64.zip',    en: 'snake-online-win64.zip' },
-    linux:   { zh: '贪吃蛇.deb',          en: 'snake-online-linux.deb' },
-    android: { zh: '贪吃蛇.apk',          en: 'snake-online-android.apk' },
-    ios:     { zh: '贪吃蛇-unsigned.ipa', en: 'snake-online-ios-unsigned.ipa' },
-    sb3:     { zh: '联机贪吃蛇.sb3',       en: 'snake-online-scratch.sb3' }
-  };
-  function isZh(){
-    var l = (window.getLang && window.getLang()) || document.documentElement.lang || 'zh-CN';
-    return String(l).toLowerCase().indexOf('zh') === 0;
-  }
-  function applyFileNames(){
-    var zh = isZh();
-    var links = document.querySelectorAll('a[data-key]');
-    for (var i = 0; i < links.length; i++){
-      var k = links[i].getAttribute('data-key');
-      var n = FNAME[k];
-      if (!n) continue;
-      var name = zh ? n.zh : n.en;
-      links[i].setAttribute('download', name);   // 存盘时用这个文件名
-      var box = document.querySelector('.fname[data-fname="' + k + '"]');
-      if (box) box.textContent = name;
-    }
-  }
-  applyFileNames();
-  window.addEventListener('snakelangchange', applyFileNames);
-  setTimeout(applyFileNames, 300);
 
   /* ---------- 防连点：同一个下载 2.5 秒内只触发一次 ---------- */
   var BUSY_MS = 2500;
