@@ -1,44 +1,49 @@
 # 🐍 Snake Online
 
-Real-time multiplayer Snake with a **zero-dependency** Node.js server (the WebSocket protocol is implemented by hand). Clients cover web, mobile and desktop.
+**English** | [简体中文](#简体中文)
 
-- 🌐 Web: open and play, no installation
-- 👥 Rooms: create or join a room; every room runs its own match
-- 💀 Death drops: when a snake hits a wall or another snake, its body turns into food piece by piece for others to grab
+Real-time multiplayer Snake with a **zero-dependency** Node.js server — the WebSocket protocol is implemented by hand. Clients cover web, mobile and desktop.
+
+- 🌐 Web: open and play, nothing to install
+- 👥 Rooms: create or join a room, every room runs its own match
+- 💀 Death drops: when a snake crashes, its body turns into food piece by piece for others to grab
 - 🏆 Accounts + leaderboard: sign up, log in, all-time high scores
 - 💬 In-match chat
-- 🧩 Scratch extension: call the multiplayer API from Scratch 3 / TurboWarp blocks
+- 🎵 Background music with a one-click toggle
+- 🧩 Scratch extension: drive the multiplayer API from Scratch 3 / TurboWarp blocks
+
+Live site: <https://snake-online.us.ci> · Static mirror: <https://snakes-online.github.io>
 
 ---
 
 ## Quick start
 
-Node.js 14+ is required. **No `npm install` needed** — the project has no dependencies.
+Node.js 14+ is required. **No `npm install`** — the project has no dependencies.
 
 ```bash
 node server.js
 ```
 
-Listens on port `8180` by default; open <http://localhost:8180> in a browser.
+Listens on port `8180` by default; open <http://localhost:8180>. Override with `PORT=8000 node server.js`.
 
 Players on the same Wi-Fi can use `http://<your-lan-ip>:8180`.
 
-> For public access you can use [Tailscale Funnel](https://tailscale.com/kb/1223/funnel): `tailscale funnel --bg 8180`
+> For public access, [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) works well: `tailscale funnel --bg 8180`
 
 ---
 
 ## Downloads
 
-Grab the package for your platform from [Releases](https://github.com/s2ys9jgn4d-star/snake-online/releases):
+Grab your platform's package from [Releases](https://github.com/snakes-online/snake-online/releases) or the [download hub](https://snake-online.us.ci/):
 
 | Platform | File | Notes |
 |---|---|---|
-| macOS | `snake-online-macos.dmg` | Native WKWebView window, install by double-clicking |
-| Windows | `snake-online-win64.zip` | Requires WebView2 Runtime (bundled with Windows 11) |
-| Linux | `snake-online-linux.deb` | Debian / Ubuntu / Deepin |
-| Android | `snake-online-android.apk` | Android 5.0+ |
-| iOS | `snake-online-ios-unsigned.ipa` | Unsigned; self-sign with Sideloadly / AltStore |
-| Scratch | `snake-online-scratch.sb3` | Import into TurboWarp / Scratch |
+| macOS | `贪吃蛇.dmg` | Native WKWebView window, double-click to install |
+| Windows | `贪吃蛇-win64.zip` | Needs the WebView2 Runtime (bundled with Windows 11) |
+| Linux | `贪吃蛇.deb` | Debian / Ubuntu / Deepin |
+| Android | `贪吃蛇.apk` | Android 5.0+ |
+| iOS | `贪吃蛇-unsigned.ipa` | Unsigned, self-sign with Sideloadly / AltStore |
+| Scratch | `联机贪吃蛇.sb3` | Import into TurboWarp / Scratch |
 
 ---
 
@@ -46,30 +51,31 @@ Grab the package for your platform from [Releases](https://github.com/s2ys9jgn4d
 
 ```
 snake-online/
-├── server.js              # Server: HTTP static serving + hand-written WebSocket + REST API
-├── dist/                  # Published static assets (served directly by the server)
+├── server.js              # Server: static hosting + hand-written WebSocket + REST API
+├── dist/                  # Published static assets (served as-is)
 │   ├── index.html         #   Download hub
 │   ├── play.html          #   Desktop game page
 │   ├── mobile.html        #   Mobile game page
-│   ├── game.js            #   Desktop logic (rendering / input / rooms / chat)
+│   ├── game.js            #   Desktop logic (render / input / rooms / chat / BGM)
 │   ├── mobile.js          #   Mobile logic (on-screen d-pad)
+│   ├── bgm.mp3            #   Background music (28 s seamless loop)
 │   ├── style.css
 │   ├── mobile.css
 │   ├── snake-ext.js       #   Scratch extension (multiplayer blocks)
-│   └── scratch-in-scratch.js  # Open a Scratch editor inside Scratch
-├── public/                # Client source files (pre-packaging)
-├── pack/                  # Packaging projects per platform (ui2 = desktop fullscreen, ui2-phone = mobile)
+│   └── scratch-in-scratch.js
+├── public/                # Client sources (pre-packaging)
+├── pack/                  # Packaging projects per platform (ui2 desktop, ui2-phone mobile)
 ├── data/                  # Runtime data: users.json / scores.json (gitignored)
-└── 安装包/                # Build artifacts
+└── sync-site.sh           # One-shot sync: dist/ → GitHub Pages repo
 ```
 
-The `data/` directory is **not** committed; the server creates it on first launch. It holds accounts and leaderboard data and must never be pushed to a public repository.
+`data/` is **not** committed — the server creates it on first launch. It holds accounts and leaderboard data and must never be pushed to a public repository.
 
 ---
 
 ## Server design
 
-The whole server relies on Node's standard library only — no frameworks:
+Everything is built on Node's standard library — no frameworks:
 
 | Concern | Implementation |
 |---|---|
@@ -79,11 +85,12 @@ The whole server relies on Node's standard library only — no frameworks:
 | Persistence | JSON files with atomic writes (write `.new`, then `renameSync`) |
 | Sessions | In-memory `Map<token, username>` + `Authorization: Bearer` |
 | Rooms | Each room owns its own `players` / `foods` / timers, fully isolated |
+| Human check | hCaptcha server-side verification with a 2-minute ticket lifetime |
 
 ### Feel and responsiveness
 
-- **Local input prediction**: direction commands carry a sequence number and the server echoes `lastSeq` to correct them; prediction is disabled automatically above 80 ms latency to avoid jitter
-- **Extrapolated rendering on death**: positions are extrapolated as `(now - curAt) / tick` so motion stays smooth at low frame rates
+- **Local input prediction**: direction commands carry a sequence number and the server echoes `lastSeq` back for correction; prediction disables itself above 80 ms latency to avoid jitter
+- **Extrapolated rendering**: positions are extrapolated as `(now - curAt) / tick`, so motion stays smooth at low frame rates
 
 ### Main endpoints
 
@@ -101,8 +108,8 @@ The whole server relies on Node's standard library only — no frameworks:
 
 `dist/snake-ext.js` is the multiplayer extension for Scratch 3 / TurboWarp:
 
-1. Open TurboWarp Desktop → add extension → choose "Load local extension file" → pick `snake-ext.js`
-2. Use the block "start multiplayer server address [ ] username [ ] password [ ]" to connect
+1. TurboWarp Desktop → add extension → "Load local extension file" → pick `snake-ext.js`
+2. Use the block `start multiplayer server address [ ] username [ ] password [ ]` to connect
 3. Then read player positions, send directions and chat through blocks
 
 `dist/scratch-in-scratch.js` is the fun one: a block that opens a full-screen, fully editable Scratch editor inside Scratch.
@@ -113,10 +120,141 @@ The whole server relies on Node's standard library only — no frameworks:
 
 macOS · Windows · Linux · Android · iOS · Web · Scratch
 
-Packaging relies on each platform's toolchain (Xcode / Android SDK / dpkg); artifacts live in `安装包/` and in Releases.
+Packaging uses each platform's toolchain (Xcode / Android SDK / dpkg); artifacts land in Releases.
 
 ---
 
 ## License
 
-[MIT License](LICENSE) — free to use, modify and distribute; see the LICENSE file for details.
+[MIT License](LICENSE) — free to use, modify and distribute.
+
+---
+---
+
+# 简体中文
+
+实时多人贪吃蛇，后端是**零依赖**的 Node.js 服务（WebSocket 协议手写实现）。客户端覆盖网页、手机和桌面。
+
+- 🌐 网页版：打开即玩，不用安装
+- 👥 房间：创建或加入房间，每个房间各打各的
+- 💀 死亡掉落：蛇一撞，身体就一段段变成食物，别人可以捡
+- 🏆 账号 + 排行榜：注册、登录、历史最高分
+- 💬 局内聊天
+- 🎵 背景音乐，一个开关就能关
+- 🧩 Scratch 扩展：在 Scratch 3 / TurboWarp 里用积木调用联机接口
+
+线上地址：<https://snake-online.us.ci> · 静态镜像：<https://snakes-online.github.io>
+
+---
+
+## 快速开始
+
+需要 Node.js 14 以上，**不用 `npm install`**——项目没有任何依赖。
+
+```bash
+node server.js
+```
+
+默认监听 `8180` 端口，浏览器打开 <http://localhost:8180>。想换端口：`PORT=8000 node server.js`。
+
+同一个 Wi-Fi 下的手机可以用 `http://<你的内网IP>:8180`。
+
+> 想让外网也能访问，可以用 [Tailscale Funnel](https://tailscale.com/kb/1223/funnel)：`tailscale funnel --bg 8180`
+
+---
+
+## 下载
+
+到 [Releases](https://github.com/snakes-online/snake-online/releases) 或 [下载中心](https://snake-online.us.ci/) 拿对应平台的包：
+
+| 平台 | 文件 | 说明 |
+|---|---|---|
+| macOS | `贪吃蛇.dmg` | 原生 WKWebView 窗口，双击安装 |
+| Windows | `贪吃蛇-win64.zip` | 需要 WebView2 Runtime（Win11 自带） |
+| Linux | `贪吃蛇.deb` | Debian / Ubuntu / Deepin |
+| Android | `贪吃蛇.apk` | 安卓 5.0 以上 |
+| iOS | `贪吃蛇-unsigned.ipa` | 未签名，用 Sideloadly / AltStore 自签 |
+| Scratch | `联机贪吃蛇.sb3` | 拖进 TurboWarp / Scratch 就能用 |
+
+---
+
+## 目录结构
+
+```
+snake-online/
+├── server.js              # 服务端：静态托管 + 手写 WebSocket + REST 接口
+├── dist/                  # 发布用的静态资源（服务端原样下发）
+│   ├── index.html         #   下载中心
+│   ├── play.html          #   电脑版游戏页
+│   ├── mobile.html        #   手机版游戏页
+│   ├── game.js            #   电脑版逻辑（渲染/输入/房间/聊天/背景音乐）
+│   ├── mobile.js          #   手机版逻辑（屏幕方向键）
+│   ├── bgm.mp3            #   背景音乐（28 秒无缝循环）
+│   ├── style.css
+│   ├── mobile.css
+│   ├── snake-ext.js       #   Scratch 扩展（联机积木）
+│   └── scratch-in-scratch.js
+├── public/                # 客户端源文件（打包前）
+├── pack/                  # 各平台打包工程（ui2 桌面版，ui2-phone 手机版）
+├── data/                  # 运行时数据：users.json / scores.json（已被 git 忽略）
+└── sync-site.sh           # 一条命令把 dist/ 同步到 GitHub Pages 仓库
+```
+
+`data/` **不纳入版本管理**，服务端第一次启动时自动创建。里面存账号和排行榜数据，绝对不能推到公开仓库。
+
+---
+
+## 服务端设计
+
+全部基于 Node 标准库，没有用任何框架：
+
+| 关注点 | 实现方式 |
+|---|---|
+| HTTP 静态托管 | `http` 模块 + 手写 MIME 表 |
+| WebSocket | 手写 RFC 6455 握手（`Sec-WebSocket-Accept`、分帧解析、掩码） |
+| 密码存储 | `crypto.scryptSync`（cost 16384），用 `timingSafeEqual` 比对 |
+| 持久化 | JSON 文件原子写入（先写 `.new`，再 `renameSync`） |
+| 会话 | 内存 `Map<token, 用户名>` + `Authorization: Bearer` |
+| 房间 | 每个房间自带 `players` / `foods` / 定时器，互相隔离 |
+| 人机验证 | 服务端校验 hCaptcha，票据有效期 2 分钟 |
+
+### 操作手感
+
+- **本地输入预测**：转向指令带序号，服务端回传 `lastSeq` 做纠正；延迟超过 80 毫秒时自动关闭预测，避免抖动
+- **插值渲染**：位置按 `(now - curAt) / tick` 外推，低帧率下也不卡顿
+
+### 主要接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/register` | 注册 |
+| POST | `/api/login` | 登录，返回令牌 |
+| GET | `/api/scores` | 排行榜 |
+| POST | `/api/delete-account` | 注销账号（需要令牌 + 密码） |
+| WS | `/ws` | 游戏连接（进房间、转向、聊天） |
+
+---
+
+## Scratch 扩展
+
+`dist/snake-ext.js` 是给 Scratch 3 / TurboWarp 用的联机扩展：
+
+1. TurboWarp Desktop → 添加扩展 → 选「加载本地扩展文件」→ 挑 `snake-ext.js`
+2. 用积木 `启动联机 服务器地址 [ ] 用户名 [ ] 密码 [ ]` 连上去
+3. 之后就能用积木读玩家坐标、发转向、发聊天
+
+`dist/scratch-in-scratch.js` 更好玩：一块积木在 Scratch 里打开一个全屏、可编辑的 Scratch 编辑器。
+
+---
+
+## 支持的平台
+
+macOS · Windows · Linux · 安卓 · iOS · 网页 · Scratch
+
+打包依赖各平台工具链（Xcode / Android SDK / dpkg），产物在 Releases 里。
+
+---
+
+## 许可证
+
+[MIT License](LICENSE) —— 可自由使用、修改和分发。
