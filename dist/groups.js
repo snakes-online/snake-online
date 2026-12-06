@@ -537,6 +537,15 @@
   // 样式在脚本加载时就注入：入口按钮 #groupBtn 一出现就有样式，不必等点开面板
   injectCss();
 
+  // 换语言：入口按钮文案跟着换；面板开着就按当前是列表还是详情重画一遍
+  window.addEventListener('snakelangchange', function(){
+    var b = document.getElementById('groupBtn');
+    if (b) b.textContent = T('group');
+    if (!isOpen()) return;
+    if (curGroup) openGroup(curGroup.id);
+    else open();
+  });
+
   window.Groups = { open: open, openByName: openByName, isOpen: isOpen, close: close, onEvent: onEvent };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addEntry);
   else addEntry();

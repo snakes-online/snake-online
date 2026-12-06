@@ -214,8 +214,8 @@
     mask.id = 'shopMask';
     mask.innerHTML = '<div id="shopCard"><div class="shop-head"><h2>🎨 ' + T('shop_title') + '</h2><button class="shop-close" aria-label="' + T('close') + '">×</button></div><div id="shopBody"></div></div>';
     document.body.appendChild(mask);
-    mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('open'); });
-    mask.querySelector('.shop-close').onclick = () => mask.classList.remove('open');
+    mask.addEventListener('click', e => { if (e.target === mask) closeStore(); });
+    mask.querySelector('.shop-close').onclick = () => closeStore();
 
     const btn = document.createElement('button');
     btn.id = 'shopBtn';
@@ -224,30 +224,59 @@
     btn.onclick = async () => {
       // Cookie 身份也算登录：接口范层面会用 Cookie 校验，前端不拦
       if (!curUser()){ toast(T('shop_loginFirst')); return; }
-      mask.classList.add('open');
-      await load();
+      openStore();
     };
     document.body.appendChild(btn);
+
+    // 换语言后：入口按钮、面板标题、面板内容都要跟着换
+    window.addEventListener('snakelangchange', () => {
+      btn.textContent = '🎨 ' + T('shop_title');
+      const h2 = mask.querySelector('.shop-head h2');
+      if (h2) h2.textContent = '🎨 ' + T('shop_title');
+      const cl = mask.querySelector('.shop-close');
+      if (cl) cl.setAttribute('aria-label', T('close'));
+      if (mask.classList.contains('open')){ if (data && data.ok) render(); else load(); }
+    });
 
     // 给大厅「当前皮肤」用：读缓存 / 直接开面板
     window.SNAKE_SHOP = {
       current: function(){ return (data && data.ok) ? data : null; },
       open: function(){
         if (!curUser()){ toast(T('shop_loginFirst')); return; }
-        mask.classList.add('open'); load();
-      }
+        openStore();
+      },
+      close: closeStore
     };
   }
 
-  // 深链接：#shop 直接打开商店（也方便截图和演示）
+  // —— 深链接：#store 直接打开商店；#shop 是旧写法，继续认 ——
+  // 打开时把地址写成 .../play/home/#store，方便复制分享；关闭时把 hash 去掉
+  function openStore(){
+    const mask = document.getElementById('shopMask');
+    if (!mask) return;
+    mask.classList.add('open');
+    try {
+      if (location.hash !== '#store') history.replaceState(null, '', location.pathname + location.search + '#store');
+    } catch (e){}
+    load();
+  }
+  function closeStore(){
+    const mask = document.getElementById('shopMask');
+    if (mask) mask.classList.remove('open');
+    try {
+      if (location.hash === '#store' || location.hash === '#shop') history.replaceState(null, '', location.pathname + location.search);
+    } catch (e){}
+  }
+  function wantStore(){ return location.hash === '#store' || location.hash === '#shop'; }
   function autoOpen(){
-    if (location.hash !== '#shop') return;
+    if (!wantStore()) return;
     const mask = document.getElementById('shopMask');
     if (!mask) return;
     if (!curUser()) return;
     mask.classList.add('open');
     load();
   }
+  window.addEventListener('hashchange', autoOpen);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { build(); setTimeout(autoOpen, 900); prefetch(); });
   else { build(); setTimeout(autoOpen, 900); prefetch(); }
 })();

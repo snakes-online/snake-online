@@ -1374,6 +1374,18 @@ window.addEventListener('snakelangchange', () => {
     if (currentPanel === 'lobby'){ refreshRooms(); refreshFriends(); refreshPlayers(); refreshScores(); }
     else if (currentPanel === 'game'){ refreshFriends && refreshFriends(); }
   } catch (e){}
+  // 背包是动态生成的：换语言要重画，否则道具名和提示还是旧语言
+  try {
+    if (bagData) renderBag();
+    else if (typeof loadBag === 'function') loadBag(true);
+  } catch (e){}
+  // 末句提示（bag-tip）单独存着，重画后按当前状态再写一次
+  try {
+    if (bagData){
+      if ((bagData.total || 0) === 0) bagTip(t('bagEmpty'));
+      else bagTip(t('bagUseTip'));
+    }
+  } catch (e){}
 });
 
 const mySkinChange = $('mySkinChange');
