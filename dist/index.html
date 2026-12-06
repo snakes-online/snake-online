@@ -370,10 +370,13 @@
     if (FN_SHORT[lang]) return FN_SHORT[lang];
     var T = window.TRANSLATIONS || {};
     var d = T[lang] || {};
-    var s = d.dlHead || (T.en && T.en.dlHead) || 'Snake Online';
+    var enHead = (T.en && T.en.dlHead) || 'Snake Online';
+    var s = d.dlHead || enHead;
+    // 有些语言的 dlHead 直接照抄了英文名（Snake Online），这种改用该语言的完整标题
+    if (lang !== 'en' && s === enHead && d.appTitle) s = d.appTitle;
     s = String(s)
-      .replace(/^[^0-9A-Za-z\u00C0-\uFFFF]+/, '')   // 去开头符号
-      .replace(/[\\/:*?"<>|]+/g, '')                 // 去文件名非法字符
+      .replace(/^[^\p{L}\p{N}]+/u, '')      // 去开头表情/符号
+      .replace(/[\\/:*?"<>|]+/g, '')        // 去文件名非法字符
       .replace(/\s+/g, '-')
       .replace(/^-+|-+$/g, '');
     return s || 'snake-online';
