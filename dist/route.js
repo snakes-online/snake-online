@@ -58,7 +58,8 @@
     if (h){
       try { h = decodeURIComponent(h); } catch (e) {}
       if (h.indexOf('group+') === 0) group = h.slice(6);
-      else if (h !== 'solo') dm = h;
+      // 这些 hash 是面板自己的锚点，不是用户名，别当成私聊目标
+      else if (h !== 'solo' && h !== 'store' && h !== 'shop') dm = h;
     }
     return { view: view, room: room, dm: dm, group: group };
   }
