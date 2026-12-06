@@ -786,3 +786,82 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 补丁 6：注销 / 好友 / 找回密码 / 改名 / 掉线 这些错误键的译文 */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      emailBanned:'An account with this email was banned, so it cannot register again',
+      badPasswordDelete:'Wrong password, account not deleted',
+      guestNoFriend:'Guests cannot use friends, sign up first',
+      cannotSelf:'You cannot add yourself',
+      noSuchPlayer:'No such player',
+      playerGone:'That account no longer exists',
+      officialNoUnfriend:'The official account cannot be removed',
+      guestNoEmail:'Guests have no email bound, cannot reset password',
+      noEmailBound:'This account has no email bound, cannot reset password',
+      mailDown:'Email service is temporarily unavailable, try again later',
+      guestNoReset:'Guests cannot reset the password',
+      codeExpired:'The code expired, send a new one',
+      codeTooMany:'Too many wrong tries, send a new code',
+      pwdLen:'New password must be 4-32 characters',
+      guestNoRename:'Guests cannot rename, sign up first',
+      officialNoRename:'The official account cannot be renamed',
+      sameName:'That is the same as your current name',
+      accountGone:'Account does not exist',
+      authExpired:'Your session expired, please sign in again',
+      needRoomFirst:'Create or join a room first'
+    },
+    'zh-CN': {
+      emailBanned:'这个邮箱以前有账号因违规被封，不能再注册了',
+      badPasswordDelete:'密码不对，注销失败',
+      guestNoFriend:'游客不能用好友功能，注册账号后就可以啦',
+      cannotSelf:'不能加自己',
+      noSuchPlayer:'没有这个玩家',
+      playerGone:'对方账号已经不在了',
+      officialNoUnfriend:'官方好友不能删除',
+      guestNoEmail:'游客没有绑定邮箱，不能重置密码',
+      noEmailBound:'这个账号没有绑定邮箱，无法重置密码',
+      mailDown:'邮箱服务暂时不可用，请稍后再试',
+      guestNoReset:'游客不能重置密码',
+      codeExpired:'验证码已过期，请重新发送',
+      codeTooMany:'错误次数太多，请重新发送验证码',
+      pwdLen:'新密码要 4-32 位',
+      guestNoRename:'游客不能改名，注册账号后才可以',
+      officialNoRename:'官方账号不能改名',
+      sameName:'和现在的名字一样',
+      accountGone:'账号不存在',
+      authExpired:'登录已过期，请重新登录',
+      needRoomFirst:'请先创建或加入房间'
+    },
+    'zh-TW': {
+      emailBanned:'這個信箱以前有帳號因違規被封，不能再註冊了',
+      badPasswordDelete:'密碼不對，註銷失敗',
+      guestNoFriend:'訪客不能用好友功能，註冊帳號後就可以啦',
+      cannotSelf:'不能加自己',
+      noSuchPlayer:'沒有這個玩家',
+      playerGone:'對方帳號已經不在了',
+      officialNoUnfriend:'官方好友不能刪除',
+      guestNoEmail:'訪客沒有綁定信箱，不能重設密碼',
+      noEmailBound:'這個帳號沒有綁定信箱，無法重設密碼',
+      mailDown:'信箱服務暫時不可用，請稍後再試',
+      guestNoReset:'訪客不能重設密碼',
+      codeExpired:'驗證碼已過期，請重新傳送',
+      codeTooMany:'錯誤次數太多，請重新傳送驗證碼',
+      pwdLen:'新密碼要 4-32 位',
+      guestNoRename:'訪客不能改名，註冊帳號後才可以',
+      officialNoRename:'官方帳號不能改名',
+      sameName:'和現在的名字一樣',
+      accountGone:'帳號不存在',
+      authExpired:'登入已過期，請重新登入',
+      needRoomFirst:'請先建立或加入房間'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
