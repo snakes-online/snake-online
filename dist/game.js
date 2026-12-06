@@ -289,7 +289,9 @@ function askOfficialCode(message, email){
     title.textContent = L.title;
     var tip = document.createElement('div');
     tip.style.cssText = 'font-size:13px;color:#6e6e73;margin-bottom:14px;';
-    tip.textContent = message || L.tip;
+    // 服务器返回的提示是中文写死的，当前语言有译文时优先用译文，别让中文漏进英文界面
+    var hasTip = (typeof t === 'function') && t('needOfficialCode') && t('needOfficialCode') !== 'needOfficialCode';
+    tip.textContent = hasTip ? L.tip : (message || L.tip);
     if (email){
       var to = document.createElement('div');
       to.style.cssText = 'font-size:12px;color:#86868b;margin:-8px 0 12px;';
