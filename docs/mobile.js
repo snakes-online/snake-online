@@ -255,6 +255,12 @@ function hcNotice(text, onClick){
   if (onClick) d.addEventListener('click', onClick);
 }
 function capFail(onClick){
+  // 在浮窗里（iframe 中）极验经常拉不起来，别让人对着空白发呆，直接给条能走的路
+  const inFrame = window.top !== window.self;
+  if (inFrame){
+    hcNotice('浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录', null);
+    return;
+  }
   hcNotice(tt('hcLoadFail', '人机验证没加载出来，点这里重试'), onClick || function(){ setupHcaptcha(); });
 }
 
@@ -328,7 +334,7 @@ async function gtRender(force){
         if (!box.isConnected) return;
         if (box.offsetHeight > 20 && box.children.length) return;
         capFail();
-      }, 4000);
+      }, 6000);
     });
   });
 }
@@ -501,7 +507,14 @@ async function doAuth(){
   // 免得白发一次注定失败的请求（还会把票据白白消耗掉）。
   if (hcEnabled && !cap){
     // 这里绝对不重建验证码：重建会把刚通过的那次抹掉，用户看到的就是"验证被取消"
-    $('authErr').textContent = tt('hcNeed', '请先完成上方的人机验证');
+    const box = capBox();
+    const empty = !box || !(box.innerText || '').trim();
+    const inFrame = window.top !== window.self;
+    $('authErr').textContent = empty
+      ? (inFrame
+          ? '浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录'
+          : '人机验证还在加载，等它出来点一下再登录')
+      : tt('hcNeed', '请先完成上方的人机验证');
     return;
   }
   if (authTab === 'register'){
@@ -594,7 +607,12 @@ async function passkeyLogin(){
         userHandle: r.userHandle ? pkB64u(r.userHandle) : null
       })
     });
-    if (!fin.ok) { $('authErr').textContent = errMsg(fin, t('pkLoginFail')); return; }
+    if (!fin.ok) {
+      // 服务端把真正的原因写在 msg 里（域名不对/签名不过/计数器异常…），别用泛泛的"登录失败"盖掉
+      const detail = (fin.key === 'passkeyLoginFail' && fin.msg) ? fin.msg : errMsg(fin, t('pkLoginFail'));
+      $('authErr').textContent = detail;
+      return;
+    }
     saveAuth(fin);
   } catch (e) {
     console.warn('[passkey login]', e);
