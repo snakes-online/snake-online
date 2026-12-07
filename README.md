@@ -12,7 +12,7 @@ Real-time multiplayer Snake with a **zero-dependency** Node.js server — the We
 - 🎵 Background music with a one-click toggle
 - 🧩 Scratch extension: drive the multiplayer API from Scratch 3 / TurboWarp blocks
 
-Live site: <https://snake-online.us.ci> · Static mirror: <https://snakes-online.github.io>
+Live site: <https://snake-online.us.ci>
 
 ---
 
@@ -143,7 +143,7 @@ Packaging uses each platform's toolchain (Xcode / Android SDK / dpkg); artifacts
 - 🎵 背景音乐，一个开关就能关
 - 🧩 Scratch 扩展：在 Scratch 3 / TurboWarp 里用积木调用联机接口
 
-线上地址：<https://snake-online.us.ci> · 静态镜像：<https://snakes-online.github.io>
+线上地址：<https://snake-online.us.ci>
 
 ---
 

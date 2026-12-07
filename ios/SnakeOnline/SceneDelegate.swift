@@ -7,7 +7,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private var web: WKWebView?
 
     /// 想改地址就改这里（比如本机调试用 http://192.168.1.x:3000/play.html）
-    static let startURL = URL(string: "https://snake-online.hostless.app/play.html")!
+    static let startURL = URL(string: "https://snake-online.us.ci/play.html")!
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let ws = scene as? UIWindowScene else { return }

@@ -178,7 +178,7 @@ function dropSiteOnly(htmlDir) {
 
 // 各平台的壳都写死加载 index.html（那是官网下载页），
 // 所以打包时把 index.html 换成直接进游戏页的入口。
-const SITE = 'https://snake-online.hostless.app'
+const SITE = 'https://snake-online.us.ci'
 
 function writeEntry(htmlDir) {
   const html = `<!doctype html>
