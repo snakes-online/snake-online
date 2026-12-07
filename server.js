@@ -662,7 +662,9 @@ async function verifyGeeTest(g, ip){
     gen_time: String(g.gen_time),
     sign_token
   });
-  const ok = !!(r && (r.result === 'success' || r.status === 'success'));
+  // 注意：响应里的 status 只是「这次接口调用成不成功」，真正表示验证结果的是 result。
+  // 写成 result||status 会让任何假票据都通过（status 总是 success），这里只能认 result。
+  const ok = !!(r && r.result === 'success');
   // 校验失败时把极验给的原因打出来（比如 captcha_id 不对、票据过期、重复使用）
   if (!ok) console.log('GeeTest 校验未通过: ' + JSON.stringify(r || 'no-response'));
   // 降级策略：只有「连不上极验」和「极验自己 5xx」才放行，

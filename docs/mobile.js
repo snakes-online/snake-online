@@ -218,9 +218,9 @@ let capProvider = 'none';
 let hcEnabled = false;          // 已经渲染出验证码，提交前必须先验过
 let capSolvedAt = 0;            // 解出票据的时刻（票据有寿命，太老的不能用）
 let capPayload = null;          // 极验：{ lot_number, captcha_output, pass_token, gen_time }
-let hcWidget = null, hcSiteKey = '';
+let hcWidget = null, hcSiteKey = '', hcTokenCache = '';
 let gtId = '', gtCaptcha = null;
-const CAP_TTL = 170000;         // 解出后 170 秒内提交才算数
+const CAP_TTL = 240000;         // 解出后 4 分钟内提交才算数（极验 token 默认 5 分钟）
 
 // 译文没配时会原样返回键名，这种情况改用一句能看懂的兜底文案
 function tt(key, fallback){
@@ -268,8 +268,8 @@ function loadScript(src){
 }
 
 // 按当前厂商重新渲染；切语言时会重来一遍，因为验证码是独立 iframe，不跟着页面语言变
-function capRender(){
-  if (capProvider === 'geetest') return gtRender();
+function capRender(force){
+  if (capProvider === 'geetest') return gtRender(force);
   if (capProvider === 'hcaptcha') return hcRender();
 }
 
@@ -285,16 +285,19 @@ function hcRender(){
     theme: light ? 'light' : 'dark',
     hl: hcLangCode(),
     // hCaptcha 票据 2 分钟就作废，记下解出的时刻，太老的不发
-    'callback': function(){ capSolvedAt = Date.now(); },
+    'callback': function(token){ hcTokenCache = token || ''; capSolvedAt = Date.now(); },
     'expired-callback': function(){ capSolvedAt = 0; },
     // 域名没加白、网络被挡时会让验证码报错：标为不可用并留坑位，点提示可以重试
     'error-callback': function(){ hcEnabled = false; hcWidget = null; capFail(); }
   });
 }
 
-async function gtRender(){
+async function gtRender(force){
   const box = capBox();
   if (!box || !gtId || !window.initGeetest4) return;
+  // 已经有一尊画好的验证码就别重建了：重建会把用户刚通过的那次清掉，
+  // 界面看起来就是"验证完了又被取消"，然后跟着提示"请先完成验证"。
+  if (!force && gtCaptcha && box.querySelector('.geetest_captcha')) return;
   capPayload = null;
   capSolvedAt = 0;
   box.innerHTML = '';
@@ -330,17 +333,35 @@ async function gtRender(){
   });
 }
 
+// 极验的验证结果：优先用 onSuccess 存下的，没存就直接问实例要（onSuccess 有时比点击晚一拍）
+function gtPayload(){
+  if (capPayload) return capPayload;
+  try {
+    const v = gtCaptcha && gtCaptcha.getValidate ? gtCaptcha.getValidate() : null;
+    if (v && v.lot_number && v.captcha_output && v.pass_token && v.gen_time){
+      capPayload = v;
+      if (!capSolvedAt) capSolvedAt = Date.now();
+      return v;
+    }
+  } catch (_) {}
+  return null;
+}
+
 // 拿这次提交要带的字段。没解出来 / 解出来太久，都返回 null，让调用方拦下来。
 function capFields(){
   if (!hcEnabled) return {};
   if (capProvider === 'geetest'){
-    if (!capPayload) return null;
+    const v = gtPayload();
+    if (!v) return null;
     if (capSolvedAt && Date.now() - capSolvedAt > CAP_TTL){ capReset(); return null; }
-    return { geetest: capPayload };
+    return { geetest: v };
   }
   if (capProvider === 'hcaptcha'){
-    let v = '';
-    try { v = (hcWidget !== null && window.hcaptcha) ? (window.hcaptcha.getResponse(hcWidget) || '') : ''; } catch (_) { v = ''; }
+    let v = hcTokenCache;
+    if (!v){
+      try { v = (hcWidget !== null && window.hcaptcha) ? (window.hcaptcha.getResponse(hcWidget) || '') : ''; } catch (_) { v = ''; }
+      if (v) hcTokenCache = v;
+    }
     if (!v) return null;
     if (capSolvedAt && Date.now() - capSolvedAt > 110000){ capReset(); return null; }
     return { hcaptcha: v };
@@ -352,6 +373,7 @@ function capFields(){
 function capReset(){
   capSolvedAt = 0;
   capPayload = null;
+  hcTokenCache = '';
   try { if (hcWidget !== null && window.hcaptcha && window.hcaptcha.reset) window.hcaptcha.reset(hcWidget); } catch (_) {}
   try { if (gtCaptcha && gtCaptcha.reset) gtCaptcha.reset(); } catch (_) {}
 }
@@ -378,7 +400,7 @@ async function setupHcaptcha(){
     } else {
       return;
     }
-    window.addEventListener('snakelangchange', capRender);
+    window.addEventListener('snakelangchange', function(){ capRender(true); });
   } catch (_) { capFail(); }
 }
 
@@ -478,8 +500,8 @@ async function doAuth(){
   // 服务端策略是「没票据就拒绝」，所以本地先确认真的验过了，
   // 免得白发一次注定失败的请求（还会把票据白白消耗掉）。
   if (hcEnabled && !cap){
-    capRender();
-    $('authErr').textContent = tt('hcNeed', '请先完成人机验证');
+    // 这里绝对不重建验证码：重建会把刚通过的那次抹掉，用户看到的就是"验证被取消"
+    $('authErr').textContent = tt('hcNeed', '请先完成上方的人机验证');
     return;
   }
   if (authTab === 'register'){
