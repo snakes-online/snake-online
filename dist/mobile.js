@@ -112,6 +112,28 @@ async function detectLocalServer(){
   }
 }
 let authToken = localStorage.getItem('snakeToken') || null;
+
+// —— 浮窗里的登录态接力 ——
+// 在扩展的小浮窗里，页面是第三方 iframe，浏览器不会带上本站 Cookie，所以 /api/me 一定 401。
+// 扩展有 cookies 权限，会把 snakeToken 用 postMessage 递进来，这里接住直接当已登录。
+window.addEventListener('message', async function(ev){
+  const d = ev.data;
+  if (!d || d.type !== 'snakeToken' || !d.token) return;
+  const from = String(ev.origin || '');
+  // 只认扩展自己，或者同源页面；别让随便哪个网页塞个令牌进来
+  if (!/^chrome-extension:\/\//.test(from) && from !== location.origin) return;
+  if (authToken === d.token && ws && ws.readyState < 2) return;
+  authToken = d.token;
+  try { localStorage.setItem('snakeToken', d.token); } catch (_) {}
+  try {
+    const me = await api('/api/me');
+    if (me && me.ok && me.user){
+      authUser = me.user;
+      isGuestUser = !!me.guest;
+      enterLobby();
+    }
+  } catch (_) {}
+});
 let authUser = localStorage.getItem('snakeUser') || null;
 
 async function api(path, opts={}){

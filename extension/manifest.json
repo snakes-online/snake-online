@@ -33,7 +33,7 @@
       "all_frames": false
     }
   ],
-  "permissions": ["storage", "scripting"],
+  "permissions": ["storage", "scripting", "cookies"],
   "host_permissions": ["<all_urls>"],
   "commands": {
     "toggle-window": {

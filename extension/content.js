@@ -155,6 +155,9 @@
     stage = root.querySelector('.stage');
     frame = root.querySelector('iframe');
     frame.src = GAME_URL;
+    // 浮窗里页面是第三方 iframe，浏览器不会带本站 Cookie，登录态就断了。
+    // 扩展有 cookies 权限，读出来直接递给 iframe，站内接住就当已登录。
+    frame.addEventListener('load', pushToken);
 
     (document.documentElement || document.body).appendChild(host);
 
@@ -223,6 +226,17 @@
     place();
   }
 
+  async function pushToken() {
+    try {
+      const c = await chrome.cookies.get({ url: 'https://snake-online.us.ci', name: 'snakeToken' });
+      if (!c || !c.value) return;
+      frame?.contentWindow?.postMessage(
+        { type: 'snakeToken', token: decodeURIComponent(c.value) },
+        'https://snake-online.us.ci'
+      );
+    } catch (e) {}
+  }
+
   function destroy() {
     host?.remove();
     host = panel = stage = frame = null;
@@ -239,11 +253,19 @@
       if (!host || !host.isConnected) build();
       panel.classList.remove('hidden');
       place();
+      pushToken();
     } else if (host) {
       panel.classList.add('hidden');
     }
     return want;
   }
+
+  // 用户在别的标签页登录/退出，浮窗这边跟着换令牌
+  try {
+    chrome.cookies.onChanged.addListener((info) => {
+      if (info.cookie && info.cookie.name === 'snakeToken') pushToken();
+    });
+  } catch (e) {}
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg && msg.type === 'snake-float-toggle') {
