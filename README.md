@@ -85,12 +85,27 @@ Everything is built on Node's standard library — no frameworks:
 | Persistence | JSON files with atomic writes (write `.new`, then `renameSync`) |
 | Sessions | In-memory `Map<token, username>` + `Authorization: Bearer` |
 | Rooms | Each room owns its own `players` / `foods` / timers, fully isolated |
-| Human check | hCaptcha server-side verification with a 2-minute ticket lifetime |
+| Human check | GeeTest v4 (preferred) or hCaptcha; server-side re-verification, one-time tickets |
 
 ### Feel and responsiveness
 
 - **Local input prediction**: direction commands carry a sequence number and the server echoes `lastSeq` back for correction; prediction disables itself above 80 ms latency to avoid jitter
 - **Extrapolated rendering**: positions are extrapolated as `(now - curAt) / tick`, so motion stays smooth at low frame rates
+
+### Human check (CAPTCHA)
+
+Two providers are supported. The server picks one by which pair of env vars is present:
+
+| Env vars | Provider |
+|---|---|
+| `GEETEST_ID` + `GEETEST_KEY` | GeeTest 极验 v4 (`product: float`, button rendered inline in the login form) |
+| `HCAPTCHA_SITE_KEY` + `HCAPTCHA_SECRET` | hCaptcha |
+| none | No CAPTCHA at all |
+
+- `/api/config` tells the page which one to use (`captchaProvider`, `geetestId`, `siteKey`).
+- Client sends either `geetest: {lot_number, captcha_output, pass_token, gen_time}` or `hcaptcha: <token>` with `/api/login` and `/api/register`.
+- Server re-verifies: GeeTest via `gcaptcha4.geetest.com/validate` with `sign_token = HMAC-SHA256(captcha_key, lot_number)`. Tickets are one-time use.
+- Degradation: network error or 5xx from GeeTest → let the request through (fail-open); a 4xx (wrong `captcha_id`, forged ticket) still blocks, so a misconfiguration never silently disables the check.
 
 ### Main endpoints
 

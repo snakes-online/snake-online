@@ -211,77 +211,175 @@ $('sendCodeBtn').addEventListener('click', async () => {
   }
 });
 
-// —— hCaptcha：登录/注册前的人机验证 ——
-// Site Key 由服务端 /api/config 下发，没配置就不显示，也不拦
-let hcEnabled = false, hcWidget = null, hcSiteKey = '', hcSolvedAt = 0;
+// —— 人机验证：优先极验 GeeTest v4，没配就退回 hCaptcha ——
+// 用哪种由服务端 /api/config 决定：captchaProvider = 'geetest' | 'hcaptcha' | 'none'
+// 三个值、两个厂商的服务端密钥都在后台配，前端只认服务端下发的配置，一个都没有就不显示也不拦。
+let capProvider = 'none';
+let hcEnabled = false;          // 已经渲染出验证码，提交前必须先验过
+let capSolvedAt = 0;            // 解出票据的时刻（票据有寿命，太老的不能用）
+let capPayload = null;          // 极验：{ lot_number, captcha_output, pass_token, gen_time }
+let hcWidget = null, hcSiteKey = '';
+let gtId = '', gtCaptcha = null;
+const CAP_TTL = 170000;         // 解出后 170 秒内提交才算数
+
+// 译文没配时会原样返回键名，这种情况改用一句能看懂的兜底文案
+function tt(key, fallback){
+  const s = t(key);
+  return (s && s !== key) ? s : fallback;
+}
+
 // hCaptcha 不跟随页面语言，要把站内语言码转成它认识的写法
 function hcLangCode(){
   const l = (window.getLang && window.getLang()) || 'en';
   const map = { 'zh-CN':'zh', 'zh-TW':'zh-tw', 'pt-PT':'pt', 'pt-BR':'pt' };
   return map[l] || String(l).split('-')[0];
 }
-// 验证码加载/渲染失败时，在原本要放验证码的位置显示一句能看懂的提示
-function hcNotice(text){
-  const box = $('hcaptchaBox');
-  if (!box) return;
-  box.innerHTML = '<div style="padding:10px 12px;border:1px dashed #f0a35e;border-radius:8px;color:#f0a35e;font-size:13px;line-height:1.6">' + text + '</div>';
+// 极验 v4 自己也有一套语言码
+function gtLangCode(){
+  const l = String((window.getLang && window.getLang()) || 'zh-CN').toLowerCase();
+  if (l.indexOf('zh-tw') === 0 || l.indexOf('zh-hk') === 0 || l.indexOf('zh-hant') === 0) return 'zht';
+  if (l.indexOf('zh') === 0) return 'zho';
+  const map = { ja:'jpn', ko:'kor', es:'spa', fr:'fra', ru:'rus', de:'deu', pt:'pt', ar:'ara' };
+  return map[l.split('-')[0]] || 'eng';
 }
+
+function capBox(){ return $('hcaptchaBox'); }
+
+// 验证码加载/渲染失败时，在原本要放验证码的位置显示一句能看懂的提示；点一下重试
+function hcNotice(text, onClick){
+  const box = capBox();
+  if (!box) return;
+  box.innerHTML = '<div style="padding:10px 12px;border:1px dashed #f0a35e;border-radius:8px;color:#f0a35e;font-size:13px;line-height:1.6;cursor:' + (onClick ? 'pointer' : 'default') + '"></div>';
+  const d = box.firstChild;
+  d.textContent = text;
+  if (onClick) d.addEventListener('click', onClick);
+}
+function capFail(onClick){
+  hcNotice(tt('hcLoadFail', '人机验证没加载出来，点这里重试'), onClick || function(){ setupHcaptcha(); });
+}
+
+function loadScript(src){
+  return new Promise(function(resolve, reject){
+    const s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+// 按当前厂商重新渲染；切语言时会重来一遍，因为验证码是独立 iframe，不跟着页面语言变
+function capRender(){
+  if (capProvider === 'geetest') return gtRender();
+  if (capProvider === 'hcaptcha') return hcRender();
+}
+
 function hcRender(){
-  const box = $('hcaptchaBox');
+  const box = capBox();
   if (!box || !hcSiteKey || !window.hcaptcha) return;
   const light = document.documentElement.getAttribute('data-theme') === 'light';
   try { if (hcWidget !== null && window.hcaptcha.reset) window.hcaptcha.reset(hcWidget); } catch (_) {}
-  hcSolvedAt = 0;
+  capSolvedAt = 0;
   box.innerHTML = '';
   hcWidget = window.hcaptcha.render(box, {
     sitekey: hcSiteKey,
     theme: light ? 'light' : 'dark',
     hl: hcLangCode(),
-    // 记下解出票据的时刻：hCaptcha 票据 2 分钟就作废，太老的票据发到服务端一定失败
-    'callback': function(){ hcSolvedAt = Date.now(); },
-    'expired-callback': function(){ hcSolvedAt = 0; },
-    // 域名没加白、网络被挡时会让验证码报错：标为不可用并留坑位，下次提交时重新渲染
-    'error-callback': function(){ hcEnabled = false; hcWidget = null; hcNotice(t('hcError')); }
+    // hCaptcha 票据 2 分钟就作废，记下解出的时刻，太老的不发
+    'callback': function(){ capSolvedAt = Date.now(); },
+    'expired-callback': function(){ capSolvedAt = 0; },
+    // 域名没加白、网络被挡时会让验证码报错：标为不可用并留坑位，点提示可以重试
+    'error-callback': function(){ hcEnabled = false; hcWidget = null; capFail(); }
   });
 }
 
-// 取当前票据。没解出来、或者解出来超过 110 秒（票据 2 分钟过期），都当作没有，
-// 否则会把一张废票据发到服务端，换回一句「人机验证没通过」。
-function hcTokenValue(){
-  if (!hcEnabled || !window.hcaptcha || hcWidget === null) return '';
-  let v = '';
-  try { v = window.hcaptcha.getResponse(hcWidget) || ''; } catch (_) { v = ''; }
-  if (!v) return '';
-  if (hcSolvedAt && Date.now() - hcSolvedAt > 110000){ hcReset(); return ''; }
-  return v;
+async function gtRender(){
+  const box = capBox();
+  if (!box || !gtId || !window.initGeetest4) return;
+  capPayload = null;
+  capSolvedAt = 0;
+  box.innerHTML = '';
+  await new Promise(function(resolve){
+    let done = false;
+    const finish = function(){ if (!done){ done = true; resolve(); } };
+    // 12 秒还没回调（脚本被挡、id 写错）就当成失败，别让人对着空盒子等
+    setTimeout(function(){ if (!done){ done = true; resolve(); } }, 12000);
+    window.initGeetest4({
+      captchaId: gtId,
+      // 用 float 而不是 bind：bind 是"隐藏按钮式"，appendTo 不生效，得自己再放个按钮去调 showCaptcha；
+      // float 会直接把"点击按钮开始验证"那一条塞进 box，位置跟原来的 hCaptcha 一样。
+      product: 'float',
+      language: gtLangCode(),
+      nativeButton: { width: '100%', height: '44px' },
+      hideBar: ['close']
+    }, function(captcha){
+      gtCaptcha = captcha;
+      try { captcha.appendTo(box); } catch (_) {}
+      captcha.onSuccess(function(){
+        try { capPayload = captcha.getValidate(); capSolvedAt = Date.now(); } catch (_) {}
+      });
+      captcha.onError(function(){ hcEnabled = false; capFail(); });
+      finish();
+      // captcha_id 写错、域名没加白时，极验会一声不响地什么都不画。
+      // 4 秒后盒子里还是空的就当成加载失败，给一句能点的提示，别让人对着空白发呆。
+      setTimeout(function(){
+        if (!box.isConnected) return;
+        if (box.offsetHeight > 20 && box.children.length) return;
+        capFail();
+      }, 4000);
+    });
+  });
+}
+
+// 拿这次提交要带的字段。没解出来 / 解出来太久，都返回 null，让调用方拦下来。
+function capFields(){
+  if (!hcEnabled) return {};
+  if (capProvider === 'geetest'){
+    if (!capPayload) return null;
+    if (capSolvedAt && Date.now() - capSolvedAt > CAP_TTL){ capReset(); return null; }
+    return { geetest: capPayload };
+  }
+  if (capProvider === 'hcaptcha'){
+    let v = '';
+    try { v = (hcWidget !== null && window.hcaptcha) ? (window.hcaptcha.getResponse(hcWidget) || '') : ''; } catch (_) { v = ''; }
+    if (!v) return null;
+    if (capSolvedAt && Date.now() - capSolvedAt > 110000){ capReset(); return null; }
+    return { hcaptcha: v };
+  }
+  return {};
 }
 
 // 票据是一次性的：登录成功或失败后都要重置，留着下次用必然被拒
-function hcReset(){
-  hcSolvedAt = 0;
+function capReset(){
+  capSolvedAt = 0;
+  capPayload = null;
   try { if (hcWidget !== null && window.hcaptcha && window.hcaptcha.reset) window.hcaptcha.reset(hcWidget); } catch (_) {}
+  try { if (gtCaptcha && gtCaptcha.reset) gtCaptcha.reset(); } catch (_) {}
 }
+function hcReset(){ capReset(); }
+
 async function setupHcaptcha(){
   try {
     const cfg = await api('/api/config');
-    if (!cfg || !cfg.siteKey) return;
-    if (!window.hcaptcha){
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://js.hcaptcha.com/1/api.js?render=explicit';
-        s.async = true;
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.appendChild(s);
-      });
+    if (!cfg) return;
+    if (cfg.captchaProvider === 'geetest' && cfg.geetestId){
+      capProvider = 'geetest';
+      gtId = cfg.geetestId;
+      if (!window.initGeetest4) await loadScript('https://static.geetest.com/v4/gt4.js');
+      if (!window.initGeetest4){ capFail(); return; }
+      await gtRender();
+      hcEnabled = true;
+    } else if (cfg.siteKey){
+      capProvider = 'hcaptcha';
+      hcSiteKey = cfg.siteKey;
+      if (!window.hcaptcha) await loadScript('https://js.hcaptcha.com/1/api.js?render=explicit');
+      if (!window.hcaptcha){ capFail(); return; }
+      hcRender();
+      hcEnabled = true;
+    } else {
+      return;
     }
-    if (!window.hcaptcha){ hcNotice(t('hcLoadFail')); return; }
-    hcSiteKey = cfg.siteKey;
-    hcRender();
-    hcEnabled = true;
-    // 验证码是独立 iframe，切语言后要重新渲染才会跟着变
-    window.addEventListener('snakelangchange', hcRender);
-  } catch (_) { hcNotice(t('hcLoadFail')); }
+    window.addEventListener('snakelangchange', capRender);
+  } catch (_) { capFail(); }
 }
 
 // 服务端错误提示：先用返回的 key 取译文；没有译文时，中文原文只在中文界面显示，
@@ -375,13 +473,13 @@ async function doAuth(){
   const email = $('authEmail').value.trim();
   const code = $('authCode').value.trim();
   const captcha = $('captchaInput').value.trim();
-  const hcToken = hcTokenValue();
+  const cap = capFields();
   $('authErr').textContent = '';
   // 服务端策略是「没票据就拒绝」，所以本地先确认真的验过了，
   // 免得白发一次注定失败的请求（还会把票据白白消耗掉）。
-  if (hcEnabled && !hcToken){
-    if (!window.hcaptcha || hcWidget === null) hcRender();
-    $('authErr').textContent = t('hcNeed');
+  if (hcEnabled && !cap){
+    capRender();
+    $('authErr').textContent = tt('hcNeed', '请先完成人机验证');
     return;
   }
   if (authTab === 'register'){
@@ -393,7 +491,7 @@ async function doAuth(){
   }
   try {
     const r = await api(authTab === 'login' ? '/api/login' : '/api/register', {
-      method:'POST', body: JSON.stringify(authTab === 'login' ? {u, p, hcaptcha: hcToken} : {u, p, email, code, cid: captchaId, captcha, hcaptcha: hcToken, agree: true})
+      method:'POST', body: JSON.stringify(authTab === 'login' ? {u, p, ...cap} : {u, p, email, code, cid: captchaId, captcha, ...cap, agree: true})
     });
     // 官方账号：密码对了，服务端已往官方邮箱发验证码，这里弹窗让人填
     if (r && r.needOfficialCode){

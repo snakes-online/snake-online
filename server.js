@@ -593,10 +593,15 @@ function clientIp(req){
   return f || (req.socket && req.socket.remoteAddress) || '';
 }
 
-// —— hCaptcha ——
-// 两个变量都填了才启用；只填 Site Key 时前端会显示组件但服务端不拦，避免误配置锁死登录
+// —— 人机验证 ——
+// 两套都支持：极验 GeeTest v4 优先，没配就退回 hCaptcha。
+// 只有成对配齐才算启用（ID + KEY），避免只填一半导致前端显示组件、服务端却不校验。
 const HCAPTCHA_SITE_KEY = process.env.HCAPTCHA_SITE_KEY || '';
 const HCAPTCHA_SECRET = process.env.HCAPTCHA_SECRET || '';
+const GEETEST_ID = process.env.GEETEST_ID || '';
+const GEETEST_KEY = process.env.GEETEST_KEY || '';
+const CAPTCHA_PROVIDER = (GEETEST_ID && GEETEST_KEY) ? 'geetest'
+  : ((HCAPTCHA_SITE_KEY && HCAPTCHA_SECRET) ? 'hcaptcha' : 'none');
 
 function postFormOnce(urlStr, fields, extraHeaders){
   return new Promise(resolve => {
@@ -617,7 +622,7 @@ function postFormOnce(urlStr, fields, extraHeaders){
       let buf = '';
       res.on('data', c => { buf += c; });
       res.on('end', () => {
-        try { resolve(JSON.parse(buf)); } catch (_) { resolve(null); }
+        try { resolve(JSON.parse(buf)); } catch (_) { resolve({ __status: res.statusCode, __raw: buf.slice(0, 200) }); }
       });
     });
     req.on('error', () => resolve(null));
@@ -642,6 +647,38 @@ async function verifyCaptcha(token, ip){
   // 校验失败时把 hCaptcha 的 error-codes 打进日志，免得只能猜是「过期」还是「重复使用」
   if (!ok) console.log('hCaptcha 校验未通过: ' + JSON.stringify((r && r['error-codes']) || r || 'no-response'));
   return ok;
+}
+
+// 极验 v4 二次校验：sign_token = HMAC-SHA256(captcha_key, lot_number)
+// 文档：https://docs.geetest.com/gt4/deploy/server/node
+async function verifyGeeTest(g, ip){
+  if (CAPTCHA_PROVIDER !== 'geetest') return true;
+  if (!g || !g.lot_number || !g.captcha_output || !g.pass_token || !g.gen_time) return false;
+  const sign_token = crypto.createHmac('sha256', GEETEST_KEY).update(String(g.lot_number), 'utf8').digest('hex');
+  const r = await postFormOnce('https://gcaptcha4.geetest.com/validate?captcha_id=' + encodeURIComponent(GEETEST_ID), {
+    lot_number: String(g.lot_number),
+    captcha_output: String(g.captcha_output),
+    pass_token: String(g.pass_token),
+    gen_time: String(g.gen_time),
+    sign_token
+  });
+  const ok = !!(r && (r.result === 'success' || r.status === 'success'));
+  // 校验失败时把极验给的原因打出来（比如 captcha_id 不对、票据过期、重复使用）
+  if (!ok) console.log('GeeTest 校验未通过: ' + JSON.stringify(r || 'no-response'));
+  // 降级策略：只有「连不上极验」和「极验自己 5xx」才放行，
+  // 4xx（captcha_id 配错、票据被伪造）照拦，免得配置写错时验证形同虚设。
+  const status = (r && r.__status) || 0;
+  if (!r || status >= 500) {
+    console.log('GeeTest 接口不可用（' + (r ? 'HTTP ' + status : '网络错误') + '），本次按放行处理');
+    return true;
+  }
+  return ok;
+}
+
+// 统一入口：按当前启用的厂商校验
+async function verifyHuman(body, ip){
+  if (CAPTCHA_PROVIDER === 'geetest') return verifyGeeTest(body && body.geetest, ip);
+  return verifyCaptcha(body && body.hcaptcha, ip);
 }
 
 // ============================================================
@@ -1617,7 +1654,7 @@ async function handleApi(req, res, urlPath){
     // 已发布的老客户端请求里没有这个字段，所以只拦截显式拒绝（false），避免它们无法注册。
     if (body.agree === false) return sendJSON(res, 400, {ok:false,msg:'请先阅读并同意服务条款和隐私政策', key:'errAgree'});
     // 注册也要过人机验证（配置了 hCaptcha 才拦）
-    if (!(await verifyCaptcha(body.hcaptcha, clientIp(req))))
+    if (!(await verifyHuman(body, clientIp(req))))
       return sendJSON(res, 400, {ok:false,msg:'人机验证没通过，请重新验证', key:'errHcaptcha'});
     const u = String(body.u||'').trim();
     const p = String(body.p||'');
@@ -1654,7 +1691,7 @@ async function handleApi(req, res, urlPath){
   if (req.method === 'POST' && urlPath === '/api/login'){
     const body = await readBody(req);
     if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
-    if (!(await verifyCaptcha(body.hcaptcha, clientIp(req))))
+    if (!(await verifyHuman(body, clientIp(req))))
       return sendJSON(res, 400, {ok:false,msg:'人机验证没通过，请重新验证', key:'errHcaptcha'});
     const u = String(body.u||'').trim();
     const p = String(body.p||'');
@@ -1888,7 +1925,9 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, {
       ok: true,
       siteKey: HCAPTCHA_SITE_KEY,
-      captchaRequired: !!HCAPTCHA_SECRET && !!HCAPTCHA_SITE_KEY,
+      geetestId: CAPTCHA_PROVIDER === 'geetest' ? GEETEST_ID : '',
+      captchaProvider: CAPTCHA_PROVIDER,
+      captchaRequired: CAPTCHA_PROVIDER !== 'none',
       officialCodeReady: mailSendable(),
       oauthBase: OAUTH_BASE,
       oauth: {

@@ -10,3 +10,9 @@ ios/**/xcuserdata/
 ios/**/*.xcworkspace/xcuserdata/
 cf-pages/site/
 .railway.env
+
+# 扩展打包产物与签名私钥，不进仓库
+*.crx
+*.pem
+extension-preview.png
+snake-online-extension.zip
