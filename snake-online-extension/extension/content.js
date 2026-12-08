@@ -37,6 +37,8 @@
   const DEFAULT_RECT = IS_MOBILE ? { w: 380, h: 800, x: null, y: null } : { w: 720, h: 520, x: null, y: null };
   const MIN_W = IS_MOBILE ? 300 : 420;
   const MIN_H = IS_MOBILE ? 300 : 320;
+  // 电脑版/手机版各记各的位置尺寸，别让手机那边的 380×800 长条跑到电脑上
+  const RECT_KEY = IS_MOBILE ? 'floatRect' : 'floatRectDesktop';
 
   let host = null;
   let panel = null;
@@ -77,7 +79,7 @@
 
   function saveRect() {
     try {
-      chrome.storage.local.set({ floatRect: { ...rect } });
+      chrome.storage.local.set({ [RECT_KEY]: { ...rect } });
     } catch (e) {}
   }
 
@@ -305,8 +307,8 @@
 
   // 只记住上次的位置和大小，不自动弹出来抢页面；点了图标才建面板
   try {
-    chrome.storage.local.get('floatRect', (v) => {
-      if (v && v.floatRect) rect = { ...DEFAULT_RECT, ...v.floatRect };
+    chrome.storage.local.get(RECT_KEY, (v) => {
+      if (v && v[RECT_KEY]) rect = { ...DEFAULT_RECT, ...v[RECT_KEY] };
     });
   } catch (e) {}
 })();
