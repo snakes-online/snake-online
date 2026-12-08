@@ -5,13 +5,38 @@
   if (window.__snakeFloatBooted) return;
   window.__snakeFloatBooted = true;
 
-  const GAME_URL = 'https://snake-online.us.ci/mobile';
+  const SITE = 'https://snake-online.us.ci';
   const HOST_ID = '__snake_float_host';
-  const BASE_W = 420;
-  const BASE_H = 880;
-  const DEFAULT_RECT = { w: 380, h: 800, x: null, y: null }; // x/y 为 null 表示贴右下角
-  const MIN_W = 300;
-  const MIN_H = 300;
+
+  // 自动识别运行环境：手机/平板浏览器 → 手机版（/mobile），电脑浏览器 → 电脑版（/play）
+  function detectMobile() {
+    try {
+      const d = navigator.userAgentData;
+      if (d && typeof d.mobile === 'boolean') {
+        if (d.mobile) return true;
+        // 有些 Android 平板会报 mobile=false，用触屏 + 短边尺寸兜底
+        if (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 768) return true;
+        return false;
+      }
+    } catch (e) {}
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPod|HarmonyOS|Mobile|Tablet/i.test(ua)) return true;
+    if (/iPad/.test(ua)) return true;
+    // iPadOS 13+ 默认伪装成 Macintosh，只能靠触屏判断
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
+    return false;
+  }
+
+  const IS_MOBILE = detectMobile();
+  const GAME_URL = SITE + (IS_MOBILE ? '/mobile' : '/play');
+
+  // 两套"设计尺寸"：手机版按竖屏一屏排，电脑版按桌面双栏排，再整体缩放塞进面板
+  const BASE_W = IS_MOBILE ? 420 : 1100;
+  const BASE_H = IS_MOBILE ? 880 : 760;
+  // x/y 为 null 表示贴右下角
+  const DEFAULT_RECT = IS_MOBILE ? { w: 380, h: 800, x: null, y: null } : { w: 720, h: 520, x: null, y: null };
+  const MIN_W = IS_MOBILE ? 300 : 420;
+  const MIN_H = IS_MOBILE ? 300 : 320;
 
   let host = null;
   let panel = null;
@@ -142,7 +167,7 @@
       <div class="panel">
         <div class="bar">
           <span class="dot"></span>
-          <span class="title">贪吃蛇 · 小窗</span>
+          <span class="title">贪吃蛇 · 小窗（${IS_MOBILE ? '手机版' : '电脑版'}）</span>
           <button class="btn" data-act="tab" title="在新标签页打开">⧉</button>
           <button class="btn" data-act="min" title="收起 / 展开">–</button>
           <button class="btn" data-act="close" title="关掉（点图标可再叫出来）">×</button>
@@ -155,6 +180,9 @@
     stage = root.querySelector('.stage');
     frame = root.querySelector('iframe');
     frame.src = GAME_URL;
+    // 浮窗里页面是第三方 iframe，浏览器不会带本站 Cookie，登录态就断了。
+    // 扩展有 cookies 权限，读出来直接递给 iframe，站内接住就当已登录。
+    frame.addEventListener('load', pushToken);
 
     (document.documentElement || document.body).appendChild(host);
 
@@ -223,6 +251,17 @@
     place();
   }
 
+  async function pushToken() {
+    try {
+      const c = await chrome.cookies.get({ url: 'https://snake-online.us.ci', name: 'snakeToken' });
+      if (!c || !c.value) return;
+      frame?.contentWindow?.postMessage(
+        { type: 'snakeToken', token: decodeURIComponent(c.value) },
+        'https://snake-online.us.ci'
+      );
+    } catch (e) {}
+  }
+
   function destroy() {
     host?.remove();
     host = panel = stage = frame = null;
@@ -239,11 +278,19 @@
       if (!host || !host.isConnected) build();
       panel.classList.remove('hidden');
       place();
+      pushToken();
     } else if (host) {
       panel.classList.add('hidden');
     }
     return want;
   }
+
+  // 用户在别的标签页登录/退出，浮窗这边跟着换令牌
+  try {
+    chrome.cookies.onChanged.addListener((info) => {
+      if (info.cookie && info.cookie.name === 'snakeToken') pushToken();
+    });
+  } catch (e) {}
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg && msg.type === 'snake-float-toggle') {
