@@ -1976,7 +1976,8 @@ async function toggleMic(){
     });
   } catch (e){
     const name = e && e.name;
-    showToast(name === 'NotAllowedError' ? t('micDenied') :
+    const embedded = window.self !== window.top;
+    showToast(name === 'NotAllowedError' ? (embedded ? t('micIframeDenied') : t('micDenied')) :
               name === 'NotFoundError' ? t('micNoDevice') :
               t('micFail') + '：' + ((e && e.message) || e));
     return;

@@ -174,7 +174,7 @@
           <button class="btn" data-act="min" title="收起 / 展开">–</button>
           <button class="btn" data-act="close" title="关掉（点图标可再叫出来）">×</button>
         </div>
-        <div class="stage"><iframe allow="clipboard-write; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+        <div class="stage"><iframe allow="clipboard-write; fullscreen; microphone; camera; autoplay" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
         <div class="grip"></div>
       </div>`;
 

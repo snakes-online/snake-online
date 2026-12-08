@@ -1629,7 +1629,8 @@ async function toggleMic(){
     });
   } catch (e){
     const n = e && e.name;
-    showToast(n === 'NotAllowedError' ? t('micDenied') :
+    const embedded = window.self !== window.top;
+    showToast(n === 'NotAllowedError' ? (embedded ? t('micIframeDenied') : t('micDenied')) :
               n === 'NotFoundError' ? t('micNoDevice') : t('micFail'));
     return;
   }

@@ -81,6 +81,7 @@
       grp_recall:'撤回', grp_recalled:'撤回了一条消息', grp_recallFail:'撤回失败',
       loginNeeded:'未登录', adult_done:'已成年', adult_left:'距离成年还有 {n} 天', chip_groups:'群组',
       micDenied:'麦克风被拒绝了，先在地址栏允许一下',
+      micIframeDenied:'小窗里用不了麦克风，点右上角 ⧉ 在新标签页打开',
     },
     'zh-TW': {
       mySkin:'目前造型', mySkinChange:'更換',
@@ -120,6 +121,7 @@
       grp_recall:'收回', grp_recalled:'收回了一則訊息', grp_recallFail:'收回失敗',
       loginNeeded:'未登入', adult_done:'已成年', adult_left:'距離成年還有 {n} 天', chip_groups:'群組',
       micDenied:'麥克風被拒絕了，先在網址列允許一下',
+      micIframeDenied:'小窗裡用不了麥克風，點右上角 ⧉ 在新分頁打開',
     },
     'cs': {
       mySkin:'Aktuální skin', mySkinChange:'Změnit',
@@ -441,6 +443,7 @@
       silenceOn:'🔊 Teammates audible', silenceOff:'🔇 Teammates muted',
       silenceTitle:'Mute every teammate at once',
       micDenied:'Microphone blocked, allow it in the address bar',
+      micIframeDenied:'The mic can’t be used inside the pop-up panel — click ⧉ to open it in a new tab',
       micNoDevice:'No microphone found', micFail:'Could not open the microphone'
     },
     'zh-CN': {
