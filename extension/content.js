@@ -275,6 +275,8 @@
     host?.remove();
     host = panel = stage = frame = null;
     window.__snakeFloatBooted = false;
+    // 面板是自己关的，后台不知道，得主动说一声把图标上的 ON 灭掉
+    try { chrome.runtime.sendMessage({ type: 'snake-float-closed' }); } catch (e) {}
   }
 
   function isVisible() {

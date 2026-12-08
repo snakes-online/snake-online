@@ -41,3 +41,10 @@ chrome.commands.onCommand.addListener(async (cmd) => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   toggleInTab(tab);
 });
+
+// 面板里点 × 自己关掉时，把图标角标同步清空（不然还亮着 ON）
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg && msg.type === 'snake-float-closed' && sender && sender.tab) {
+    setBadge(sender.tab.id, false);
+  }
+});
