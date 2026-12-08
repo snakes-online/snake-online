@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "联机贪吃蛇 · 浮窗",
   "short_name": "贪吃蛇",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "点一下图标，在任意网页右下角浮出一个小面板玩游戏，可拖动、可缩放。自动识别电脑/手机，加载对应版本的网页。",
   "minimum_chrome_version": "114",
   "icons": {

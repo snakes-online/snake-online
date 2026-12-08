@@ -2150,3 +2150,14 @@ updateSilenceBtn();
   });
   window.addEventListener('snakelangchange', label);
 })();
+
+// 扩展浮窗关闭时会发这个：先把声音全停掉，别让背景音乐还在后台放
+window.addEventListener('message', function (ev) {
+  if (!ev.data || ev.data.type !== 'snakeStopAudio') return;
+  if (ev.origin && ev.origin !== location.origin) return;
+  try {
+    var b = document.getElementById('bgm');
+    if (b) { b.pause(); b.currentTime = 0; }
+  } catch (e) {}
+  try { if (typeof micOn !== 'undefined' && micOn) stopMic(true); } catch (e) {}
+});

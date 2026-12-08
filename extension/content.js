@@ -265,6 +265,12 @@
   }
 
   function destroy() {
+    // 直接 remove 的话，Chrome 会把"正在放媒体"的文档留着继续出声（背景音乐会一直放到这句播完）。
+    // 先让页面自己停掉，再把 iframe 指向 about:blank —— 文档被真正卸载，声音立刻断。
+    if (frame) {
+      try { frame.contentWindow?.postMessage({ type: 'snakeStopAudio' }, SITE); } catch (e) {}
+      try { frame.src = 'about:blank'; } catch (e) {}
+    }
     host?.remove();
     host = panel = stage = frame = null;
     window.__snakeFloatBooted = false;
