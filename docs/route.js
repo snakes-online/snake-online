@@ -5,6 +5,7 @@
  *   /play/signup           注册
  *   /play/home             大厅
  *   /play/room/<房间名>     直接进房间
+ *   /play/room/onlyme      单人房（固定地址，不进房间列表）
  *   /play/#<用户名>         私聊窗口
  *   /play/#group+<群名>     群聊窗口
  * 手机版把 play 换成 mobile，其余完全一样。
@@ -28,7 +29,7 @@
 
   function go(p, replace){
     // 静态托管（GitHub Pages）没有服务器重写，/play/xxx 这种地址刷新会 404，
-    // 所以这种模式下只切界面、不动地址
+    // 这种模式下只切界面、不改地址栏
     if (global.SNAKE_STATIC) return;
     var url = pathOf(p) + location.search;
     try {
@@ -75,9 +76,18 @@
     if (typeof global.setAuthTab === 'function') global.setAuthTab(tab === 'register' ? 'register' : 'login');
   }
 
+  // 单人房的固定地址尾巴：/play/room/onlyme
+  var SOLO_SLUG = 'onlyme';
+
   // 房间列表里有同名房间就直接进；没有就等下一次列表
   function tryJoin(name){
-    if (!roomCache || !name) return false;
+    if (!name) return false;
+    // 单人房不是真房间，不在列表里，直接开一局单人
+    if (String(name).toLowerCase() === SOLO_SLUG){
+      if (typeof global.startSolo !== 'function') return false;
+      try { global.startSolo(); return true; } catch (e) { return false; }
+    }
+    if (!roomCache) return false;
     var want = String(name).toLowerCase();
     for (var i = 0; i < roomCache.length; i++){
       var r = roomCache[i];

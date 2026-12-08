@@ -1324,9 +1324,14 @@ function joinRoom(room){
 
 // 单人模式：服务器会开一间私密房，并按下拉框的难度塞进派派
 const soloBtnEl = $('soloBtn');
-if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
+// 单人房：地址固定是 /play/room/onlyme（手机版 /mobile/room/onlyme）
+function startSolo(diff){
   const sel = $('soloBot');
-  sendWS({ t:'solo', diff: sel ? sel.value : 'normal' });
+  sendWS({ t:'solo', diff: diff || (sel ? sel.value : 'normal') });
+}
+window.startSolo = startSolo;
+if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
+  startSolo();
 });
 // 深链接 #solo：自动开一局单人模式并进入（演示 / 截图用）
 if (location.hash === '#solo'){
@@ -1360,7 +1365,7 @@ function onJoinedRoom(msg){
   $('menu').classList.remove('hidden');
   $('dead').classList.add('hidden');
   showPanel('game');
-  if (window.Router) Router.joined(msg.solo ? '' : msg.roomName);
+  if (window.Router) Router.joined(msg.solo ? 'onlyme' : msg.roomName);
 }
 
 $('enterBtn').addEventListener('click', () => {
