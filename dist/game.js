@@ -2151,13 +2151,29 @@ updateSilenceBtn();
   window.addEventListener('snakelangchange', label);
 })();
 
-// 扩展浮窗关闭时会发这个：先把声音全停掉，别让背景音乐还在后台放
+// 扩展浮窗关闭 / 收起 / 重新打开时打过来的控制消息
 window.addEventListener('message', function (ev) {
-  if (!ev.data || ev.data.type !== 'snakeStopAudio') return;
-  if (ev.origin && ev.origin !== location.origin) return;
+  var t = ev.data && ev.data.type;
+  if (!t || ev.source !== window.parent) return;   // 只认父框架（扩展浮窗）发来的
+  if (t === 'snakeResumeAudio') return;
+  if (t !== 'snakePauseAudio' && t !== 'snakeStopAudio') return;
   try {
     var b = document.getElementById('bgm');
-    if (b) { b.pause(); b.currentTime = 0; }
+    if (b) {
+      b.pause();
+      if (t === 'snakeStopAudio') b.currentTime = 0;
+    }
   } catch (e) {}
   try { if (typeof micOn !== 'undefined' && micOn) stopMic(true); } catch (e) {}
+});
+
+// 重新打开浮窗接着放（用户自己关过音乐就保持关）
+window.addEventListener('message', function (ev) {
+  if (!ev.data || ev.data.type !== 'snakeResumeAudio') return;
+  if (ev.source !== window.parent) return;
+  try {
+    if (localStorage.getItem('snakeBgm') === 'off') return;
+    var b = document.getElementById('bgm');
+    if (b && b.paused) { var p = b.play(); if (p && p.catch) p.catch(function () {}); }
+  } catch (e) {}
 });

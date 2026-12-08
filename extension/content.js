@@ -195,7 +195,8 @@
       if (act === 'close') return destroy();
       if (act === 'min') {
         panel.classList.toggle('mini');
-        if (!panel.classList.contains('mini')) setTimeout(fit, 0);
+        if (panel.classList.contains('mini')) tellFrame('snakePauseAudio');
+        else { setTimeout(fit, 0); tellFrame('snakeResumeAudio'); }
         return;
       }
       if (act === 'tab') window.open(GAME_URL, '_blank', 'noopener');
@@ -280,6 +281,10 @@
     return !!host && host.isConnected && !panel.classList.contains('hidden');
   }
 
+  function tellFrame(type) {
+    try { frame?.contentWindow?.postMessage({ type }, SITE); } catch (e) {}
+  }
+
   function toggle(force) {
     const want = typeof force === 'boolean' ? force : !isVisible();
     if (want) {
@@ -287,8 +292,11 @@
       panel.classList.remove('hidden');
       place();
       pushToken();
+      tellFrame('snakeResumeAudio');
     } else if (host) {
       panel.classList.add('hidden');
+      // 收起来就先把声音停掉，别在后台偷偷放
+      tellFrame('snakePauseAudio');
     }
     return want;
   }
