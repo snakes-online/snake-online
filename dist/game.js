@@ -1099,7 +1099,7 @@ function escHtml(s){
 
 // 名字 + 官方徽章（off 由服务器标记）；名字单独包一层，超长时只省略名字，徽章不被裁掉
 function nameHtml(u, off){
-  return '<span class="nm-t">' + escHtml(u) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
+  return '<span class="nm-t">' + escHtml(dispName(u)) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
 }
 // 大数字加千分位：10000000000 → 10,000,000,000
 function fmtNum(n){ return Number(n || 0).toLocaleString('en-US'); }
@@ -1124,7 +1124,7 @@ function renderFriends(){
   for (const q of friendCache.requests){
     const row = document.createElement('div');
     row.className = 'req-row';
-    row.innerHTML = `<span>${t('friendWants', { name: '<b>' + escHtml(q.from) + '</b>' })}</span>`;
+    row.innerHTML = `<span>${t('friendWants', { name: '<b>' + escHtml(dispName(q.from)) + '</b>' })}</span>`;
     const okBtn = document.createElement('button');
     okBtn.className = 'mini-btn'; okBtn.textContent = t('accept');
     okBtn.onclick = async () => {
@@ -1209,7 +1209,7 @@ function onPresence(user, online){
 function openDm(user){
   dmWith = user;
   if (window.Router) Router.dm(user);
-  $('dmTitle').textContent = '💬 ' + user;
+  $('dmTitle').textContent = '💬 ' + dispName(user);
   $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(t('loading')) + '</div>';
   $('dmBox').classList.remove('hidden');
   $('dmInput').value = '';
@@ -1236,18 +1236,19 @@ function dmNode(m){
   if (m.id) div.setAttribute('data-mid', m.id);
   if (m.recalled){
     div.classList.add('recalled');
-    div.textContent = (mine ? '' : m.from + ' ') + richT('recalled', '撤回了一条消息');
+    div.textContent = (mine ? '' : dispName(m.from) + ' ') + richT('recalled', '撤回了一条消息');
     return div;
   }
   const from = document.createElement('span');
   from.className = 'from';
-  from.textContent = (mine ? t('me') : m.from) + ':';
+  from.textContent = (mine ? t('me') : dispName(m.from)) + ':';
   div.appendChild(from);
   const body = document.createElement('span');
   body.className = 'txt';
   div.appendChild(body);
-  if (window.RichText) RichText.mount(body, m.text);
-  else body.textContent = m.text;
+  const dmText = m.key ? t(m.key, m.args) : m.text;
+  if (window.RichText) RichText.mount(body, dmText);
+  else body.textContent = dmText;
   if (mine && m.id){
     const rc = document.createElement('button');
     rc.type = 'button';
@@ -1306,7 +1307,7 @@ function renderRooms(items){
   for (const r of items){
     const row = document.createElement('div');
     row.className = 'room-row' + (r.hasPwd ? ' locked' : '');
-    row.innerHTML = `<div class="room-name">${escape(r.name)}${r.hasPwd ? '<span class="room-pass">' + escHtml(t('roomPwdTag')) + '</span>' : ''}</div><div class="room-meta">${t('roomMeta', { name: escape(r.owner), n: r.count, max: r.max })}</div>`;
+    row.innerHTML = `<div class="room-name">${escape(r.name)}${r.hasPwd ? '<span class="room-pass">' + escHtml(t('roomPwdTag')) + '</span>' : ''}</div><div class="room-meta">${t('roomMeta', { name: escape(dispName(r.owner)), n: r.count, max: r.max })}</div>`;
     row.addEventListener('click', () => joinRoom(r));
     el.appendChild(row);
   }
@@ -1409,7 +1410,7 @@ function appendChat(boxId, msg){
   let cls = 'from';
   // 系统消息：服务端只发 key + 参数，这里按当前语言翻译
   const isSys = !!msg.sys || msg.from === '系统';
-  const name = isSys ? t('sysLabel') : msg.from;
+  const name = isSys ? t('sysLabel') : dispName(msg.from);
   const body = msg.key ? t(msg.key, msg.args) : msg.text;
   if (isSys) cls += ' sys';
   else if (msg.from === authUser) cls += ' me';
@@ -1784,7 +1785,7 @@ function updateMemberList(){
     const me = p.id === wsPlayerId ? ' me' : '';
     li.className = me;
     const muteBtn = me ? '' : `<button class="mute-btn" data-pid="${p.id}" title="${mutedPeers.has(p.id) ? t('muteOff') : t('muteOn')}">${mutedPeers.has(p.id) ? '🔇' : '🔊'}</button>`;
-    li.innerHTML = `<div class="left"><span class="dot" style="background:${p.color}"></span><span class="nm">${escape(p.name)}${me ? escHtml(t('meSuffix')) : ''}</span>${p.mic ? '<span class="mic-tag">🎤</span>' : ''}</div><span class="right">${muteBtn}<span>${p.score}</span></span>`;
+    li.innerHTML = `<div class="left"><span class="dot" style="background:${p.color}"></span><span class="nm">${escape(dispName(p.name))}${me ? escHtml(t('meSuffix')) : ''}</span>${p.mic ? '<span class="mic-tag">🎤</span>' : ''}</div><span class="right">${muteBtn}<span>${p.score}</span></span>`;
     el.appendChild(li);
   }
 }
@@ -1902,7 +1903,7 @@ function refreshI18nText(){
   const codeBtn = $('sendCodeBtn');
   if (codeBtn && !codeBtn.disabled && codeLeft <= 0) codeBtn.textContent = t('sendCode');
   if ($('lobbyBest')) $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
-  if (dmWith) $('dmTitle').textContent = '💬 ' + dmWith;
+  if (dmWith) $('dmTitle').textContent = '💬 ' + dispName(dmWith);
   if (roomsLoaded) renderRooms(lastRooms);
   if (!players.size){
     $('myScore').textContent = t('score', { n: 0 });
@@ -1912,6 +1913,8 @@ function refreshI18nText(){
   if (lastRank.length) renderLeaderboard(lastRank);
   if (currentPanel === 'lobby'){ renderFriends(); renderPlayers(); }
   if (currentPanel === 'game' && wsPlayerId){ updateHUD(); updateMemberList(); }
+  // 通行密钥那段是动态塞进去的，换语言也得重画
+  try { if (typeof loadPasskeyList === 'function') loadPasskeyList(); } catch (e){}
 }
 
 window.addEventListener('snakelangchange', refreshI18nText);

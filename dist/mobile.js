@@ -894,7 +894,7 @@ function escHtml(s){
 
 // 名字 + 官方徽章（off 由服务器标记）；名字单独包一层，超长时只省略名字，徽章不被裁掉
 function nameHtml(u, off){
-  return '<span class="nm-t">' + escHtml(u) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
+  return '<span class="nm-t">' + escHtml(dispName(u)) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
 }
 // 大数字加千分位：10000000000 → 10,000,000,000
 function fmtNum(n){ return Number(n || 0).toLocaleString('en-US'); }
@@ -1001,7 +1001,7 @@ function onPresence(user, online){
 function openDm(user){
   if (window.Router) Router.dm(user);
   dmWith = user;
-  $('dmTitle').textContent = '💬 ' + user;
+  $('dmTitle').textContent = '💬 ' + dispName(user);
   $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(t('loading')) + '</div>';
   $('dmBox').classList.remove('hidden');
   $('dmInput').value = '';
@@ -1028,18 +1028,19 @@ function dmNode(m){
   if (m.id) div.setAttribute('data-mid', m.id);
   if (m.recalled){
     div.classList.add('recalled');
-    div.textContent = (mine ? '' : m.from + ' ') + richT('recalled', '撤回了一条消息');
+    div.textContent = (mine ? '' : dispName(m.from) + ' ') + richT('recalled', '撤回了一条消息');
     return div;
   }
   const from = document.createElement('span');
   from.className = 'from';
-  from.textContent = (mine ? t('me') : m.from) + ':';
+  from.textContent = (mine ? t('me') : dispName(m.from)) + ':';
   div.appendChild(from);
   const body = document.createElement('span');
   body.className = 'txt';
   div.appendChild(body);
-  if (window.RichText) RichText.mount(body, m.text);
-  else body.textContent = m.text;
+  const dmText = m.key ? t(m.key, m.args) : m.text;
+  if (window.RichText) RichText.mount(body, dmText);
+  else body.textContent = dmText;
   if (mine && m.id){
     const rc = document.createElement('button');
     rc.type = 'button';
@@ -1412,7 +1413,7 @@ function refreshI18nText(){
   const codeBtn = $('sendCodeBtn');
   if (codeBtn && !codeBtn.disabled && codeLeft <= 0) codeBtn.textContent = t('sendCode');
   if ($('lobbyBest')) $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
-  if (dmWith) $('dmTitle').textContent = '💬 ' + dmWith;
+  if (dmWith) $('dmTitle').textContent = '💬 ' + dispName(dmWith);
   if (roomsLoaded) renderRooms(lastRooms);
   if (!players.size){
     $('myScore').textContent = t('score', { n: 0 });
@@ -1475,7 +1476,7 @@ function appendRoomChat(msg){
   div.className = 'msg';
   const isSys = !!msg.sys || msg.from === '系统';
   const cls = isSys ? 'sys' : (msg.from === authUser ? 'me' : '');
-  const name = isSys ? t('sysLabel') : msg.from;
+  const name = isSys ? t('sysLabel') : dispName(msg.from);
   const body = msg.key ? t(msg.key, msg.args) : msg.text;
   const nameEl = document.createElement('span');
   nameEl.className = 'from ' + cls;

@@ -1880,6 +1880,27 @@
     if (!TRANSLATIONS[rk]) TRANSLATIONS[rk] = {};
     for (var rkey in PATCH14[rk]) TRANSLATIONS[rk][rkey] = PATCH14[rk][rkey]; }
 
+  // 官方账号的固定话术：服务器只发 key，这里按语言翻（没翻过的语言回落英文）
+  var OFFICIAL_STR = {
+    'en': 'Hi, this is the official account of Snake Online. Found a bug? Mail nqzyy@hotmail.com — thanks for playing!',
+    'zh-CN': '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：nqzyy@hotmail.com，谢谢您对联机贪吃蛇的支持！',
+    'zh-TW': '你好，我是本遊戲的官方，發現什麼 Bug 請聯繫信箱：nqzyy@hotmail.com，謝謝您對聯機貪吃蛇的支持！'
+  };
+  for (var ostrK in OFFICIAL_STR){
+    if (!Object.prototype.hasOwnProperty.call(OFFICIAL_STR, ostrK)) continue;
+    if (!TRANSLATIONS[ostrK]) TRANSLATIONS[ostrK] = {};
+    TRANSLATIONS[ostrK].officialHello = OFFICIAL_STR[ostrK];
+  }
+
+  // 官方 / 公共账号在非中文界面显示英文名（只改显示，账号本身不变）
+  var NAME_EN = { 'SnakeOnline官方': 'SnakeOnline Official', '公共账号': 'Public Account' };
+  function dispName(u){
+    if (!u) return u;
+    if (String(CURRENT).indexOf('zh') === 0) return u;
+    return NAME_EN[u] || u;
+  }
+  global.dispName = dispName;
+
   global.LANG_LIST = LANG_LIST;
   global.TRANSLATIONS = TRANSLATIONS;
   global.setLang = setLang;

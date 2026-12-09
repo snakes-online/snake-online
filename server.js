@@ -519,11 +519,11 @@ function maybeOfficialReply(from){
   const arr = social.msgs[k] = social.msgs[k] || [];
   // 欢迎语在打开聊天时就已经放进去了，这里再回一次就是重复的同一条
   if (arr.some(m => m.from === OFFICIAL_NAME && m.text === OFFICIAL_AUTO_REPLY)) return;
-  const item = { id: nextMid(), from: OFFICIAL_NAME, text: OFFICIAL_AUTO_REPLY, ts: Date.now() };
+  const item = { id: nextMid(), from: OFFICIAL_NAME, text: OFFICIAL_AUTO_REPLY, key: 'officialHello', ts: Date.now() };
   arr.push(item);
   if (arr.length > 100) arr.splice(0, arr.length - 100);
   saveSocial();
-  pushToUser(from, { t:'friend_msg', id: item.id, from: OFFICIAL_NAME, text: OFFICIAL_AUTO_REPLY, ts: item.ts });
+  pushToUser(from, { t:'friend_msg', id: item.id, from: OFFICIAL_NAME, text: OFFICIAL_AUTO_REPLY, key: 'officialHello', ts: item.ts });
 }
 // 账号注销时，把它从别人的好友/申请/聊天里摘干净
 function cleanupSocial(u){
@@ -2128,7 +2128,7 @@ async function handleApi(req, res, urlPath){
     let items = social.msgs[k] || [];
     // 打开和官方的私聊就先把欢迎语放进去，不用等对方先说话
     if (withWho === OFFICIAL_NAME && !items.length){
-      const greeting = { id: nextMid(), from: OFFICIAL_NAME, text: OFFICIAL_AUTO_REPLY, ts: Date.now() };
+      const greeting = { id: nextMid(), from: OFFICIAL_NAME, text: OFFICIAL_AUTO_REPLY, key: 'officialHello', ts: Date.now() };
       items = [greeting];
       social.msgs[k] = items;
       saveSocial();
