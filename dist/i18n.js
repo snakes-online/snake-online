@@ -1886,6 +1886,12 @@
     'zh-CN': '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：nqzyy@hotmail.com，谢谢您对联机贪吃蛇的支持！',
     'zh-TW': '你好，我是本遊戲的官方，發現什麼 Bug 請聯繫信箱：nqzyy@hotmail.com，謝謝您對聯機貪吃蛇的支持！'
   };
+  var REVIVE_STR = { 'en': '{name} is back in the game', 'zh-CN': '{name} 复活了', 'zh-TW': '{name} 復活了' };
+  for (var rvK in REVIVE_STR){
+    if (!Object.prototype.hasOwnProperty.call(REVIVE_STR, rvK)) continue;
+    if (!TRANSLATIONS[rvK]) TRANSLATIONS[rvK] = {};
+    TRANSLATIONS[rvK].botRevived = REVIVE_STR[rvK];
+  }
   for (var ostrK in OFFICIAL_STR){
     if (!Object.prototype.hasOwnProperty.call(OFFICIAL_STR, ostrK)) continue;
     if (!TRANSLATIONS[ostrK]) TRANSLATIONS[ostrK] = {};
@@ -1893,18 +1899,23 @@
   }
 
   // 官方 / 公共账号在非中文界面显示英文名（只改显示，账号本身不变）
-  var NAME_EN = { 'SnakeOnline官方': 'SnakeOnline Official', '公共账号': 'Public Account' };
+  var NAME_EN = { 'SnakeOnline官方': 'SnakeOnline Official', '公共账号': 'Public Account', '派派': 'Paipai' };
   function dispName(u){
     if (!u) return u;
     if (String(CURRENT).indexOf('zh') === 0) return u;
     return NAME_EN[u] || u;
   }
   global.dispName = dispName;
+  // 翻译模板里的 {name} 参数可能是账号名，先过一遍显示名
+  function t2(key, vars){
+    if (vars && vars.name) { vars = Object.assign({}, vars, { name: dispName(vars.name) }); }
+    return t(key, vars);
+  }
 
   global.LANG_LIST = LANG_LIST;
   global.TRANSLATIONS = TRANSLATIONS;
   global.setLang = setLang;
   global.getLang = getLang;
-  global.t = t;
+  global.t = (typeof t2 === 'function') ? t2 : t;
   global.applyI18n = applyI18n;
 })(window);

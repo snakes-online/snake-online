@@ -1193,7 +1193,7 @@ class Room {
         else if (now >= p.botRespawnAt){
           p.botRespawnAt = 0;
           this.resetPlayer(p);
-          this.broadcast(JSON.stringify({t:'chat', from:'系统', text:(p.name || '派派') + ' 复活了'}));
+          this.broadcast(JSON.stringify({t:'chat', from:'系统', sys:1, key:'botRevived', args:{name:(p.name || '派派')}, text:(p.name || '派派') + ' 复活了'}));
         }
         continue;
       }
