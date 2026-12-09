@@ -9,7 +9,7 @@
 <title data-i18n="appTitle">贪吃蛇 手机版</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="favicon.png">
-<link rel="stylesheet" href="mobile.css?v=20261205a">
+<link rel="stylesheet" href="mobile.css?v=20261209d">
 </head>
 <body>
 <div id="app">
@@ -294,6 +294,14 @@
         <button type="button" class="speed-btn" data-ms="50" data-i18n="ultra">超快</button>
       </div>
 
+      <div class="drawer-head" data-i18n="avatar">头像</div>
+      <div class="speed-row" style="margin-bottom:8px;align-items:center;gap:8px;">
+        <span id="avPreview" class="av-preview-slot"></span>
+        <button id="avPickBtn" type="button" class="speed-btn" data-i18n="avatarPick">选择图片</button>
+        <button id="avResetBtn" type="button" class="speed-btn" data-i18n="avatarReset">恢复默认</button>
+        <input id="avFile" type="file" accept="image/*" hidden>
+      </div>
+
       <button id="leaveBtn" class="leave-btn" data-i18n="leaveRoom">离开房间</button>
     </aside>
   </div>
@@ -304,7 +312,7 @@
 <script src="lang-late.js?v=20261208a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261206b"></script>
-<script src="mobile.js?v=20261208b"></script>
+<script src="mobile.js?v=20261209d"></script>
   <script src="festive.js?v=20261209c"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261206c"></script>

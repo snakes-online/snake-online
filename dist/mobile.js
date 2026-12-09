@@ -129,6 +129,8 @@ window.addEventListener('message', async function(ev){
     const me = await api('/api/me');
     if (me && me.ok && me.user){
       authUser = me.user;
+      if (me.av) avCache.set(me.user, me.av); else avCache.delete(me.user);
+      paintAvPreview();
       isGuestUser = !!me.guest;
       enterLobby();
     }
@@ -869,6 +871,8 @@ function onAuthFail(msg){
 async function refreshMe(){
   const r = await api('/api/me');
   if (r.ok){
+    if (authUser){ if (r.av) avCache.set(authUser, r.av); else avCache.delete(authUser); }
+    paintAvPreview();
     myBest = r.best || 0; $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
     // 官方账号不可注销，直接把按钮藏掉
     if (r.official){ const b = $('deleteAcctBtn'); if (b) b.style.display = 'none'; }
@@ -876,7 +880,7 @@ async function refreshMe(){
 }
 async function refreshScores(){
   const r = await api('/api/scores');
-  if (r.ok) renderLeaderboard(r.items);
+  if (r.ok){ rememberAv(r.items); renderLeaderboard(r.items); }
 }
 function enterLobby(){
   hcReset(); connectWs(); }
@@ -896,6 +900,26 @@ function escHtml(s){
 function nameHtml(u, off){
   return '<span class="nm-t">' + escHtml(dispName(u)) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
 }
+// —— 头像 ——
+// 服务器只给「设过头像的人」发 av（小尺寸 data URL）；没设就用名字生成一个彩色首字母
+const avCache = new Map();
+function avHue(u){ let h=0; for (const ch of String(u||'')) h=(h*31+ch.codePointAt(0))%360; return h; }
+function avHtml(u, cls){
+  const c = 'av' + (cls ? ' ' + cls : '');
+  const av = avCache.get(u);
+  if (av) return '<span class="' + c + '" style="background-image:url(' + "'" + av + "'" + ')"></span>';
+  const ch = (String(dispName(u))[0] || '?').toUpperCase();
+  return '<span class="' + c + ' def" style="--h:' + avHue(u) + '">' + escHtml(ch) + '</span>';
+}
+function rememberAv(items){
+  if (!items) return;
+  for (const it of items){
+    if (!it || !it.u) continue;
+    if (it.av) avCache.set(it.u, it.av);
+    else if (it.av === '') avCache.delete(it.u);
+  }
+}
+
 // 大数字加千分位：10000000000 → 10,000,000,000
 function fmtNum(n){ return Number(n || 0).toLocaleString('en-US'); }
 
@@ -903,12 +927,14 @@ async function refreshFriends(){
   const r = await api('/api/friends');
   if (!r.ok) return;
   friendCache = { friends: r.friends || [], requests: r.requests || [] };
+  rememberAv(friendCache.friends);
   renderFriends();
 }
 async function refreshPlayers(){
   const r = await api('/api/players');
   if (!r.ok) return;
   playerCache = r.items || [];
+  rememberAv(playerCache);
   renderPlayers();
 }
 
@@ -943,7 +969,7 @@ function renderFriends(){
   for (const f of friendCache.friends){
     const row = document.createElement('div');
     row.className = 'people-row';
-    row.innerHTML = `<span class="dot${f.online ? ' on' : ''}"></span><span class="pn">${nameHtml(f.u, f.off)}</span><span class="pb">${t('best', { n: fmtNum(f.best) })}</span>`;
+    row.innerHTML = `${avHtml(f.u)}<span class="dot${f.online ? ' on' : ''}"></span><span class="pn">${nameHtml(f.u, f.off)}</span><span class="pb">${t('best', { n: fmtNum(f.best) })}</span>`;
     const chatBtn = document.createElement('button');
     chatBtn.className = 'mini-btn'; chatBtn.textContent = t('chat');
     chatBtn.onclick = () => openDm(f.u);
@@ -964,7 +990,7 @@ function renderPlayers(){
   for (const p of items.slice(0, 100)){
     const row = document.createElement('div');
     row.className = 'people-row';
-    row.innerHTML = `<span class="dot${p.online ? ' on' : ''}"></span><span class="pn">${nameHtml(p.u, p.off)}</span><span class="pb">${t('best', { n: fmtNum(p.best) })}</span>`;
+    row.innerHTML = `${avHtml(p.u)}<span class="dot${p.online ? ' on' : ''}"></span><span class="pn">${nameHtml(p.u, p.off)}</span><span class="pb">${t('best', { n: fmtNum(p.best) })}</span>`;
     const btn = document.createElement('button');
     btn.className = 'mini-btn';
     if (p.relation === 'friend'){
@@ -1001,7 +1027,7 @@ function onPresence(user, online){
 function openDm(user){
   if (window.Router) Router.dm(user);
   dmWith = user;
-  $('dmTitle').textContent = '💬 ' + dispName(user);
+  $('dmTitle').innerHTML = '💬 ' + avHtml(user, 'av-sm') + escHtml(dispName(user));
   $('dmMsgs').innerHTML = '<div class="empty-tip">' + escHtml(t('loading')) + '</div>';
   $('dmBox').classList.remove('hidden');
   $('dmInput').value = '';
@@ -1031,6 +1057,7 @@ function dmNode(m){
     div.textContent = (mine ? '' : dispName(m.from) + ' ') + richT('recalled', '撤回了一条消息');
     return div;
   }
+  div.insertAdjacentHTML('afterbegin', avHtml(m.from, 'av-sm'));
   const from = document.createElement('span');
   from.className = 'from';
   from.textContent = (mine ? t('me') : dispName(m.from)) + ':';
@@ -1158,7 +1185,7 @@ function renderLeaderboard(items){
     const li = document.createElement('li');
     if (p.u === authUser) li.classList.add('me');
     li.classList.add('top' + (i+1));
-    li.innerHTML = `<span class="rk">${i+1}</span><span class="nm">${nameHtml(p.u, p.off)}</span><span class="sc">${fmtNum(p.s)}</span>`;
+    li.innerHTML = `<span class="rk">${i+1}</span>${avHtml(p.u, 'av-sm')}<span class="nm">${nameHtml(p.u, p.off)}</span><span class="sc">${fmtNum(p.s)}</span>`;
     el.appendChild(li);
   });
 }
@@ -1413,7 +1440,7 @@ function refreshI18nText(){
   const codeBtn = $('sendCodeBtn');
   if (codeBtn && !codeBtn.disabled && codeLeft <= 0) codeBtn.textContent = t('sendCode');
   if ($('lobbyBest')) $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
-  if (dmWith) $('dmTitle').textContent = '💬 ' + dispName(dmWith);
+  if (dmWith) $('dmTitle').innerHTML = '💬 ' + avHtml(dmWith, 'av-sm') + escHtml(dispName(dmWith));
   if (roomsLoaded) renderRooms(lastRooms);
   if (!players.size){
     $('myScore').textContent = t('score', { n: 0 });
@@ -1441,8 +1468,8 @@ function updateMemberList(){
     if (me) li.className = 'me';
     const muteBtn = me ? '' : ('<button class="mute-btn" data-pid="' + p.id + '">'
       + (mutedPeers.has(p.id) ? '🔇' : '🔊') + '</button>');
-    li.innerHTML = '<div class="left"><span class="dot" style="background:'
-      + escHtml(p.color || '#5b8cff') + '"></span><span class="nm">' + escHtml(p.name)
+    li.innerHTML = '<div class="left">' + avHtml(p.name, 'av-sm') + '<span class="dot" style="background:'
+      + escHtml(p.color || '#5b8cff') + '"></span><span class="nm">' + escHtml(dispName(p.name))
       + (me ? escHtml(t('meSuffix')) : '') + '</span>'
       + (p.mic ? '<span class="mic-tag">🎤</span>' : '') + '</div>'
       + '<span class="right">' + muteBtn + '<span class="sc">' + (p.score || 0) + '</span></span>';
@@ -1458,6 +1485,7 @@ function openDrawer(){
   const d = $('drawer'), m = $('drawerMask');
   if (!d || !m) return;
   d.classList.add('open'); m.classList.remove('hidden');
+  paintAvPreview();
   updateMemberList();
 }
 function closeDrawer(){
@@ -1832,3 +1860,47 @@ window.addEventListener('message', function (ev) {
     if (b && b.paused) { var p = b.play(); if (p && p.catch) p.catch(function () {}); }
   } catch (e) {}
 });
+
+// —— 头像设置 ——
+async function shrinkToAvatar(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    const k = Math.max(S / img.width, S / img.height);
+    const w = img.width * k, h = img.height * k;
+    g.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+    let q = 0.86, out = c.toDataURL('image/webp', q);
+    while (out.length > 58000 && q > 0.4){ q -= 0.12; out = c.toDataURL('image/webp', q); }
+    if (out.length > 68000) throw new Error('too big');
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+function paintAvPreview(){
+  const box = $('avPreview'); if (!box) return;
+  box.innerHTML = avHtml(authUser || '', 'av-lg');
+}
+async function saveAvatar(av){
+  const r = await api('/api/avatar', { method: 'POST', body: JSON.stringify({ av }) });
+  if (!r.ok){ showToast(errMsg(r, t('avatarFail'))); return false; }
+  if (av) avCache.set(authUser, av); else avCache.delete(authUser);
+  paintAvPreview();
+  showToast(t('avatarSaved'));
+  refreshPlayers(); refreshFriends();
+  if (typeof renderLeaderboard === 'function' && typeof lastRank !== 'undefined') renderLeaderboard(lastRank);
+  return true;
+}
+if ($('avPickBtn')) $('avPickBtn').addEventListener('click', () => $('avFile').click());
+if ($('avFile')) $('avFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)){ showToast(t('avatarFail')); return; }
+  try { await saveAvatar(await shrinkToAvatar(f)); }
+  catch (_) { showToast(t('avatarFail')); }
+});
+if ($('avResetBtn')) $('avResetBtn').addEventListener('click', () => saveAvatar(''));
+document.addEventListener('snakelangchange', () => paintAvPreview());
+paintAvPreview();

@@ -255,7 +255,7 @@ let leaderboard = []; // [{u, s}]
 function loadUsers(){
   try {
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic' }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'' }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -400,7 +400,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic'}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||''}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -1304,7 +1304,7 @@ class Room {
       tick: this.tick,
       tickMs: this.tickMs,
       players: [...this.players.values()].map(p => ({
-        id: p.id, name: p.name, color: p.color, skin: p.skin || 'classic', score: p.score,
+        id: p.id, name: p.name, av: avatarOf(p.name), color: p.color, skin: p.skin || 'classic', score: p.score,
         mic: !!p.mic,
         alive: p.alive, dir: p.dir, seq: p.lastSeq||0,
         deathReason: p.deathReason,
@@ -1514,6 +1514,12 @@ const WEEK_MS = 7 * DAY_MS;
 // 官方账号：界面上显示「官方」徽章，且不受违禁词处罚（防止测试时把自己封掉）
 const OFFICIAL_USERS = new Set(['SnakeOnline官方']);
 function isOfficial(u){ return OFFICIAL_USERS.has(u); }
+// 头像：存成小尺寸 data URL（前端缩到 128px 再传），没设就返回空串
+function avatarOf(u){
+  const a = accounts.get(u);
+  const v = a && a.av;
+  return (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(v)) ? v : '';
+}
 
 function fmtLeft(ms){
   const hours = Math.ceil(ms / 3600000);
@@ -1807,11 +1813,28 @@ async function handleApi(req, res, urlPath){
     for (const [t, user] of [...tokens.entries()]) if (user===u) tokens.delete(t);
     return sendJSON(res, 200, {ok:true}, {'Set-Cookie': AUTH_COOKIE_CLEAR});
   }
+  // 设置 / 清空头像（只收小图，前端已经缩到 128px）
+  if (req.method === 'POST' && urlPath === '/api/avatar'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客不能设置头像，注册后就可以', key:'avatarGuest'});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const av = String(body.av || '');
+    if (av && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(av))
+      return sendJSON(res, 400, {ok:false,msg:'这个文件不是图片', key:'avatarFail'});
+    if (av.length > 70000) return sendJSON(res, 400, {ok:false,msg:'图片太大了，换一张小的', key:'avatarFail'});
+    const a = accounts.get(u) || {};
+    if (av) a.av = av; else delete a.av;
+    accounts.set(u, a);
+    saveUsers();
+    return sendJSON(res, 200, {ok:true, av});
+  }
   if (req.method === 'GET' && urlPath === '/api/me'){
     const u = authFromReq(req);
     if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const score = leaderboard.find(x=>x.u===u);
-    return sendJSON(res, 200, {ok:true, user:u, best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
+    return sendJSON(res, 200, {ok:true, user:u, av: avatarOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
   }
   // —— 皮肤商店 / 签到 / 金币 ——
   if (req.method === 'GET' && urlPath === '/api/shop'){
@@ -1921,7 +1944,7 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, { ok:true, accounts: accounts.size, leaderboard: leaderboard.length, guests: guests.size });
   }
   if (req.method === 'GET' && urlPath === '/api/scores'){
-    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, off: isOfficial(x.u) }))});
+    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, av: avatarOf(x.u), off: isOfficial(x.u) }))});
   }
   // 邮箱发信自检：只报「有没有」不报值，方便排查线上配置
   if (req.method === 'GET' && urlPath === '/api/mail-status'){
@@ -2027,7 +2050,7 @@ async function handleApi(req, res, urlPath){
     const me = authFromReq(req);
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const items = [...accounts.keys()].filter(u => u !== me).map(u => ({
-      u, best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
+      u, av: avatarOf(u), best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
     })).sort((a,b) => (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
     return sendJSON(res, 200, {ok:true, items});
   }
@@ -2037,7 +2060,7 @@ async function handleApi(req, res, urlPath){
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     // 游客没有好友：不加官方、不读写 friends.json
     if (isGuest(me)) return sendJSON(res, 200, {ok:true, friends:[], requests:[]});
-    const friends = friendListOf(me).map(u => ({ u, online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
+    const friends = friendListOf(me).map(u => ({ u, av:avatarOf(u), online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
     const requests = (social.reqs[me] || []).map(r => ({ from:r.from, ts:r.ts }));
     return sendJSON(res, 200, {ok:true, friends, requests});
   }

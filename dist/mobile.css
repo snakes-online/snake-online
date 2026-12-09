@@ -510,3 +510,17 @@ html[data-theme="light"] .sms-login-btn { border-color: #d7e3f6; background: #ff
 .voice-btn{flex:1}
 .member-list .right{display:flex;align-items:center;gap:8px}
 .member-list .mute-btn{background:none;border:none;font-size:15px;padding:2px 4px}
+
+/* —— 头像 —— */
+.av{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:18px; height:18px; border-radius:50%;
+  background:#2b3b45 center/cover no-repeat;
+  color:#07141b; font-size:10px; font-weight:800; line-height:1;
+  flex:none; margin-right:5px; vertical-align:-3px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+  overflow:hidden; user-select:none;
+}
+.av.def{ background-image:linear-gradient(140deg, hsl(var(--h,200) 72% 62%), hsl(calc(var(--h,200) + 42) 68% 44%)); }
+.av.av-lg{ width:40px; height:40px; font-size:18px; margin-right:0; vertical-align:0; }
+.av.av-sm{ width:15px; height:15px; font-size:9px; vertical-align:-3px; margin-right:4px; }

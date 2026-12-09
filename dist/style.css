@@ -677,3 +677,20 @@ html[data-theme="light"] .msg .rt pre.rt-code { background: rgba(15,25,50,.06); 
 .pk-row em{font-style:normal;color:#8b95bd;font-size:11px;margin-left:8px}
 .pk-del{border:0;border-radius:7px;padding:5px 10px;font-size:12px;background:#2a3358;color:#c7d0f5;cursor:pointer}
 .pk-del:hover{background:#3a2a3f;color:#ffb4b4}
+
+/* —— 头像 —— */
+.av{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:20px; height:20px; border-radius:50%;
+  background:#2b3b45 center/cover no-repeat;
+  color:#07141b; font-size:11px; font-weight:800; line-height:1;
+  flex:none; margin-right:6px; vertical-align:-4px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+  overflow:hidden; user-select:none;
+}
+.av.def{ background-image:linear-gradient(140deg, hsl(var(--h,200) 72% 62%), hsl(calc(var(--h,200) + 42) 68% 44%)); }
+.av.av-lg{ width:44px; height:44px; font-size:20px; margin-right:0; vertical-align:0; }
+.av.av-sm{ width:16px; height:16px; font-size:9px; vertical-align:-3px; margin-right:5px; }
+.msg .av{ margin-right:5px; }
+.av-preview-wrap{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.av-preview-slot{ display:inline-flex; align-items:center; }

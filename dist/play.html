@@ -7,7 +7,7 @@
 <title data-i18n="appTitle">多人联机贪吃蛇</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=20261205a">
+<link rel="stylesheet" href="style.css?v=20261209d">
 <script>
 // 提前应用主题，避免先闪一下深色再变浅色
 try {
@@ -293,6 +293,17 @@ try {
         <p id="setNameTip" class="set-tip" data-i18n="nameTip">改名后排行榜、好友关系都会跟着变</p>
       </div>
 
+      <div class="set-group" id="setAvGroup">
+        <label data-i18n="avatar">头像</label>
+        <div class="set-row av-preview-wrap">
+          <span id="avPreview" class="av-preview-slot"></span>
+          <button id="avPickBtn" type="button" data-i18n="avatarPick">选择图片</button>
+          <button id="avResetBtn" type="button" class="ghost-btn" data-i18n="avatarReset">恢复默认</button>
+          <input id="avFile" type="file" accept="image/*" hidden>
+        </div>
+        <p class="set-tip" data-i18n="avatarTip">方形图片效果最好，会自动裁成圆形，最大 64KB。</p>
+      </div>
+
       <div class="set-group" id="passGroup">
         <label data-i18n="resetTitle">重置密码</label>
         <p class="set-tip" data-i18n="resetHint">验证码会发到你注册时填的邮箱</p>
@@ -439,7 +450,7 @@ try {
 <script src="lang-late.js?v=20261208a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261206b"></script>
-<script src="game.js?v=20261208b"></script>
+<script src="game.js?v=20261209d"></script>
   <script src="festive.js?v=20261209c"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261206c"></script>

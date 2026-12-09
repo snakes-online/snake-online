@@ -1886,6 +1886,32 @@
     'zh-CN': '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：nqzyy@hotmail.com，谢谢您对联机贪吃蛇的支持！',
     'zh-TW': '你好，我是本遊戲的官方，發現什麼 Bug 請聯繫信箱：nqzyy@hotmail.com，謝謝您對聯機貪吃蛇的支持！'
   };
+  // 头像相关文案
+  var AV_STR = {
+    'en': {
+      avatar:'Avatar', avatarPick:'Choose image', avatarReset:'Use default',
+      avatarTip:'Square images look best. It gets cropped into a circle, max 64KB.',
+      avatarSaved:'Avatar updated', avatarFail:'That image is too big — pick a smaller one',
+      avatarGuest:'Guests cannot set an avatar. Sign up to get one.'
+    },
+    'zh-CN': {
+      avatar:'头像', avatarPick:'选择图片', avatarReset:'恢复默认',
+      avatarTip:'方形图片效果最好，会自动裁成圆形，最大 64KB。',
+      avatarSaved:'头像已更新', avatarFail:'图片太大了，换一张小一点的',
+      avatarGuest:'游客不能设置头像，注册个账号就可以了'
+    },
+    'zh-TW': {
+      avatar:'頭像', avatarPick:'選擇圖片', avatarReset:'使用預設',
+      avatarTip:'方形圖片效果最好，會自動裁成圓形，最大 64KB。',
+      avatarSaved:'頭像已更新', avatarFail:'圖片太大了，換一張小一點的',
+      avatarGuest:'遊客不能設定頭像，註冊帳號就可以了'
+    }
+  };
+  for (var avL in AV_STR){
+    if (!Object.prototype.hasOwnProperty.call(AV_STR, avL)) continue;
+    if (!TRANSLATIONS[avL]) TRANSLATIONS[avL] = {};
+    for (var avK in AV_STR[avL]) if (Object.prototype.hasOwnProperty.call(AV_STR[avL], avK)) TRANSLATIONS[avL][avK] = AV_STR[avL][avK];
+  }
   var REVIVE_STR = { 'en': '{name} is back in the game', 'zh-CN': '{name} 复活了', 'zh-TW': '{name} 復活了' };
   for (var rvK in REVIVE_STR){
     if (!Object.prototype.hasOwnProperty.call(REVIVE_STR, rvK)) continue;
