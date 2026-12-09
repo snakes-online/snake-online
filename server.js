@@ -215,6 +215,25 @@ function makeCode(sku, qty){
   saveCodes();
   return { code, sku, qty: n };
 }
+// 批量发码：一次循环、只落盘一次（后台发码用）
+function makeCodesBatch(sku, qty, count, extra){
+  if (!ITEM_SKUS.includes(sku)) return [];
+  const per = Math.max(1, Math.min(100, Math.round(Number(qty) || 1)));
+  const n = Math.max(1, Math.min(200, Math.round(Number(count) || 1)));
+  const price = Math.max(0, Number((extra && extra.price) || 0));
+  const note = String((extra && extra.note) || '').slice(0, 40);
+  const out = [];
+  for (let i = 0; i < n; i++){
+    let code = randomCode();
+    for (let t = 0; t < 20 && codes.has(code); t++) code = randomCode();
+    if (codes.has(code)) continue;
+    codes.set(code, { sku, qty: per, by: '', at: 0, ct: Date.now(), price, note });
+    out.push({ code, sku, qty: per, price });
+  }
+  saveCodes();
+  return out;
+}
+
 // 兑换：一张码只能用一次，换成等量库存
 function redeemCode(code, user){
   const c = String(code || '').trim().toUpperCase();
@@ -2323,6 +2342,44 @@ async function handleApi(req, res, urlPath){
     saveScores();
     for (const [t, user] of [...tokens.entries()]) if (user===u) tokens.delete(t);
     return sendJSON(res, 200, {ok:true});
+  }
+  // —— 管理员：卡密 ——
+  if (urlPath === '/api/admin/codes' && req.method === 'GET'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const items = [...codes.entries()].map(([code, c]) => ({
+      code, sku: c.sku, name: ITEM_NAMES[c.sku] || c.sku, qty: c.qty || 1,
+      price: Number(c.price || 0), note: c.note || '',
+      by: c.by || '', at: c.at || 0, ct: c.ct || 0
+    })).sort((a, b) => (b.ct || 0) - (a.ct || 0) || a.code.localeCompare(b.code));
+    const used = items.filter(x => x.by);
+    const stats = {
+      total: items.length, used: used.length, unused: items.length - used.length,
+      unsoldValue: items.filter(x => !x.by).reduce((s, x) => s + x.price, 0),
+      soldValue: used.reduce((s, x) => s + x.price, 0)
+    };
+    return sendJSON(res, 200, { ok: true, items, stats });
+  }
+  if (urlPath === '/api/admin/codes' && req.method === 'POST'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    if (!ITEM_SKUS.includes(String(body.sku || ''))) return sendJSON(res, 400, {ok:false,msg:'道具不存在', key:'codeInvalid'});
+    const made = makeCodesBatch(String(body.sku), body.qty, body.count, { price: body.price, note: body.note });
+    if (!made.length) return sendJSON(res, 400, {ok:false,msg:'生成失败，重试一次', key:'badRequest'});
+    console.log('  🎟️ 管理员发了 ' + made.length + ' 张 ' + (ITEM_NAMES[body.sku] || body.sku));
+    return sendJSON(res, 200, { ok: true, codes: made, count: made.length });
+  }
+  if (urlPath === '/api/admin/code/void' && req.method === 'POST'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const c = String(body.code || '').trim().toUpperCase();
+    const rec = codes.get(c);
+    if (!rec) return sendJSON(res, 404, {ok:false,msg:'卡密不存在', key:'codeInvalid'});
+    if (rec.by) return sendJSON(res, 400, {ok:false,msg:'这张已经被用掉了，删不掉', key:'codeUsed'});
+    codes.delete(c);
+    saveCodes();
+    return sendJSON(res, 200, { ok: true });
   }
   // ========== 群组 ==========
   if (req.method === 'GET' && urlPath === '/api/groups'){
