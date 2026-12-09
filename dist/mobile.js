@@ -1331,8 +1331,12 @@ function render(){
   ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 1;
   for (let x=0;x<=COLS;x++){ ctx.beginPath(); ctx.moveTo(x*cw,0); ctx.lineTo(x*cw,600); ctx.stroke(); }
   for (let y=0;y<=ROWS;y++){ ctx.beginPath(); ctx.moveTo(0,y*ch); ctx.lineTo(840,y*ch); ctx.stroke(); }
-  ctx.fillStyle = '#ffd34d';
-  for (const [x,y] of foods){ ctx.beginPath(); ctx.arc(x*cw+cw/2, y*ch+ch/2, cw*0.35, 0, Math.PI*2); ctx.fill(); }
+  const festT = performance.now();
+  for (const [x,y] of foods){
+    const fx = x*cw+cw/2, fy = y*ch+ch/2, fcell = Math.min(cw, ch);
+    if (window.Festive && Festive.food){ Festive.food(ctx, fx, fy, fcell, festT); }
+    else { ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(fx, fy, cw*0.35, 0, Math.PI*2); ctx.fill(); }
+  }
   const now = performance.now();
   const _T = stateGap || TICK_MS;
 const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / _T));
@@ -1370,6 +1374,7 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
       ctx.arc(hx + d.x*fo + px*eo, hy + d.y*fo + py*eo, cell*0.09, 0, Math.PI*2);
       ctx.arc(hx + d.x*fo - px*eo, hy + d.y*fo - py*eo, cell*0.09, 0, Math.PI*2);
       ctx.fill();
+      if (window.Festive && Festive.hat) Festive.hat(ctx, hx, hy, cell, d);
     }
   }
   requestAnimationFrame(render);
