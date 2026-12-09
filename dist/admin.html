@@ -9,7 +9,7 @@
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body {
-  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;
   background:linear-gradient(135deg,#0f1220 0%,#1a1f35 100%);
   color:#e2e8f0; min-height:100vh; padding:32px 16px;
 }
@@ -37,7 +37,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .err { color:#f87171; }
 .ok { color:#4ade80; }
 .hidden { display:none; }
-.tabs { display:flex; gap:8px; margin-bottom:16px; }
+.tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
 .tab { background:transparent; border:1px solid #2a3152; color:#94a3b8; padding:9px 18px; font-size:14px; }
 .tab.active { background:#5b8cff; border-color:#5b8cff; color:#fff; }
 .stats { display:flex; gap:18px; flex-wrap:wrap; color:#94a3b8; font-size:13px; margin-bottom:14px; }
@@ -51,7 +51,7 @@ textarea {
   background:#0b0f1c; color:#cfe0ff; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:13px; line-height:1.7; resize:vertical; outline:none;
 }
-.filters { display:flex; gap:8px; margin:6px 0 10px; }
+.filters { display:flex; gap:8px; margin:6px 0 10px; flex-wrap:wrap; }
 .chip { background:transparent; border:1px solid #2a3152; color:#94a3b8; padding:6px 14px; font-size:13px; border-radius:999px; }
 .chip.active { background:#232a45; color:#e2e8f0; border-color:#3b4470; }
 ul { list-style:none; }
@@ -79,8 +79,8 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
 </head>
 <body>
 <div class="container">
-  <h1>🛠️ 管理员控制台</h1>
-  <p class="sub">联机贪吃蛇 · 账号与卡密</p>
+  <h1 id="h1">🛠️ 管理员控制台</h1>
+  <p class="sub" id="subtitle">联机贪吃蛇 · 账号与卡密</p>
 
   <!-- 解锁 -->
   <div id="lockPanel" class="panel">
@@ -96,7 +96,8 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
     <div class="tabs">
       <button class="tab active" data-tab="acc">账号</button>
       <button class="tab" data-tab="code">卡密 / 发码</button>
-      <button class="tab" data-tab="help" style="margin-left:auto">说明</button>
+      <button class="tab" data-tab="help">说明</button>
+      <button class="ghost small" id="langBtn" style="margin-left:auto;align-self:center">EN</button>
       <button class="ghost small" id="logoutBtn" style="align-self:center">退出</button>
     </div>
 
@@ -116,36 +117,36 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
     <!-- 卡密 -->
     <div id="tab-code" class="panel hidden">
       <div class="stats">
-        <span>共 <b id="sTotal">0</b> 张</span>
-        <span>未用 <b id="sFree">0</b></span>
-        <span>已用 <b id="sUsed">0</b></span>
-        <span>库存面值 <b id="sLeft">¥0</b></span>
-        <span>已售出 <b id="sSold">¥0</b></span>
+        <span><span data-k="statTotal">共</span> <b id="sTotal">0</b> <span data-k="statTotalUnit">张</span></span>
+        <span><span data-k="statFree">未用</span> <b id="sFree">0</b></span>
+        <span><span data-k="statUsed">已用</span> <b id="sUsed">0</b></span>
+        <span><span data-k="statLeft">库存面值</span> <b id="sLeft">¥0</b></span>
+        <span><span data-k="statSold">已售出</span> <b id="sSold">¥0</b></span>
       </div>
 
       <div class="grid">
         <div class="field">
-          <label>道具</label>
+          <label data-k="fSku">道具</label>
           <select id="gSku">
-            <option value="revive">复活卡</option>
-            <option value="speed">加速卡</option>
-            <option value="through">穿墙卡</option>
+            <option value="revive" data-k="itemRevive">复活卡</option>
+            <option value="speed" data-k="itemSpeed">加速卡</option>
+            <option value="through" data-k="itemThrough">穿墙卡</option>
           </select>
         </div>
         <div class="field">
-          <label>每张含次数</label>
+          <label data-k="fQty">每张含次数</label>
           <input id="gQty" type="number" min="1" max="100" value="1">
         </div>
         <div class="field">
-          <label>生成张数</label>
+          <label data-k="fCount">生成张数</label>
           <input id="gCount" type="number" min="1" max="200" value="5">
         </div>
         <div class="field">
-          <label>单价（元/张）</label>
+          <label data-k="fPrice">单价（元/张）</label>
           <input id="gPrice" type="number" min="0" step="0.01" placeholder="可留空">
         </div>
         <div class="field">
-          <label>备注（买家/平台）</label>
+          <label data-k="fNote">备注（买家/平台）</label>
           <input id="gNote" maxlength="40" placeholder="可留空">
         </div>
       </div>
@@ -170,14 +171,8 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
 
     <!-- 说明 -->
     <div id="tab-help" class="panel hidden">
-      <p class="sub" style="margin-bottom:14px">发码 → 收款 → 买家在游戏里「道具背包」输入兑换。一张码只能兑换一次。</p>
-      <ul style="color:#94a3b8;font-size:14px;line-height:2">
-        <li>① 选道具、张数，点「生成卡密」；单价和备注只是记账用，填了会写进 CSV。</li>
-        <li>② 点「复制刚生成的码」发买家；批量卖建议「导出 CSV」留底。</li>
-        <li>③ 买家兑换后状态变「已用」，会显示是谁用的；没用掉的可以「作废」。</li>
-        <li>④ 兑换失败常见原因：码输错（0/O、1/I 已排除）、码已用、账号被注销。</li>
-        <li>⑤ 后台密码来自服务器环境变量 ADMIN_PASS，没配就是默认值，正式卖码前务必改掉。</li>
-      </ul>
+      <p class="sub" id="helpLead" style="margin-bottom:14px">发码 → 收款 → 买家在游戏里「道具背包」输入兑换。一张码只能兑换一次。</p>
+      <ul id="helpList" style="color:#94a3b8;font-size:14px;line-height:2"></ul>
     </div>
   </div>
 
@@ -187,6 +182,103 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
 <script>
 // 页面可能挂在 Cloudflare（静态）也可能挂在 Railway（带后端），统一指向后端
 const API = '';  // 后端永远同源，反代由 Cloudflare Pages 负责
+
+const STR = {
+  zh: {
+    title: '管理员控制台 - 联机贪吃蛇',
+    h1: '🛠️ 管理员控制台',
+    subtitle: '联机贪吃蛇 · 账号与卡密',
+    lockPh: '输入管理员密码', unlock: '解锁', noPass: '请输入密码', badPass: '解锁失败',
+    netErr: '连不上服务器，检查网络',
+    tabAcc: '账号', tabCode: '卡密 / 发码', tabHelp: '说明', logout: '退出',
+    count: '共 {n} 个账号', countMatch: '（匹配 {m}）',
+    searchPh: '搜索用户名', refresh: '刷新',
+    bestScore: '最高分 {s}', noRecord: '无记录', official: '官方账号 · 受保护', del: '注销',
+    emptyAcc: '还没有任何账号', emptySearch: '没有匹配的账号',
+    delConfirm: '确定注销账号「{u}」吗？\n账号和排行榜记录都会被删除，无法恢复。',
+    delFail: '注销失败', delDone: '已注销「{u}」',
+    statTotal: '共', statTotalUnit: '张', statFree: '未用', statUsed: '已用', statLeft: '库存面值', statSold: '已售出',
+    fSku: '道具', fQty: '每张含次数', fCount: '生成张数', fPrice: '单价（元/张）', fNote: '备注（买家/平台）',
+    phOptional: '可留空', gen: '生成卡密', copyNew: '复制刚生成的码', copyOnly: '只复制码',
+    filterAll: '全部', filterFree: '未用', filterUsed: '已用', exportCsv: '导出 CSV',
+    itemRevive: '复活卡', itemSpeed: '加速卡', itemThrough: '穿墙卡',
+    countRange: '张数填 1～200', genFail: '生成失败',
+    genDone: '生成 {n} 张{suffix}。记得先确认收款再发码',
+    genTotal: '，合计 ¥{v}',
+    tagFree: '未用', tagUsed: '已用', copy: '复制', copied: '已复制', void: '作废',
+    voidConfirm: '作废 {c}？作废后买家兑换会提示码不存在。',
+    voidDone: '已作废 {c}', voidFail: '作废失败',
+    emptyCodes: '还没发过卡密，上面生成一批试试', emptyFilter: '这个筛选下没有卡密',
+    moreThan: '只显示最近 300 张，共 {n} 张',
+    created: '{t} 生成', usedBy: '{u} 于 {t}',
+    csvEmpty: '还没有卡密可导出',
+    csvHead: ['卡密','道具','次数','单价','备注','状态','使用者','使用时间','生成时间'],
+    helpLead: '发码 → 收款 → 买家在游戏里「道具背包」输入兑换。一张码只能兑换一次。',
+    help: [
+      '① 选道具、张数，点「生成卡密」；单价和备注只是记账用，填了会写进 CSV。',
+      '② 点「复制刚生成的码」发买家；批量卖建议「导出 CSV」留底。',
+      '③ 买家兑换后状态变「已用」，会显示是谁用的；没用掉的可以「作废」。',
+      '④ 兑换失败常见原因：码输错（0/O、1/I 已排除）、码已用、账号被注销。',
+      '⑤ 后台密码来自服务器环境变量 ADMIN_PASS，没配就是默认值，正式卖码前务必改掉。'
+    ]
+  },
+  en: {
+    title: 'Admin Console · Snake Online',
+    h1: '🛠️ Admin Console',
+    subtitle: 'Snake Online · Accounts & redeem codes',
+    lockPh: 'Admin password', unlock: 'Unlock', noPass: 'Enter the password', badPass: 'Wrong password',
+    netErr: 'Cannot reach the server — check your network',
+    tabAcc: 'Accounts', tabCode: 'Codes', tabHelp: 'Help', logout: 'Sign out',
+    count: '{n} accounts', countMatch: ' (matching {m})',
+    searchPh: 'Search user', refresh: 'Refresh',
+    bestScore: 'Best {s}', noRecord: 'No record', official: 'Official account · protected', del: 'Delete',
+    emptyAcc: 'No accounts yet', emptySearch: 'No matching accounts',
+    delConfirm: 'Delete account "{u}"?\nIts account and leaderboard records will be removed permanently.',
+    delFail: 'Delete failed', delDone: 'Deleted "{u}"',
+    statTotal: 'Total', statTotalUnit: 'codes', statFree: 'Unused', statUsed: 'Used', statLeft: 'Unsold value', statSold: 'Sold',
+    fSku: 'Item', fQty: 'Uses per code', fCount: 'How many codes', fPrice: 'Price (¥ per code)', fNote: 'Note (buyer / platform)',
+    phOptional: 'optional', gen: 'Generate codes', copyNew: 'Copy new codes', copyOnly: 'Copy codes only',
+    filterAll: 'All', filterFree: 'Unused', filterUsed: 'Used', exportCsv: 'Export CSV',
+    itemRevive: 'Revive', itemSpeed: 'Speed Boost', itemThrough: 'Wall Pass',
+    countRange: 'Enter 1–200 codes', genFail: 'Generate failed',
+    genDone: 'Generated {n} codes{suffix}. Confirm payment before sending them',
+    genTotal: ' · ¥{v} total',
+    tagFree: 'Unused', tagUsed: 'Used', copy: 'Copy', copied: 'Copied', void: 'Void',
+    voidConfirm: 'Void {c}? Anyone redeeming it will get "code not found".',
+    voidDone: 'Voided {c}', voidFail: 'Void failed',
+    emptyCodes: 'No codes yet — generate a batch above', emptyFilter: 'No codes in this filter',
+    moreThan: 'Showing latest 300 of {n}',
+    created: 'created {t}', usedBy: '{u} at {t}',
+    csvEmpty: 'No codes to export',
+    csvHead: ['Code','Item','Uses','Price','Note','Status','Redeemed by','Redeemed at','Created at'],
+    helpLead: 'Generate → get paid → the buyer redeems the code in the in-game bag. Each code works once.',
+    help: [
+      '① Pick an item and how many codes, hit "Generate codes". Price and note are for bookkeeping only.',
+      '② "Copy new codes" to send to the buyer; export a CSV to keep a record.',
+      '③ After redemption a code turns "Used" and shows who used it. Unused codes can be voided.',
+      '④ Common errors: mistyped code (0/O and 1/I are excluded), code already used, account deleted.',
+      '⑤ The admin password comes from the ADMIN_PASS env var; change it before you actually sell codes.'
+    ]
+  }
+};
+
+const ITEM_KEYS = { revive: 'itemRevive', speed: 'itemSpeed', through: 'itemThrough' };
+
+let L = (localStorage.getItem('adminLang') || (String(navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'));
+if (L !== 'zh' && L !== 'en') L = 'en';
+
+function t(k, vars){
+  let s = (STR[L] && STR[L][k]);
+  if (s == null) s = STR.zh[k];
+  if (s == null) s = k;
+  if (vars && typeof s === 'string'){
+    s = s.replace(/\{(\w+)\}/g, (m, key) => vars[key] != null ? String(vars[key]) : m);
+  }
+  return s;
+}
+function itemName(sku){
+  return t(ITEM_KEYS[sku] || 'itemRevive');
+}
 
 const $ = id => document.getElementById(id);
 let adminToken = sessionStorage.getItem('adminToken') || '';
@@ -200,9 +292,40 @@ function say(el, text, isErr){
   el.className = 'msg ' + (isErr ? 'err' : 'ok');
 }
 
+// —— 语言 ——
+function applyLang(){
+  document.documentElement.lang = L === 'zh' ? 'zh-CN' : 'en';
+  document.title = t('title');
+  $('h1').textContent = t('h1');
+  $('subtitle').textContent = t('subtitle');
+  $('pwd').placeholder = t('lockPh');
+  $('unlockBtn').textContent = t('unlock');
+  document.querySelector('.tab[data-tab="acc"]').textContent = t('tabAcc');
+  document.querySelector('.tab[data-tab="code"]').textContent = t('tabCode');
+  document.querySelector('.tab[data-tab="help"]').textContent = t('tabHelp');
+  $('logoutBtn').textContent = t('logout');
+  $('langBtn').textContent = L === 'zh' ? 'EN' : '中文';
+  $('search').placeholder = t('searchPh');
+  $('refreshBtn').textContent = t('refresh');
+  $('genBtn').textContent = t('gen');
+  $('copyAllBtn').textContent = t('copyNew');
+  $('copyCodeOnlyBtn').textContent = t('copyOnly');
+  $('csvBtn').textContent = t('exportCsv');
+  $('gPrice').placeholder = t('phOptional');
+  $('gNote').placeholder = t('phOptional');
+  document.querySelectorAll('[data-k]').forEach(el => { el.textContent = t(el.getAttribute('data-k')); });
+  document.querySelectorAll('.chip[data-f]').forEach(el => {
+    el.textContent = el.dataset.f === 'all' ? t('filterAll') : el.dataset.f === 'free' ? t('filterFree') : t('filterUsed');
+  });
+  $('helpLead').textContent = t('helpLead');
+  $('helpList').innerHTML = (STR[L].help || STR.zh.help).map(s => '<li>' + s + '</li>').join('');
+  render();
+  renderCodes();
+}
+
 async function unlock(){
   const p = $('pwd').value.trim();
-  if (!p) return say($('lockMsg'), '请输入密码', true);
+  if (!p) return say($('lockMsg'), t('noPass'), true);
   $('unlockBtn').disabled = true;
   try {
     const r = await fetch(API + '/api/admin/login', {
@@ -210,12 +333,12 @@ async function unlock(){
       body: JSON.stringify({ p })
     });
     const d = await r.json();
-    if (!d.ok) return say($('lockMsg'), d.msg || '解锁失败', true);
+    if (!d.ok) return say($('lockMsg'), (L === 'zh' && d.msg) ? d.msg : t('badPass'), true);
     adminToken = d.token;
     sessionStorage.setItem('adminToken', adminToken);
     enterPanel();
   } catch (e){
-    say($('lockMsg'), '连不上服务器，检查网络', true);
+    say($('lockMsg'), t('netErr'), true);
   } finally {
     $('unlockBtn').disabled = false;
   }
@@ -239,12 +362,12 @@ function logout(){
 }
 
 // —— 标签页 ——
-document.querySelectorAll('.tab[data-tab]').forEach(t => {
-  t.onclick = () => {
-    document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === t));
-    ['acc','code','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== t.dataset.tab));
-    if (t.dataset.tab === 'acc') loadAccounts();
-    if (t.dataset.tab === 'code') loadCodes();
+document.querySelectorAll('.tab[data-tab]').forEach(tabEl => {
+  tabEl.onclick = () => {
+    document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === tabEl));
+    ['acc','code','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
+    if (tabEl.dataset.tab === 'acc') loadAccounts();
+    if (tabEl.dataset.tab === 'code') loadCodes();
   };
 });
 
@@ -254,22 +377,22 @@ async function loadAccounts(){
     const r = await fetch(API + '/api/admin/accounts', { headers:{'X-Admin-Token': adminToken} });
     const d = await r.json();
     if (r.status === 401) return logout();
-    if (!d.ok) return say($('adMsg'), d.msg || '加载失败', true);
+    if (!d.ok) return say($('adMsg'), d.msg || t('delFail'), true);
     allAccounts = d.items;
     render();
   } catch (e){
-    say($('adMsg'), '连不上服务器，检查网络', true);
+    say($('adMsg'), t('netErr'), true);
   }
 }
 
 function render(){
   const kw = $('search').value.trim().toLowerCase();
   const items = kw ? allAccounts.filter(a => a.u.toLowerCase().includes(kw)) : allAccounts;
-  $('countText').textContent = '共 ' + allAccounts.length + ' 个账号' + (kw ? '（匹配 ' + items.length + '）' : '');
+  $('countText').textContent = t('count', { n: allAccounts.length }) + (kw ? t('countMatch', { m: items.length }) : '');
   const list = $('list');
   list.innerHTML = '';
   if (!items.length){
-    list.innerHTML = '<div class="empty">' + (allAccounts.length ? '没有匹配的账号' : '还没有任何账号') + '</div>';
+    list.innerHTML = '<div class="empty">' + (allAccounts.length ? t('emptySearch') : t('emptyAcc')) + '</div>';
     return;
   }
   for (const a of items){
@@ -279,16 +402,16 @@ function render(){
     name.textContent = a.u;
     const best = document.createElement('span');
     best.className = 'best';
-    best.textContent = a.best ? '最高分 ' + a.best : '无记录';
+    best.textContent = a.best ? t('bestScore', { s: a.best }) : t('noRecord');
     if (a.u === 'SnakeOnline官方'){
       const lock = document.createElement('span');
-      lock.textContent = '官方账号 · 受保护';
+      lock.textContent = t('official');
       lock.style.cssText = 'font-size:12px;color:#8b949e;white-space:nowrap';
       li.append(name, best, lock);
     } else {
       const btn = document.createElement('button');
       btn.className = 'del';
-      btn.textContent = '注销';
+      btn.textContent = t('del');
       btn.onclick = () => deleteAccount(a.u);
       li.append(name, best, btn);
     }
@@ -297,7 +420,7 @@ function render(){
 }
 
 async function deleteAccount(u){
-  if (!confirm('确定注销账号「' + u + '」吗？\n账号和排行榜记录都会被删除，无法恢复。')) return;
+  if (!confirm(t('delConfirm', { u }))) return;
   try {
     const r = await fetch(API + '/api/admin/delete', {
       method:'POST',
@@ -306,11 +429,11 @@ async function deleteAccount(u){
     });
     const d = await r.json();
     if (r.status === 401) return logout();
-    if (!d.ok) return say($('adMsg'), d.msg || '注销失败', true);
-    say($('adMsg'), '已注销「' + u + '」', false);
+    if (!d.ok) return say($('adMsg'), d.msg || t('delFail'), true);
+    say($('adMsg'), t('delDone', { u }), false);
     loadAccounts();
   } catch (e){
-    say($('adMsg'), '连不上服务器，检查网络', true);
+    say($('adMsg'), t('netErr'), true);
   }
 }
 
@@ -320,23 +443,24 @@ async function loadCodes(){
     const r = await fetch(API + '/api/admin/codes', { headers:{'X-Admin-Token': adminToken} });
     const d = await r.json();
     if (r.status === 401) return logout();
-    if (!d.ok) return say($('codeMsg'), d.msg || '加载失败', true);
+    if (!d.ok) return say($('codeMsg'), d.msg || t('genFail'), true);
     allCodes = d.items;
     const s = d.stats || {};
+    const money = v => '¥' + Number(v || 0).toFixed(2).replace(/\.00$/, '');
     $('sTotal').textContent = s.total || 0;
     $('sFree').textContent = s.unused || 0;
     $('sUsed').textContent = s.used || 0;
-    $('sLeft').textContent = '¥' + (s.unsoldValue || 0).toFixed(2).replace(/\.00$/, '');
-    $('sSold').textContent = '¥' + (s.soldValue || 0).toFixed(2).replace(/\.00$/, '');
+    $('sLeft').textContent = money(s.unsoldValue);
+    $('sSold').textContent = money(s.soldValue);
     renderCodes();
   } catch (e){
-    say($('codeMsg'), '连不上服务器，检查网络', true);
+    say($('codeMsg'), t('netErr'), true);
   }
 }
 
-function fmtTime(t){
-  if (!t) return '';
-  const d = new Date(t);
+function fmtTime(tm){
+  if (!tm) return '';
+  const d = new Date(tm);
   const p = n => ('0' + n).slice(-2);
   return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
@@ -346,7 +470,7 @@ function renderCodes(){
   const list = $('codeList');
   list.innerHTML = '';
   if (!items.length){
-    list.innerHTML = '<div class="empty">' + (allCodes.length ? '这个筛选下没有卡密' : '还没发过卡密，上面生成一批试试') + '</div>';
+    list.innerHTML = '<div class="empty">' + (allCodes.length ? t('emptyFilter') : t('emptyCodes')) + '</div>';
     return;
   }
   for (const c of items.slice(0, 300)){
@@ -358,26 +482,25 @@ function renderCodes(){
     code.textContent = c.code;
     const meta = document.createElement('div');
     meta.className = 'meta';
-    const bits = [c.name + ' × ' + c.qty];
+    const bits = [itemName(c.sku) + ' × ' + c.qty];
     if (c.price) bits.push('¥' + c.price);
     if (c.note) bits.push(c.note);
-    if (c.by) bits.push(c.by + ' 于 ' + fmtTime(c.at));
-    else bits.push(fmtTime(c.ct) + ' 生成');
+    bits.push(c.by ? t('usedBy', { u: c.by, t: fmtTime(c.at) }) : t('created', { t: fmtTime(c.ct) }));
     meta.textContent = bits.join(' · ');
     box.append(code, meta);
     const tag = document.createElement('span');
     tag.className = 'tag ' + (c.by ? 'used' : 'free');
-    tag.textContent = c.by ? '已用' : '未用';
+    tag.textContent = c.by ? t('tagUsed') : t('tagFree');
     li.append(box, tag);
     const cp = document.createElement('button');
     cp.className = 'ghost small';
-    cp.textContent = '复制';
-    cp.onclick = () => copyText(c.code, cp, '已复制');
+    cp.textContent = t('copy');
+    cp.onclick = () => copyText(c.code, cp);
     li.appendChild(cp);
     if (!c.by){
       const vd = document.createElement('button');
       vd.className = 'del small';
-      vd.textContent = '作废';
+      vd.textContent = t('void');
       vd.onclick = () => voidCode(c.code);
       li.appendChild(vd);
     }
@@ -386,12 +509,12 @@ function renderCodes(){
   if (items.length > 300){
     const more = document.createElement('div');
     more.className = 'empty';
-    more.textContent = '只显示最近 300 张，共 ' + items.length + ' 张';
+    more.textContent = t('moreThan', { n: items.length });
     list.appendChild(more);
   }
 }
 
-async function copyText(text, btn, okText){
+async function copyText(text, btn){
   try {
     await navigator.clipboard.writeText(text);
   } catch (e){
@@ -402,7 +525,7 @@ async function copyText(text, btn, okText){
   }
   if (btn){
     const old = btn.textContent;
-    btn.textContent = okText || '已复制';
+    btn.textContent = t('copied');
     setTimeout(() => { btn.textContent = old; }, 1200);
   }
 }
@@ -413,7 +536,7 @@ async function generate(){
   const count = Number($('gCount').value) || 1;
   const price = Number($('gPrice').value) || 0;
   const note = $('gNote').value.trim();
-  if (count < 1 || count > 200) return say($('codeMsg'), '张数填 1～200', true);
+  if (count < 1 || count > 200) return say($('codeMsg'), t('countRange'), true);
   $('genBtn').disabled = true;
   try {
     const r = await fetch(API + '/api/admin/codes', {
@@ -423,24 +546,25 @@ async function generate(){
     });
     const d = await r.json();
     if (r.status === 401) return logout();
-    if (!d.ok) return say($('codeMsg'), d.msg || '生成失败', true);
+    if (!d.ok) return say($('codeMsg'), d.msg || t('genFail'), true);
     lastMade = d.codes;
-    const names = { revive:'复活卡', speed:'加速卡', through:'穿墙卡' };
-    $('out').value = d.codes.map(c => c.code + '  ' + names[c.sku] + '×' + c.qty + (c.price ? '  ¥' + c.price : '')).join('\n');
+    // 生成的码按买家看得懂的写法：码 + 道具 + 次数（填了价格才带价格）
+    $('out').value = d.codes.map(c => c.code + '  ' + itemName(c.sku) + ' × ' + c.qty + (c.price ? '  ¥' + c.price : '')).join('\n');
     $('outWrap').classList.remove('hidden');
     $('copyAllBtn').disabled = false;
     $('copyCodeOnlyBtn').disabled = false;
-    say($('codeMsg'), '生成 ' + d.count + ' 张' + (price ? '，合计 ¥' + (price * d.count).toFixed(2).replace(/\.00$/, '') : '') + '。记得先确认收款再发码', false);
+    const suffix = price ? t('genTotal', { v: (price * d.count).toFixed(2).replace(/\.00$/, '') }) : '';
+    say($('codeMsg'), t('genDone', { n: d.count, suffix }), false);
     loadCodes();
   } catch (e){
-    say($('codeMsg'), '连不上服务器，检查网络', true);
+    say($('codeMsg'), t('netErr'), true);
   } finally {
     $('genBtn').disabled = false;
   }
 }
 
 async function voidCode(code){
-  if (!confirm('作废 ' + code + '？作废后买家兑换会提示码不存在。')) return;
+  if (!confirm(t('voidConfirm', { c: code }))) return;
   try {
     const r = await fetch(API + '/api/admin/code/void', {
       method:'POST',
@@ -449,19 +573,19 @@ async function voidCode(code){
     });
     const d = await r.json();
     if (r.status === 401) return logout();
-    if (!d.ok) return say($('codeMsg'), d.msg || '作废失败', true);
-    say($('codeMsg'), '已作废 ' + code, false);
+    if (!d.ok) return say($('codeMsg'), d.msg || t('voidFail'), true);
+    say($('codeMsg'), t('voidDone', { c: code }), false);
     loadCodes();
   } catch (e){
-    say($('codeMsg'), '连不上服务器，检查网络', true);
+    say($('codeMsg'), t('netErr'), true);
   }
 }
 
 function exportCsv(){
-  if (!allCodes.length) return say($('codeMsg'), '还没有卡密可导出', true);
-  const head = ['卡密','道具','次数','单价','备注','状态','使用者','使用时间','生成时间'];
+  if (!allCodes.length) return say($('codeMsg'), t('csvEmpty'), true);
+  const head = STR[L].csvHead;
   const rows = allCodes.map(c => [
-    c.code, c.name, c.qty, c.price || '', c.note || '', c.by ? '已用' : '未用',
+    c.code, itemName(c.sku), c.qty, c.price || '', c.note || '', c.by ? STR[L].tagUsed : STR[L].tagFree,
     c.by || '', c.by ? fmtTime(c.at) : '', fmtTime(c.ct)
   ]);
   const csv = [head, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
@@ -479,9 +603,14 @@ $('refreshBtn').onclick = loadAccounts;
 $('logoutBtn').onclick = logout;
 $('search').addEventListener('input', render);
 $('genBtn').onclick = generate;
-$('copyAllBtn').onclick = () => copyText($('out').value, $('copyAllBtn'), '已复制');
-$('copyCodeOnlyBtn').onclick = () => copyText(lastMade.map(c => c.code).join('\n'), $('copyCodeOnlyBtn'), '已复制');
+$('copyAllBtn').onclick = () => copyText($('out').value, $('copyAllBtn'));
+$('copyCodeOnlyBtn').onclick = () => copyText(lastMade.map(c => c.code).join('\n'), $('copyCodeOnlyBtn'));
 $('csvBtn').onclick = exportCsv;
+$('langBtn').onclick = () => {
+  L = L === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('adminLang', L);
+  applyLang();
+};
 document.querySelectorAll('.chip[data-f]').forEach(b => {
   b.onclick = () => {
     document.querySelectorAll('.chip[data-f]').forEach(x => x.classList.toggle('active', x === b));
@@ -490,6 +619,8 @@ document.querySelectorAll('.chip[data-f]').forEach(b => {
   };
 });
 
+applyLang();
+
 // 已登录过（同一标签页）就直接进
 if (adminToken) enterPanel();
 
@@ -497,8 +628,8 @@ if (adminToken) enterPanel();
 function applyHashTab(){
   const k = (location.hash || '').replace('#','');
   if (!k) return;
-  const t = document.querySelector('.tab[data-tab="' + k + '"]');
-  if (t && !$('adWrap').classList.contains('hidden')) t.click();
+  const tabEl = document.querySelector('.tab[data-tab="' + k + '"]');
+  if (tabEl && !$('adWrap').classList.contains('hidden')) tabEl.click();
 }
 window.addEventListener('hashchange', applyHashTab);
 </script>
