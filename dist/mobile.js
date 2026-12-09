@@ -1202,6 +1202,8 @@ $('respawnBtn').addEventListener('click', () => { sendWS({t:'respawn'}); $('dead
 // 注意：手机版之前漏了这个函数，方向键一点就抛 ReferenceError，看起来像"按键没反应"
 const OPPOSITE_DIR = { up:'down', down:'up', left:'right', right:'left' };
 function sendDir(dir){
+  // 愚人节：上→下、下→上、左→右、右→左（神圣的反转只作用于玩家输入）
+  if (window.Festive && Festive.dir) dir = Festive.dir(dir);
   const me = players.get(wsPlayerId);
   if (!me || !me.alive) return;
   const last = pendingTurns.length ? pendingTurns[pendingTurns.length-1].dir : me.dir;

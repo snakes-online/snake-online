@@ -1697,6 +1697,8 @@ $('resetPassBtn').addEventListener('click', async () => {
 const KEYMAP = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
   w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right' };
 function sendDir(dir){
+  // 愚人节：上→下、下→上、左→右、右→左（神圣的反转只作用于玩家输入）
+  if (window.Festive && Festive.dir) dir = Festive.dir(dir);
   const me = players.get(wsPlayerId);
   if (!me || !me.alive) return;
   const last = pendingTurns.length ? pendingTurns[pendingTurns.length-1].dir : me.dir;
