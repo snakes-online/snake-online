@@ -12,7 +12,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "显示/隐藏贪吃蛇浮窗（Alt+Shift+G）",
+    "default_title": "显示/隐藏贪吃蛇浮窗（Ctrl+Shift+S）",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -38,8 +38,8 @@
   "commands": {
     "toggle-window": {
       "suggested_key": {
-        "default": "Alt+Shift+G",
-        "mac": "Alt+Shift+G"
+        "default": "Ctrl+Shift+S",
+        "mac": "Ctrl+Shift+S"
       },
       "description": "显示/隐藏贪吃蛇浮窗"
     }

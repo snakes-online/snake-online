@@ -38,12 +38,12 @@ Grab your platform's package from [Releases](https://github.com/snakes-online/sn
 
 | Platform | File | Notes |
 |---|---|---|
-| macOS | `贪吃蛇.dmg` | Native WKWebView window, double-click to install |
-| Windows | `贪吃蛇-win64.zip` | Needs the WebView2 Runtime (bundled with Windows 11) |
-| Linux | `贪吃蛇.deb` | Debian / Ubuntu / Deepin |
-| Android | `贪吃蛇.apk` | Android 5.0+ |
-| iOS | `贪吃蛇-unsigned.ipa` | Unsigned, self-sign with Sideloadly / AltStore |
-| Scratch | `联机贪吃蛇.sb3` | Import into TurboWarp / Scratch |
+| macOS | `SnakeOnline.dmg` | Native WKWebView window, double-click to install |
+| Windows | `SnakeOnline-win64.zip` | Needs the WebView2 Runtime (bundled with Windows 11) |
+| Linux | `SnakeOnline.deb` | Debian / Ubuntu / Deepin |
+| Android | `SnakeOnline.apk` | Android 5.0+ |
+| iOS | `SnakeOnline-unsigned.ipa` | Unsigned, self-sign with Sideloadly / AltStore |
+| Scratch | `SnakeOnline.sb3` | Import into TurboWarp / Scratch |
 
 ---
 
@@ -184,12 +184,12 @@ node server.js
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| macOS | `贪吃蛇.dmg` | 原生 WKWebView 窗口，双击安装 |
-| Windows | `贪吃蛇-win64.zip` | 需要 WebView2 Runtime（Win11 自带） |
-| Linux | `贪吃蛇.deb` | Debian / Ubuntu / Deepin |
-| Android | `贪吃蛇.apk` | 安卓 5.0 以上 |
-| iOS | `贪吃蛇-unsigned.ipa` | 未签名，用 Sideloadly / AltStore 自签 |
-| Scratch | `联机贪吃蛇.sb3` | 拖进 TurboWarp / Scratch 就能用 |
+| macOS | `SnakeOnline.dmg` | 原生 WKWebView 窗口，双击安装 |
+| Windows | `SnakeOnline-win64.zip` | 需要 WebView2 Runtime（Win11 自带） |
+| Linux | `SnakeOnline.deb` | Debian / Ubuntu / Deepin |
+| Android | `SnakeOnline.apk` | 安卓 5.0 以上 |
+| iOS | `SnakeOnline-unsigned.ipa` | 未签名，用 Sideloadly / AltStore 自签 |
+| Scratch | `SnakeOnline.sb3` | 拖进 TurboWarp / Scratch 就能用 |
 
 ---
 

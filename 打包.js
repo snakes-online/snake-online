@@ -28,11 +28,11 @@ const WEB_FILES = [
 ]
 
 const PKG = {
-  dmg: { file: '贪吃蛇.dmg', out: 'snake-online.dmg' },
-  ipa: { file: '贪吃蛇-unsigned.ipa', out: 'snake-online-unsigned.ipa' },
-  win: { file: '贪吃蛇-win64.zip', out: 'snake-online-win64.zip' },
-  apk: { file: '贪吃蛇.apk', out: 'snake-online.apk' },
-  deb: { file: '贪吃蛇.deb', out: 'snake-online.deb' }
+  dmg: { file: '贪吃蛇.dmg', out: 'SnakeOnline.dmg' },
+  ipa: { file: '贪吃蛇-unsigned.ipa', out: 'SnakeOnline-unsigned.ipa' },
+  win: { file: '贪吃蛇-win64.zip', out: 'SnakeOnline-win64.zip' },
+  apk: { file: '贪吃蛇.apk', out: 'SnakeOnline.apk' },
+  deb: { file: '贪吃蛇.deb', out: 'SnakeOnline.deb' }
 }
 
 const log = (s) => console.log(s)
@@ -162,7 +162,7 @@ function shrinkIco(file) {
 // 应用包版权（Info.plist 的 NSHumanReadableCopyright）
 function stampCopyright(plist) {
   if (!fs.existsSync(plist)) return
-  const v = '© 2026 Nie Qizhong, Inc.'
+  const v = '© 2026 Nie Qizhong'
   const pb = '/usr/libexec/PlistBuddy'
   spawnSync(pb, ['-c', 'Set :NSHumanReadableCopyright ' + v, plist], { encoding: 'utf8' })
   const ok = spawnSync(pb, ['-c', 'Print :NSHumanReadableCopyright', plist], { encoding: 'utf8' })

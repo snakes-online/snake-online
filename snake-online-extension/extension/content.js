@@ -321,7 +321,7 @@
     if (host && host.isConnected) place();
   });
 
-  // 只记住上次的位置和大小，不自动弹出来抢页面；点了图标才建面板
+  // 只记住上次的位置和大小，不自动弹出来抢页面；点了图标或按快捷键才建面板
   try {
     chrome.storage.local.get(RECT_KEY, (v) => {
       if (v && v[RECT_KEY]) rect = { ...DEFAULT_RECT, ...v[RECT_KEY] };

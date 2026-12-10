@@ -2933,14 +2933,30 @@ const gzipCache = new Map();
 // 安装包默认由本站从 dist/ 直接发，不再 302 到 GitHub —— 国内很多人打不开 GitHub。
 // 想省流量可以设置环境变量 RELEASES_URL（比如指向自己的对象存储），设了才走 302。
 const RELEASES_BASE = (process.env.RELEASES_URL || '').replace(/\/+$/, '');
+// 现在的标准名是 SnakeOnline.*；老链接（中文名、旧 snake-online.* 名）都 301 过去，
+// 以前发出去的地址不能断。
 const RELEASE_ASSET = {
-  '贪吃蛇.dmg': 'snake-online.dmg',
-  '贪吃蛇-unsigned.ipa': 'snake-online-unsigned.ipa',
-  '贪吃蛇-win64.zip': 'snake-online-win64.zip',
-  '贪吃蛇.apk': 'snake-online.apk',
-  '贪吃蛇.deb': 'snake-online.deb',
-  '联机贪吃蛇.sb3': 'snake-online.sb3'
+  'SnakeOnline.dmg': 'SnakeOnline.dmg',
+  'SnakeOnline-unsigned.ipa': 'SnakeOnline-unsigned.ipa',
+  'SnakeOnline-win64.zip': 'SnakeOnline-win64.zip',
+  'SnakeOnline.apk': 'SnakeOnline.apk',
+  'SnakeOnline.deb': 'SnakeOnline.deb',
+  'SnakeOnline.sb3': 'SnakeOnline.sb3',
+  // —— 旧名（兼容）——
+  '贪吃蛇.dmg': 'SnakeOnline.dmg',
+  '贪吃蛇-unsigned.ipa': 'SnakeOnline-unsigned.ipa',
+  '贪吃蛇-win64.zip': 'SnakeOnline-win64.zip',
+  '贪吃蛇.apk': 'SnakeOnline.apk',
+  '贪吃蛇.deb': 'SnakeOnline.deb',
+  '联机贪吃蛇.sb3': 'SnakeOnline.sb3',
+  'snake-online.dmg': 'SnakeOnline.dmg',
+  'snake-online-unsigned.ipa': 'SnakeOnline-unsigned.ipa',
+  'snake-online-win64.zip': 'SnakeOnline-win64.zip',
+  'snake-online.apk': 'SnakeOnline.apk',
+  'snake-online.deb': 'SnakeOnline.deb',
+  'snake-online.sb3': 'SnakeOnline.sb3'
 };
+const LEGACY_RELEASE = new Set(['贪吃蛇.dmg','贪吃蛇-unsigned.ipa','贪吃蛇-win64.zip','贪吃蛇.apk','贪吃蛇.deb','联机贪吃蛇.sb3','snake-online.dmg','snake-online-unsigned.ipa','snake-online-win64.zip','snake-online.apk','snake-online.deb','snake-online.sb3']);
 
 const server = http.createServer(async (req, res) => {
   let urlPath;
@@ -2974,11 +2990,18 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === '/play' || urlPath.indexOf('/play/') === 0) urlPath = '/play.html';
   else if (urlPath === '/mobile' || urlPath.indexOf('/mobile/') === 0) urlPath = '/mobile.html';
   // 只有显式配置了 RELEASES_URL 才把安装包甩给外部，否则按普通静态文件从 dist/ 发
-  const asset = RELEASE_ASSET[path.basename(urlPath)];
+  const reqName = path.basename(urlPath);
+  const asset = RELEASE_ASSET[reqName];
   if (asset && RELEASES_BASE){
     res.writeHead(302, { Location: RELEASES_BASE + '/' + asset, 'Cache-Control': 'no-cache' });
     return res.end();
   }
+  // 老名字：跳到新地址（浏览器重新请求一次，缓存也不会串）
+  if (asset && asset !== reqName && LEGACY_RELEASE.has(reqName)){
+    res.writeHead(301, { Location: '/' + encodeURIComponent(asset), 'Cache-Control': 'no-cache' });
+    return res.end();
+  }
+  if (asset && asset !== reqName) urlPath = path.join(path.dirname(urlPath), asset);
   const filePath = path.join(PUBLIC_DIR, urlPath);
   if (!filePath.startsWith(PUBLIC_DIR + path.sep)){ res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(filePath, (err, data) => {
