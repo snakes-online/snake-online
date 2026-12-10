@@ -64,6 +64,33 @@ const SKINS = [
   { id:'shadow',  name:'墨影',     price:200, color:'#f8fafc', glow:1, desc:'黑底上的白色残影' }
 ];
 const SKIN_MAP = new Map(SKINS.map(s => [s.id, s]));
+// —— 头像框目录：4 个免费 + 6 个金币买（服务端是唯一权威）——
+const FRAMES = [
+  { id:'none',    name:'无框', nameEn:'None',    price:0 },
+  { id:'ring',    name:'蓝环', nameEn:'Blue ring', price:0 },
+  { id:'leaf',    name:'苔绿', nameEn:'Moss',      price:0 },
+  { id:'dash',    name:'虚线', nameEn:'Dashed',    price:0 },
+  { id:'gold',    name:'金环', nameEn:'Gold ring', price:30 },
+  { id:'flame',   name:'烈焰', nameEn:'Flame',     price:45 },
+  { id:'neon',    name:'霓虹', nameEn:'Neon',      price:60 },
+  { id:'rainbow', name:'彩虹', nameEn:'Rainbow',   price:80 },
+  { id:'star',    name:'星光', nameEn:'Starlight', price:120 },
+  { id:'aurora',  name:'极光', nameEn:'Aurora',    price:160 }
+];
+const FRAME_MAP = new Map(FRAMES.map(f => [f.id, f]));
+function frameById(id){ return FRAME_MAP.get(String(id || '')) || null; }
+// 拥有哪些框：免费的默认都有，官方号全解锁
+function ownedFramesOf(u, a){
+  const base = new Set((a && Array.isArray(a.fo)) ? a.fo.slice() : []);
+  FRAMES.forEach(f => { if (!f.price) base.add(f.id); });
+  if (isOfficial(u)) FRAMES.forEach(f => base.add(f.id));
+  return [...base];
+}
+function frameIdOf(u){
+  const a = accounts.get(u);
+  const id = a && a.fr;
+  return (id && frameById(id) && ownedFramesOf(u, a).includes(id)) ? id : 'none';
+}
 function skinById(id){ return SKIN_MAP.get(String(id||'')) || null; }
 // 官方账号是展示号：全部皮肤默认解锁，不用签到攒金币
 function ownedSkinsOf(u, a){
@@ -255,7 +282,7 @@ let leaderboard = []; // [{u, s}]
 function loadUsers(){
   try {
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'' }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'', fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[] }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -400,7 +427,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||''}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', r:a.fr||'none', fo:a.fo||[]}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -1304,7 +1331,7 @@ class Room {
       tick: this.tick,
       tickMs: this.tickMs,
       players: [...this.players.values()].map(p => ({
-        id: p.id, name: p.name, av: avatarOf(p.name), color: p.color, skin: p.skin || 'classic', score: p.score,
+        id: p.id, name: p.name, av: avatarOf(p.name), fr: frameIdOf(p.name), color: p.color, skin: p.skin || 'classic', score: p.score,
         mic: !!p.mic,
         alive: p.alive, dir: p.dir, seq: p.lastSeq||0,
         deathReason: p.deathReason,
@@ -1519,6 +1546,45 @@ function avatarOf(u){
   const a = accounts.get(u);
   const v = a && a.av;
   return (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(v)) ? v : '';
+}
+
+// —— 头像 AI 审核 ——
+// 配了 HF_TOKEN 就走 Hugging Face 的 NSFW 图像分类模型（免费额度够用）；
+// 没配就放行但塞进后台「头像审核」队列，由管理员人工复核/下架。
+const HF_TOKEN = process.env.HF_TOKEN || '';
+const NSFW_MODEL = process.env.NSFW_MODEL || 'Falconsai/nsfw_image_detection';
+const NSFW_BLOCK = Number(process.env.NSFW_BLOCK || 0.6);
+const AV_REVIEW_FILE = path.join(DATA_DIR, 'avatar-review.json');
+let AV_REVIEW = [];       // {id,u,av,ts,why}
+try {
+  const raw = JSON.parse(fs.readFileSync(AV_REVIEW_FILE, 'utf8'));
+  if (Array.isArray(raw)) AV_REVIEW = raw.filter(x => x && x.id && x.av);
+} catch {}
+function saveReview(){
+  try { atomicWrite(AV_REVIEW_FILE, AV_REVIEW); } catch {}
+}
+function pushReview(u, av, why){
+  AV_REVIEW.unshift({ id: crypto.randomBytes(6).toString('hex'), u, av, ts: Date.now(), why: why || '' });
+  while (AV_REVIEW.length > 200) AV_REVIEW.pop();
+  saveReview();
+}
+async function aiAvatarCheck(av){
+  if (!HF_TOKEN) return { ok: true, skipped: true };
+  try {
+    const buf = Buffer.from(String(av).split(',')[1] || '', 'base64');
+    const r = await fetch('https://api-inference.huggingface.co/models/' + NSFW_MODEL, {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + HF_TOKEN, 'content-type': 'application/octet-stream' },
+      body: buf
+    });
+    const j = await r.json().catch(() => null);
+    if (!Array.isArray(j)) return { ok: true, skipped: true, err: 'bad response' };
+    const hit = j.find(x => /nsfw|porn|sexy|hentai|explicit/i.test(String(x.label || '')));
+    const score = hit ? Number(hit.score) || 0 : 0;
+    return { ok: score < NSFW_BLOCK, skipped: false, score };
+  } catch (e) {
+    return { ok: true, skipped: true, err: String(e.message || e) };
+  }
 }
 
 function fmtLeft(ms){
@@ -1825,16 +1891,66 @@ async function handleApi(req, res, urlPath){
       return sendJSON(res, 400, {ok:false,msg:'这个文件不是图片', key:'avatarFail'});
     if (av.length > 70000) return sendJSON(res, 400, {ok:false,msg:'图片太大了，换一张小的', key:'avatarFail'});
     const a = accounts.get(u) || {};
-    if (av) a.av = av; else delete a.av;
+    if (av){
+      const chk = await aiAvatarCheck(av);
+      if (!chk.ok){
+        pushReview(u, av, 'ai:' + chk.score.toFixed(2));
+        return sendJSON(res, 400, {ok:false,msg:'头像没通过 AI 审核，换一张吧', key:'avatarBlocked'});
+      }
+      a.av = av;
+      if (chk.skipped) pushReview(u, av, 'no-ai');
+    } else {
+      delete a.av;
+    }
     accounts.set(u, a);
     saveUsers();
-    return sendJSON(res, 200, {ok:true, av});
+    return sendJSON(res, 200, {ok:true, av, reviewed: !!HF_TOKEN});
+  }
+  // —— 头像框 ——
+  if (req.method === 'GET' && urlPath === '/api/frames'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    const a = accounts.get(u) || {};
+    return sendJSON(res, 200, {ok:true, frames:FRAMES, owned:ownedFramesOf(u,a),
+      frame:frameIdOf(u), coins:a.coins||0, guest:isGuest(u)});
+  }
+  if (req.method === 'POST' && urlPath === '/api/frame'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客不能换头像框，注册后就可以', key:'avatarGuest'});
+    const body = await readBody(req);
+    const id = String((body && body.id) || '');
+    if (!frameById(id)) return sendJSON(res, 400, {ok:false,msg:'没有这个头像框', key:'frameUnknown'});
+    const a = accounts.get(u) || {};
+    if (!ownedFramesOf(u, a).includes(id))
+      return sendJSON(res, 403, {ok:false,msg:'这个框还没解锁', key:'frameLocked'});
+    a.fr = id; accounts.set(u, a); saveUsers();
+    return sendJSON(res, 200, {ok:true, frame:id});
+  }
+  if (req.method === 'POST' && urlPath === '/api/frame/buy'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客不能买头像框，注册后就可以', key:'avatarGuest'});
+    const body = await readBody(req);
+    const id = String((body && body.id) || '');
+    const f = frameById(id);
+    if (!f) return sendJSON(res, 400, {ok:false,msg:'没有这个头像框', key:'frameUnknown'});
+    const a = accounts.get(u) || {};
+    const owned = ownedFramesOf(u, a);
+    if (!owned.includes(id)){
+      if ((a.coins || 0) < f.price)
+        return sendJSON(res, 400, {ok:false,msg:'金币不够，还差 ' + (f.price - (a.coins||0)) + ' 个', key:'noEnoughCoins', coins:a.coins||0});
+      a.coins = (a.coins || 0) - f.price;
+      a.fo = (Array.isArray(a.fo) ? a.fo : []).concat(id);
+    }
+    a.fr = id; accounts.set(u, a); saveUsers();
+    return sendJSON(res, 200, {ok:true, coins:a.coins||0, owned:ownedFramesOf(u,a), frame:id});
   }
   if (req.method === 'GET' && urlPath === '/api/me'){
     const u = authFromReq(req);
     if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const score = leaderboard.find(x=>x.u===u);
-    return sendJSON(res, 200, {ok:true, user:u, av: avatarOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
+    return sendJSON(res, 200, {ok:true, user:u, av: avatarOf(u), fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
   }
   // —— 皮肤商店 / 签到 / 金币 ——
   if (req.method === 'GET' && urlPath === '/api/shop'){
@@ -1944,7 +2060,7 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, { ok:true, accounts: accounts.size, leaderboard: leaderboard.length, guests: guests.size });
   }
   if (req.method === 'GET' && urlPath === '/api/scores'){
-    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, av: avatarOf(x.u), off: isOfficial(x.u) }))});
+    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, av: avatarOf(x.u), fr: frameIdOf(x.u), off: isOfficial(x.u) }))});
   }
   // 邮箱发信自检：只报「有没有」不报值，方便排查线上配置
   if (req.method === 'GET' && urlPath === '/api/mail-status'){
@@ -2050,7 +2166,7 @@ async function handleApi(req, res, urlPath){
     const me = authFromReq(req);
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const items = [...accounts.keys()].filter(u => u !== me).map(u => ({
-      u, av: avatarOf(u), best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
+      u, av: avatarOf(u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
     })).sort((a,b) => (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
     return sendJSON(res, 200, {ok:true, items});
   }
@@ -2060,7 +2176,7 @@ async function handleApi(req, res, urlPath){
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     // 游客没有好友：不加官方、不读写 friends.json
     if (isGuest(me)) return sendJSON(res, 200, {ok:true, friends:[], requests:[]});
-    const friends = friendListOf(me).map(u => ({ u, av:avatarOf(u), online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
+    const friends = friendListOf(me).map(u => ({ u, av:avatarOf(u), fr:frameIdOf(u), online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
     const requests = (social.reqs[me] || []).map(r => ({ from:r.from, ts:r.ts }));
     return sendJSON(res, 200, {ok:true, friends, requests});
   }
@@ -2340,8 +2456,29 @@ async function handleApi(req, res, urlPath){
     adminSessions.add(t);
     return sendJSON(res, 200, {ok:true, token:t});
   }
-  if (req.method === 'GET' && urlPath === '/api/admin/accounts'){
+  // —— 后台：头像审核队列 ——
+  if (req.method === 'GET' && urlPath === '/api/admin/avatars'){
     if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    return sendJSON(res, 200, {ok:true, ai: !!HF_TOKEN, model: HF_TOKEN ? NSFW_MODEL : '',
+      items: AV_REVIEW.map(x => ({ id:x.id, u:x.u, ts:x.ts, why:x.why, av:x.av }))});
+  }
+  if (req.method === 'POST' && urlPath === '/api/admin/avatar/review'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const body = await readBody(req);
+    const id = String((body && body.id) || '');
+    const action = String((body && body.action) || 'ok');   // ok / clear
+    const idx = AV_REVIEW.findIndex(x => x.id === id);
+    if (idx < 0) return sendJSON(res, 404, {ok:false,msg:'这条已经处理过了', key:'gone'});
+    const it = AV_REVIEW[idx];
+    if (action === 'clear'){
+      const a = accounts.get(it.u);
+      if (a){ delete a.av; accounts.set(it.u, a); saveUsers(); }
+    }
+    AV_REVIEW.splice(idx, 1);
+    saveReview();
+    return sendJSON(res, 200, {ok:true});
+  }
+  if (req.method === 'GET' && urlPath === '/api/admin/accounts'){    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
     const items = [...accounts.entries()].map(([u, a]) => {
       const s = leaderboard.find(x=>x.u===u);
       return { u, best: s ? s.s : 0, email: a.email || '', ip: a.ip || '', strikes: a.strikes || 0 };

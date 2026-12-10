@@ -130,6 +130,7 @@ window.addEventListener('message', async function(ev){
     if (me && me.ok && me.user){
       authUser = me.user;
       if (me.av) avCache.set(me.user, me.av); else avCache.delete(me.user);
+      if (me.fr) frCache.set(me.user, me.fr);
       paintAvPreview();
       isGuestUser = !!me.guest;
       enterLobby();
@@ -871,7 +872,7 @@ function onAuthFail(msg){
 async function refreshMe(){
   const r = await api('/api/me');
   if (r.ok){
-    if (authUser){ if (r.av) avCache.set(authUser, r.av); else avCache.delete(authUser); }
+    if (authUser){ if (r.av) avCache.set(authUser, r.av); else avCache.delete(authUser); if (r.fr) frCache.set(authUser, r.fr); }
     paintAvPreview();
     myBest = r.best || 0; $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
     // 官方账号不可注销，直接把按钮藏掉
@@ -903,20 +904,28 @@ function nameHtml(u, off){
 // —— 头像 ——
 // 服务器只给「设过头像的人」发 av（小尺寸 data URL）；没设就用名字生成一个彩色首字母
 const avCache = new Map();
+const frCache = new Map();
 function avHue(u){ let h=0; for (const ch of String(u||'')) h=(h*31+ch.codePointAt(0))%360; return h; }
-function avHtml(u, cls){
+function avInner(u, cls){
   const c = 'av' + (cls ? ' ' + cls : '');
   const av = avCache.get(u);
   if (av) return '<span class="' + c + '" style="background-image:url(' + "'" + av + "'" + ')"></span>';
   const ch = (String(dispName(u))[0] || '?').toUpperCase();
   return '<span class="' + c + ' def" style="--h:' + avHue(u) + '">' + escHtml(ch) + '</span>';
 }
+function avWrap(inner, fr, cls){
+  if (!fr || fr === 'none') return inner;
+  const size = cls === 'av-lg' ? ' avf-lg' : (cls === 'av-sm' ? ' avf-sm' : '');
+  return '<span class="avf f-' + fr + size + '">' + inner + '</span>';
+}
+function avHtml(u, cls){ return avWrap(avInner(u, cls), frCache.get(u) || 'none', cls); }
 function rememberAv(items){
   if (!items) return;
   for (const it of items){
     if (!it || !it.u) continue;
     if (it.av) avCache.set(it.u, it.av);
     else if (it.av === '') avCache.delete(it.u);
+    if (it.fr) frCache.set(it.u, it.fr);
   }
 }
 
@@ -1486,6 +1495,7 @@ function openDrawer(){
   if (!d || !m) return;
   d.classList.add('open'); m.classList.remove('hidden');
   paintAvPreview();
+  loadFrames();
   updateMemberList();
 }
 function closeDrawer(){
@@ -1881,6 +1891,53 @@ async function shrinkToAvatar(file){
 function paintAvPreview(){
   const box = $('avPreview'); if (!box) return;
   box.innerHTML = avHtml(authUser || '', 'av-lg');
+}
+
+// —— 头像框（手机抽屉里的横排） ——
+let mFrameCatalog = [], mFrameOwned = new Set(), mFrame = 'none', mCoins = 0;
+function frameName(f){
+  const lang = (typeof getLang === 'function') ? getLang() : 'zh-CN';
+  return (lang && lang.indexOf('zh') === 0) ? f.name : (f.nameEn || f.name);
+}
+async function loadFrames(){
+  const box = $('frameRow'); if (!box) return;
+  const r = await api('/api/frames');
+  if (!r.ok) return;
+  mFrameCatalog = r.frames || [];
+  mFrameOwned = new Set(r.owned || []);
+  mFrame = r.frame || 'none'; mCoins = r.coins || 0;
+  if (authUser) frCache.set(authUser, mFrame);
+  renderFrameRow();
+}
+function renderFrameRow(){
+  const box = $('frameRow'); if (!box) return;
+  box.innerHTML = mFrameCatalog.map(f => {
+    const has = mFrameOwned.has(f.id);
+    const tag = has ? '<i class="free">' + t('frameOwned') + '</i>'
+                    : (f.price > 0 ? '<i>' + t('frameBuy', { n: f.price }) + '</i>'
+                                   : '<i class="free">' + t('frameFree') + '</i>');
+    return '<button type="button" class="frame-chip' + (f.id === mFrame ? ' on' : '') + '" data-id="' + f.id + '">' +
+      avWrap(avInner(authUser || '', 'av-sm'), f.id, 'av-sm') +
+      '<em>' + escHtml(frameName(f)) + '</em>' + tag + '</button>';
+  }).join('');
+  box.querySelectorAll('.frame-chip').forEach(b =>
+    b.addEventListener('click', () => onFrameTap(b.dataset.id)));
+}
+async function onFrameTap(id){
+  if (mFrameOwned.has(id)){
+    const r = await api('/api/frame', { method:'POST', body: JSON.stringify({ id }) });
+    if (!r.ok) return showToast(errMsg(r, t('frameLocked')));
+    mFrame = id; if (authUser) frCache.set(authUser, id);
+    renderFrameRow(); paintAvPreview(); showToast(t('frameEquipped'));
+    return;
+  }
+  const f = mFrameCatalog.find(x => x.id === id);
+  if (!f || !confirm(frameName(f) + ' · ' + t('frameBuy', { n: f.price }) + '？')) return;
+  const r = await api('/api/frame/buy', { method:'POST', body: JSON.stringify({ id }) });
+  if (!r.ok) return showToast(errMsg(r, t('noEnoughCoins')));
+  mCoins = r.coins || 0; mFrameOwned = new Set(r.owned || []); mFrame = r.frame || id;
+  if (authUser) frCache.set(authUser, mFrame);
+  renderFrameRow(); paintAvPreview(); showToast(t('frameBuyOk'));
 }
 async function saveAvatar(av){
   const r = await api('/api/avatar', { method: 'POST', body: JSON.stringify({ av }) });

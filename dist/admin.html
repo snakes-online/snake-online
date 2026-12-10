@@ -96,6 +96,7 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
     <div class="tabs">
       <button class="tab active" data-tab="acc">账号</button>
       <button class="tab" data-tab="code">卡密 / 发码</button>
+      <button class="tab" data-tab="av">头像审核</button>
       <button class="tab" data-tab="help">说明</button>
       <button class="ghost small" id="langBtn" style="margin-left:auto;align-self:center">EN</button>
       <button class="ghost small" id="logoutBtn" style="align-self:center">退出</button>
@@ -112,6 +113,17 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
       </div>
       <ul id="list"></ul>
       <div id="adMsg" class="msg"></div>
+    </div>
+
+    <!-- 头像审核 -->
+    <div id="tab-av" class="panel hidden">
+      <p class="sub" id="avLead" style="margin-bottom:12px">上传的头像会先过 AI 审核；没配 AI 的图会落到这里，人工看一眼：没问题点「通过」，不合适点「下架」（清掉这张头像）。</p>
+      <div class="row" style="margin-bottom:10px">
+        <button class="ghost small" id="avRefresh">刷新</button>
+        <span class="best" id="avCount"></span>
+      </div>
+      <ul id="avList" class="codes-list"></ul>
+      <div id="avMsg" class="msg"></div>
     </div>
 
     <!-- 卡密 -->
@@ -190,7 +202,7 @@ const STR = {
     subtitle: '联机贪吃蛇 · 账号与卡密',
     lockPh: '输入管理员密码', unlock: '解锁', noPass: '请输入密码', badPass: '解锁失败',
     netErr: '连不上服务器，检查网络',
-    tabAcc: '账号', tabCode: '卡密 / 发码', tabHelp: '说明', logout: '退出',
+    tabAcc: '账号', tabCode: '卡密 / 发码', tabAv: '头像审核', tabHelp: '说明', logout: '退出',
     count: '共 {n} 个账号', countMatch: '（匹配 {m}）',
     searchPh: '搜索用户名', refresh: '刷新',
     bestScore: '最高分 {s}', noRecord: '无记录', official: '官方账号 · 受保护', del: '注销',
@@ -228,7 +240,7 @@ const STR = {
     subtitle: 'Snake Online · Accounts & redeem codes',
     lockPh: 'Admin password', unlock: 'Unlock', noPass: 'Enter the password', badPass: 'Wrong password',
     netErr: 'Cannot reach the server — check your network',
-    tabAcc: 'Accounts', tabCode: 'Codes', tabHelp: 'Help', logout: 'Sign out',
+    tabAcc: 'Accounts', tabCode: 'Codes', tabAv: 'Avatar review', tabHelp: 'Help', logout: 'Sign out',
     count: '{n} accounts', countMatch: ' (matching {m})',
     searchPh: 'Search user', refresh: 'Refresh',
     bestScore: 'Best {s}', noRecord: 'No record', official: 'Official account · protected', del: 'Delete',
@@ -302,6 +314,7 @@ function applyLang(){
   $('unlockBtn').textContent = t('unlock');
   document.querySelector('.tab[data-tab="acc"]').textContent = t('tabAcc');
   document.querySelector('.tab[data-tab="code"]').textContent = t('tabCode');
+  document.querySelector('.tab[data-tab="av"]').textContent = t('tabAv');
   document.querySelector('.tab[data-tab="help"]').textContent = t('tabHelp');
   $('logoutBtn').textContent = t('logout');
   $('langBtn').textContent = L === 'zh' ? 'EN' : '中文';
@@ -365,11 +378,55 @@ function logout(){
 document.querySelectorAll('.tab[data-tab]').forEach(tabEl => {
   tabEl.onclick = () => {
     document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === tabEl));
-    ['acc','code','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
+    ['acc','code','av','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
     if (tabEl.dataset.tab === 'acc') loadAccounts();
     if (tabEl.dataset.tab === 'code') loadCodes();
+    if (tabEl.dataset.tab === 'av') loadAvatars();
   };
 });
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// —— 头像审核 ——
+async function loadAvatars(){
+  try {
+    const r = await fetch(API + '/api/admin/avatars', { headers:{'X-Admin-Token': adminToken} });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '加载失败');
+    $('avLead').textContent = d.ai
+      ? 'AI 审核已开启（' + (d.model || 'nsfw') + '）：被拦下的图会出现在这里留档。'
+      : 'AI 审核未开启（没配 HF_TOKEN）：上传的头像会全部落到这里，请人工复核。';
+    const items = d.items || [];
+    $('avCount').textContent = items.length + ' 条待处理';
+    if (!items.length){ $('avList').innerHTML = '<li class="code-row"><span>没有待审核的头像</span></li>'; return; }
+    $('avList').innerHTML = items.map(it => {
+      const when = new Date(it.ts).toLocaleString('zh-CN', { hour12:false });
+      return '<li class="code-row" data-id="' + it.id + '">'
+        + '<img src="' + it.av + '" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none">'
+        + '<span style="flex:1;margin-left:10px">' + esc(it.u) + '<br><small style="color:#64748b">' + when + ' · ' + esc(it.why || '') + '</small></span>'
+        + '<button class="ghost small" data-act="ok">通过</button>'
+        + '<button class="ghost small" data-act="clear" style="color:#fca5a5">下架</button>'
+        + '</li>';
+    }).join('');
+    $('avList').querySelectorAll('button[data-act]').forEach(b => {
+      b.onclick = () => reviewAvatar(b.closest('li').dataset.id, b.dataset.act);
+    });
+  } catch (e) { $('avMsg').textContent = String(e.message || e); }
+}
+async function reviewAvatar(id, action){
+  try {
+    const r = await fetch(API + '/api/admin/avatar/review', {
+      method:'POST',
+      headers:{'X-Admin-Token': adminToken, 'content-type':'application/json'},
+      body: JSON.stringify({ id, action })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '操作失败');
+    $('avMsg').textContent = action === 'clear' ? '已下架这张头像' : '已通过';
+    loadAvatars();
+  } catch (e) { $('avMsg').textContent = String(e.message || e); }
+}
+$('avRefresh').onclick = loadAvatars;
 
 // —— 账号 ——
 async function loadAccounts(){

@@ -524,3 +524,26 @@ html[data-theme="light"] .sms-login-btn { border-color: #d7e3f6; background: #ff
 .av.def{ background-image:linear-gradient(140deg, hsl(var(--h,200) 72% 62%), hsl(calc(var(--h,200) + 42) 68% 44%)); }
 .av.av-lg{ width:40px; height:40px; font-size:18px; margin-right:0; vertical-align:0; }
 .av.av-sm{ width:15px; height:15px; font-size:9px; vertical-align:-3px; margin-right:4px; }
+
+/* —— 头像框（手机） —— */
+.avf{ position:relative; display:inline-flex; padding:1.5px; border-radius:50%; margin-right:6px; vertical-align:-4px; flex:none; line-height:0; isolation:isolate; }
+.avf::before{ content:''; position:absolute; inset:0; border-radius:50%; background:var(--ring,#64748b); z-index:0; }
+.avf > .av{ position:relative; z-index:1; margin-right:0 !important; vertical-align:0 !important; }
+.avf.avf-sm{ padding:1px; margin-right:5px; vertical-align:-3px; }
+.avf.avf-lg{ padding:2.5px; margin-right:0; }
+.f-ring{ --ring:conic-gradient(from 200deg,#3b82f6,#67e8f9,#3b82f6); }
+.f-leaf{ --ring:conic-gradient(from 120deg,#34d399,#a3e635,#34d399); }
+.f-dash{ --ring:none; } .f-dash::before{ background:none; border:1.5px dashed #94a3b8; }
+.f-gold{ --ring:conic-gradient(from 40deg,#fde68a,#f59e0b,#fde68a,#b45309,#fde68a); }
+.f-flame{ --ring:conic-gradient(from 0deg,#f97316,#ef4444,#facc15,#f97316); animation:avspin 3s linear infinite; }
+.f-neon{ --ring:conic-gradient(from 0deg,#22d3ee,#a855f7,#22d3ee); animation:avspin 5s linear infinite reverse; }
+.f-rainbow{ --ring:conic-gradient(from 0deg,#ef4444,#f59e0b,#22c55e,#06b6d4,#6366f1,#ec4899,#ef4444); animation:avspin 4s linear infinite; }
+.f-star{ --ring:radial-gradient(circle at 32% 28%,#fff,#c7d2fe 45%,#6366f1); }
+.f-aurora{ --ring:conic-gradient(from 0deg,#22d3ee,#34d399,#a78bfa,#22d3ee); animation:avspin 7s linear infinite; }
+@keyframes avspin{ to{ transform:rotate(360deg); } }
+.frame-row{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; -webkit-overflow-scrolling:touch; }
+.frame-row .frame-chip{ flex:0 0 auto; min-width:68px; padding:8px 6px 6px; border-radius:11px; background:#1e2643; border:1px solid rgba(122,142,224,.18); color:#c7d0f5; font-size:11px; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.frame-row .frame-chip.on{ border-color:#4da3ff; box-shadow:0 0 0 1px #4da3ff inset; }
+.frame-row .frame-chip em{ font-style:normal; }
+.frame-row .frame-chip i{ font-style:normal; font-size:10px; color:#fbbf24; }
+.frame-row .frame-chip i.free{ color:#4ade80; }

@@ -1058,6 +1058,8 @@ function onAuthOk(user){
   showPanel('lobby');
   refreshRooms();
   if (window.Router) Router.ready(true);
+  // 深链：#settings 直接打开设置面板
+  if (location.hash === '#settings') setTimeout(() => { try { openSettings(); } catch(_){} }, 300);
 }
 
 // 好友/玩家面板定时刷新：WS 推送可能因为断线或页面在后台而错过，靠轮询兜底
@@ -1078,7 +1080,7 @@ function onAuthFail(msg){
 async function refreshMe(){
   const r = await api('/api/me');
   if (r.ok){
-    if (authUser){ if (r.av) avCache.set(authUser, r.av); else avCache.delete(authUser); }
+    if (authUser){ if (r.av) avCache.set(authUser, r.av); else avCache.delete(authUser); if (r.fr) frCache.set(authUser, r.fr); }
     paintAvPreview();
     myBest = r.best || 0; $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
     // 官方账号不可注销，直接把按钮藏掉
@@ -1108,13 +1110,22 @@ function nameHtml(u, off){
 // —— 头像 ——
 // 服务器只给「设过头像的人」发 av（小尺寸 data URL）；没设就用名字生成一个彩色首字母
 const avCache = new Map();
+const frCache = new Map();
 function avHue(u){ let h=0; for (const ch of String(u||'')) h=(h*31+ch.codePointAt(0))%360; return h; }
-function avHtml(u, cls){
+function avInner(u, cls){
   const c = 'av' + (cls ? ' ' + cls : '');
   const av = avCache.get(u);
   if (av) return '<span class="' + c + '" style="background-image:url(' + "'" + av + "'" + ')"></span>';
   const ch = (String(dispName(u))[0] || '?').toUpperCase();
   return '<span class="' + c + ' def" style="--h:' + avHue(u) + '">' + escHtml(ch) + '</span>';
+}
+function avWrap(inner, fr, cls){
+  if (!fr || fr === 'none') return inner;
+  const size = cls === 'av-lg' ? ' avf-lg' : (cls === 'av-sm' ? ' avf-sm' : '');
+  return '<span class="avf f-' + fr + size + '">' + inner + '</span>';
+}
+function avHtml(u, cls){
+  return avWrap(avInner(u, cls), frCache.get(u) || 'none', cls);
 }
 function rememberAv(items){
   if (!items) return;
@@ -1122,6 +1133,7 @@ function rememberAv(items){
     if (!it || !it.u) continue;
     if (it.av) avCache.set(it.u, it.av);
     else if (it.av === '') avCache.delete(it.u);
+    if (it.fr) frCache.set(it.u, it.fr);
   }
 }
 
@@ -1548,7 +1560,10 @@ function openSettings(){
   loadPasskeyList();
   const ag = $('setAvGroup');
   if (ag) ag.classList.toggle('hidden', !!isGuestUser);
+  const fg = $('setFrameGroup');
+  if (fg) fg.classList.toggle('hidden', !!isGuestUser);
   paintAvPreview();
+  loadFrames();
   setModal.classList.remove('hidden');
 }
 $('settingsBtn').addEventListener('click', openSettings);
@@ -2240,6 +2255,67 @@ async function shrinkToAvatar(file){
 function paintAvPreview(){
   const box = $('avPreview'); if (!box) return;
   box.innerHTML = avHtml(authUser || '', 'av-lg');
+}
+
+// —— 头像框 ——
+function frameName(f){
+  const lang = (typeof getLang === 'function') ? getLang() : 'zh-CN';
+  return (lang && lang.indexOf('zh') === 0) ? f.name : (f.nameEn || f.name);
+}
+let frameCatalog = [], frameOwned = new Set(), myFrame = 'none', myCoins = 0;
+async function loadFrames(){
+  const box = $('frameGrid'); if (!box) return;
+  const r = await api('/api/frames');
+  if (!r.ok) return;
+  frameCatalog = r.frames || [];
+  frameOwned = new Set(r.owned || []);
+  myFrame = r.frame || 'none';
+  myCoins = r.coins || 0;
+  if (authUser) frCache.set(authUser, myFrame);
+  const c = $('frameCoins'); if (c) c.textContent = fmtNum(myCoins);
+  renderFrameGrid();
+  paintAvPreview();
+}
+function renderFrameGrid(){
+  const box = $('frameGrid'); if (!box) return;
+  box.innerHTML = frameCatalog.map(f => {
+    const has = frameOwned.has(f.id);
+    const price = f.price > 0
+      ? '<i>' + t('frameBuy', { n: f.price }) + '</i>'
+      : '<i class="free">' + t('frameFree') + '</i>';
+    return '<button type="button" class="frame-chip' + (f.id === myFrame ? ' on' : '') + '" data-id="' + f.id + '">' +
+      avWrap(avInner(authUser || '', 'av-sm'), f.id, 'av-sm') +
+      '<em>' + escHtml(frameName(f)) + '</em>' +
+      (has ? '<i class="free">' + t('frameOwned') + '</i>' : price) +
+      '</button>';
+  }).join('');
+  box.querySelectorAll('.frame-chip').forEach(b => {
+    b.addEventListener('click', () => onFrameClick(b.dataset.id));
+  });
+}
+async function onFrameClick(id){
+  if (frameOwned.has(id)){
+    const r = await api('/api/frame', { method:'POST', body: JSON.stringify({ id }) });
+    if (!r.ok) return showToast(errMsg(r, t('frameLocked')));
+    myFrame = id;
+    if (authUser) frCache.set(authUser, id);
+    renderFrameGrid(); paintAvPreview();
+    showToast(t('frameEquipped'));
+    refreshPlayers(); refreshFriends();
+    return;
+  }
+  const f = frameCatalog.find(x => x.id === id);
+  if (!f) return;
+  if (!confirm(frameName(f) + ' · ' + t('frameBuy', { n: f.price }) + '？')) return;
+  const r = await api('/api/frame/buy', { method:'POST', body: JSON.stringify({ id }) });
+  if (!r.ok) return showToast(errMsg(r, t('noEnoughCoins')));
+  myCoins = r.coins || 0;
+  frameOwned = new Set(r.owned || []);
+  myFrame = r.frame || id;
+  if (authUser) frCache.set(authUser, myFrame);
+  const c = $('frameCoins'); if (c) c.textContent = fmtNum(myCoins);
+  renderFrameGrid(); paintAvPreview();
+  showToast(t('frameBuyOk'));
 }
 async function saveAvatar(av){
   const r = await api('/api/avatar', { method: 'POST', body: JSON.stringify({ av }) });

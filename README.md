@@ -273,3 +273,10 @@ macOS · Windows · Linux · 安卓 · iOS · 网页 · Scratch
 ## 许可证
 
 [MIT License](LICENSE) —— 可自由使用、修改和分发。
+
+## 头像框 / 头像审核
+
+- 头像框 10 个：`无框 / 蓝环 / 苔绿 / 虚线` 免费，`金环 30 / 烈焰 45 / 霓虹 60 / 彩虹 80 / 星光 120 / 极光 160` 用金币买。价格与目录只在服务端 `FRAMES` 里定义，前端拿到的是权威数据。
+- 接口：`GET /api/frames`（目录 + 已拥有 + 当前框 + 金币）、`POST /api/frame {id}`（换框，必须先拥有）、`POST /api/frame/buy {id}`（花金币解锁并立即换上）。
+- 头像上传会先过 AI 审核。配了环境变量 `HF_TOKEN` 就走 Hugging Face 的 NSFW 图像分类（默认模型 `Falconsai/nsfw_image_detection`，可用 `NSFW_MODEL` 换、`NSFW_BLOCK` 调阈值，默认 0.6 判为不合适直接拒绝）。
+- 没配 `HF_TOKEN` 时头像照收，但会进后台「头像审核」队列（`data/avatar-review.json`，重启不丢），管理员看一眼点「通过」或「下架」。
