@@ -1548,11 +1548,9 @@ function avatarOf(u){
   return (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(v)) ? v : '';
 }
 
-// —— 头像 AI 审核 ——
-// 配了 HF_TOKEN 就走 Hugging Face 的 NSFW 图像分类模型（免费额度够用）；
-// 没配就放行但塞进后台「头像审核」队列，由管理员人工复核/下架。
-const HF_TOKEN = process.env.HF_TOKEN || '';
-const NSFW_MODEL = process.env.NSFW_MODEL || 'Falconsai/nsfw_image_detection';
+// —— 头像审核 ——
+// 默认不依赖任何境外 AI 服务：上传即放行，同时进后台「头像审核」队列，由人工复核/下架。
+// 想接自动审核就给 MODERATION_URL（国内/自建都能用，见 README）。
 const NSFW_BLOCK = Number(process.env.NSFW_BLOCK || 0.6);
 const AV_REVIEW_FILE = path.join(DATA_DIR, 'avatar-review.json');
 let AV_REVIEW = [];       // {id,u,av,ts,why}
@@ -1575,36 +1573,19 @@ const MODERATION_KEY = process.env.MODERATION_KEY || '';
 const NSFW_FAIL_CLOSED = String(process.env.NSFW_FAIL_CLOSED || '') === '1';
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 4000);
 async function aiAvatarCheck(av){
-  if (!HF_TOKEN && !MODERATION_URL) return { ok: true, skipped: true, offline: true };
-  const buf = Buffer.from(String(av).split(',')[1] || '', 'base64');
+  if (!MODERATION_URL) return { ok: true, skipped: true, offline: false };  // 没配审核服务：不算「连不上」
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
   try {
-    let j = null;
-    if (MODERATION_URL){
-      const r = await fetch(MODERATION_URL, {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'content-type': 'application/json', ...(MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) },
-        body: JSON.stringify({ image: av })
-      });
-      j = await r.json().catch(() => null);
-      if (j && typeof j.ok === 'boolean') return { ok: j.ok, skipped: false, score: Number(j.score) || 0 };
-      if (j && typeof j.nsfw === 'number') return { ok: j.nsfw < NSFW_BLOCK, skipped: false, score: j.nsfw };
-      return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'generic bad response' };
-    }
-    const r = await fetch('https://api-inference.huggingface.co/models/' + NSFW_MODEL, {
+    const r = await fetch(MODERATION_URL, {
       method: 'POST', signal: ctrl.signal,
-      headers: { authorization: 'Bearer ' + HF_TOKEN, 'content-type': 'application/octet-stream' },
-      body: buf
+      headers: { 'content-type': 'application/json', ...(MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) },
+      body: JSON.stringify({ image: av })
     });
-    j = await r.json().catch(() => null);
-    if (!Array.isArray(j)){
-      if (!global.__hfWarned){ global.__hfWarned = 1; console.warn('[avatar] HF 审核返回异常（token 失效/被限流/模型未加载）：', JSON.stringify(j).slice(0, 200)); }
-      return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'hf bad response' };
-    }
-    const hit = j.find(x => /nsfw|porn|sexy|hentai|explicit/i.test(String(x.label || '')));
-    const score = hit ? Number(hit.score) || 0 : 0;
-    return { ok: score < NSFW_BLOCK, skipped: false, score };
+    const j = await r.json().catch(() => null);
+    if (j && typeof j.ok === 'boolean') return { ok: j.ok, skipped: false, score: Number(j.score) || 0 };
+    if (j && typeof j.nsfw === 'number') return { ok: j.nsfw < NSFW_BLOCK, skipped: false, score: j.nsfw };
+    return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'bad response' };
   } catch (e) {
     // 网络不通/超时：默认放行（进人工队列），开了 NSFW_FAIL_CLOSED 就拒绝
     return { ok: !NSFW_FAIL_CLOSED, skipped: true, offline: true, err: String(e.message || e) };
@@ -1931,7 +1912,7 @@ async function handleApi(req, res, urlPath){
     }
     accounts.set(u, a);
     saveUsers();
-    return sendJSON(res, 200, {ok:true, av, reviewed: !!HF_TOKEN});
+    return sendJSON(res, 200, {ok:true, av, reviewed: !!MODERATION_URL});
   }
   // —— 头像框 ——
   if (req.method === 'GET' && urlPath === '/api/frames'){
@@ -2091,16 +2072,14 @@ async function handleApi(req, res, urlPath){
   }
   // 头像审核自检：从服务器这一侧探一下审核服务通不通（不看玩家本地网络）
   if (req.method === 'GET' && urlPath === '/api/ai-status'){
+    if (!MODERATION_URL) return sendJSON(res, 200, { ok:true, ai:false, msg:'未配置审核服务，头像走人工复核队列', reachable:false, code:0, ms:0, err:'' });
     const t0 = Date.now();
-    // 即便没配 token 也探一次网络，用来回答「服务器到底连不连得上」
     let reachable = false, code = 0, err = '';
     try {
-      const u = MODERATION_URL || 'https://api-inference.huggingface.co/';
-      const r = await fetch(u, { method: 'GET', signal: AbortSignal.timeout(5000) });
+      const r = await fetch(MODERATION_URL, { method: 'GET', signal: AbortSignal.timeout(5000) });
       code = r.status; reachable = true;
     } catch (e) { err = String(e.message || e); }
-    return sendJSON(res, 200, { ok:true, ai: !!(HF_TOKEN || MODERATION_URL), model: HF_TOKEN ? NSFW_MODEL : (MODERATION_URL || ''),
-      failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
+    return sendJSON(res, 200, { ok:true, ai:true, failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
   }
   // 邮箱发信自检：只报「有没有」不报值，方便排查线上配置
   if (req.method === 'GET' && urlPath === '/api/mail-status'){
@@ -2499,7 +2478,7 @@ async function handleApi(req, res, urlPath){
   // —— 后台：头像审核队列 ——
   if (req.method === 'GET' && urlPath === '/api/admin/avatars'){
     if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
-    return sendJSON(res, 200, {ok:true, ai: !!HF_TOKEN, model: HF_TOKEN ? NSFW_MODEL : '',
+    return sendJSON(res, 200, {ok:true, ai: !!MODERATION_URL, model: MODERATION_URL ? 'custom' : '',
       items: AV_REVIEW.map(x => ({ id:x.id, u:x.u, ts:x.ts, why:x.why, av:x.av }))});
   }
   if (req.method === 'POST' && urlPath === '/api/admin/avatar/review'){
