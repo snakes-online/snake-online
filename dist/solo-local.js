@@ -1,0 +1,267 @@
+/* 单人模式（离线）—— 不连服务器，浏览器里自己跑一份和服务器一样的规则
+ *
+ * 为什么要有这个：原来「单人模式」是让服务器开一间私密房，游客开不了房，
+ * 而且每一步都要等服务器 150ms 回包。现在改成本地时钟驱动，0 延迟、断网也能玩。
+ *
+ * 对外只用三个动作：Solo.start / Solo.dir / Solo.respawn / Solo.stop
+ * 产出和服务器 state 消息同构的对象，所以外面的渲染、面板、HUD 一行都不用改。
+ */
+(function () {
+  const COLS = 42, ROWS = 30, START_LEN = 3, FOOD_TARGET = 7, FOOD_MAX = 60;
+  const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+  const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  const START_LEN_BY_DIFF = { easy: 3, normal: 3, hard: 5, nightmare: 8 };
+  const COLORS = ['#5b8cff', '#f8b26a', '#4ade80', '#f472b6', '#a78bfa', '#38bdf8'];
+
+  let S = null;
+
+  const randInt = (n) => Math.floor(Math.random() * n);
+  const key = (x, y) => x + ',' + y;
+
+  function occupied(players, x, y, skip) {
+    for (const p of players) {
+      if (!p.alive || p === skip) continue;
+      for (const s of p.body) if (s.x === x && s.y === y) return true;
+    }
+    return false;
+  }
+
+  function findSpawn(players, minLen) {
+    const need = Math.max(START_LEN, minLen || 0) + 2;
+    for (let i = 0; i < 300; i++) {
+      const x = 6 + randInt(COLS - 12), y = 2 + randInt(ROWS - 4);
+      let ok = true;
+      for (let k = 0; k < need; k++) {
+        if (x - k < 0 || occupied(players, x - k, y)) { ok = false; break; }
+      }
+      if (ok) return { x, y };
+    }
+    return { x: 8, y: randInt(ROWS - 4) + 2 };
+  }
+
+  function resetPlayer(p) {
+    const c = findSpawn(S.players, p.startLen);
+    const len = p.startLen || START_LEN;
+    p.body = [];
+    for (let i = 0; i < len; i++) p.body.push({ x: c.x - i, y: c.y });
+    p.dir = 'right';
+    p.queue = [];
+    p.alive = true;
+    p.score = 0;
+    p.deathReason = '';
+  }
+
+  function spawnFood() {
+    for (let i = 0; i < 200; i++) {
+      const x = randInt(COLS), y = randInt(ROWS);
+      if (!occupied(S.players, x, y) && !S.foods.some((f) => f.x === x && f.y === y)) {
+        S.foods.push({ x, y });
+        return;
+      }
+    }
+  }
+
+  function dropFoodFromBody(p) {
+    for (let i = 0; i < p.body.length; i += 2) {
+      if (S.foods.length >= FOOD_MAX) break;
+      const s = p.body[i];
+      if (!S.foods.some((f) => f.x === s.x && f.y === s.y)) S.foods.push({ x: s.x, y: s.y });
+    }
+  }
+
+  function emitChat(text, key, args) {
+    if (S.onChat) S.onChat({ t: 'chat', from: '系统', sys: 1, text: text, key: key, args: args });
+  }
+
+  // 每一步：AI 决策 → 转向 → 算新头 → 判死 → 吃/长 → 补食物 → 出状态
+  function step() {
+    if (!S) return;
+    S.tick++;
+
+    for (const p of S.players) {
+      if (!p.isBot) continue;
+      if (!p.alive) {
+        const now = Date.now();
+        if (!p.botRespawnAt) p.botRespawnAt = now + 2000;
+        else if (now >= p.botRespawnAt) {
+          p.botRespawnAt = 0;
+          resetPlayer(p);
+          emitChat((p.name || '派派') + ' 复活了', 'botRevived', { name: p.name || '派派' });
+        }
+        continue;
+      }
+      const d = window.PaiAI
+        ? window.PaiAI.decide({ players: S.playerMap, foods: S.foods }, p, COLS, ROWS, window.PaiAI.getTable(), window.PaiAI.profileOf(p.botDiff))
+        : null;
+      if (d) p.dir = d;
+    }
+
+    for (const p of S.players) {
+      if (!p.alive) continue;
+      while (p.queue.length) {
+        const d = p.queue.shift();
+        if (DIRS[d] && d !== OPPOSITE[p.dir]) { p.dir = d; break; }
+      }
+    }
+
+    for (const p of S.players) {
+      if (!p.alive) continue;
+      const d = DIRS[p.dir];
+      p.newHead = { x: p.body[0].x + d.x, y: p.body[0].y + d.y };
+    }
+
+    const dead = new Map();
+    for (const p of S.players) {
+      if (!p.alive) continue;
+      const h = p.newHead;
+      if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS) dead.set(p, 'deadWall');
+    }
+
+    // 两条蛇把头伸进同一格：都算撞对手
+    const heads = new Map();
+    for (const p of S.players) {
+      if (!p.alive || dead.has(p)) continue;
+      const k = key(p.newHead.x, p.newHead.y);
+      if (!heads.has(k)) heads.set(k, []);
+      heads.get(k).push(p);
+    }
+    for (const g of heads.values()) if (g.length > 1) for (const p of g) dead.set(p, 'deadOther');
+
+    const eats = new Map();
+    for (const p of S.players) {
+      if (!p.alive || dead.has(p)) continue;
+      const idx = S.foods.findIndex((f) => f.x === p.newHead.x && f.y === p.newHead.y);
+      if (idx >= 0) eats.set(p, idx);
+    }
+
+    const bodyCells = new Map();
+    for (const p of S.players) {
+      if (!p.alive || dead.has(p)) continue;
+      const keep = eats.has(p) ? p.body.length : p.body.length - 1;
+      for (let i = 0; i < keep; i++) bodyCells.set(key(p.body[i].x, p.body[i].y), p);
+    }
+
+    for (const p of S.players) {
+      if (!p.alive || dead.has(p)) continue;
+      const owner = bodyCells.get(key(p.newHead.x, p.newHead.y));
+      if (owner) dead.set(p, owner === p ? 'deadSelf' : 'deadOther');
+    }
+
+    for (const p of S.players) {
+      if (!p.alive) continue;
+      if (dead.has(p)) {
+        p.alive = false;
+        p.deathReason = dead.get(p);
+        dropFoodFromBody(p);
+        if (!p.isBot) emitChat('你撞死了，按空格再来');
+      } else {
+        p.body.unshift(p.newHead);
+        if (eats.has(p)) p.score++;
+        else p.body.pop();
+      }
+    }
+
+    for (const idx of [...eats.values()].sort((a, b) => b - a)) S.foods.splice(idx, 1);
+    while (S.foods.length < FOOD_TARGET) spawnFood();
+
+    if (S.onState) S.onState(snapshot());
+  }
+
+  function snapshot() {
+    return {
+      t: 'state',
+      tick: S.tick,
+      tickMs: S.tickMs,
+      players: S.players.map((p) => ({
+        id: p.id, name: p.name, av: null, fr: null, color: p.color, skin: p.skin || 'classic',
+        score: p.score, mic: false, alive: p.alive, dir: p.dir, seq: p.seq || 0,
+        deathReason: p.deathReason || '', body: p.body.map((s) => [s.x, s.y])
+      })),
+      foods: S.foods.map((f) => [f.x, f.y])
+    };
+  }
+
+  function start(opts) {
+    const o = opts || {};
+    stop();
+    const diff = ['easy', 'normal', 'hard', 'nightmare'].includes(String(o.diff)) ? o.diff : 'normal';
+    const meName = o.name || '我';
+
+    S = {
+      diff, tickMs: Math.max(50, Math.min(500, Number(o.tickMs) || 150)),
+      tick: 0, foods: [], players: [], playerMap: new Map(),
+      onState: o.onState || null, onChat: o.onChat || null, timer: null
+    };
+
+    const me = {
+      id: 1, name: meName, color: o.color || COLORS[0], skin: o.skin || 'classic',
+      body: [], queue: [], dir: 'right', alive: false, score: 0, deathReason: '',
+      seq: 0, isBot: false
+    };
+    const bot = {
+      id: 2, name: o.botName || '派派', color: COLORS[1], skin: 'classic',
+      body: [], queue: [], dir: 'right', alive: false, score: 0, deathReason: '',
+      seq: 0, isBot: true, botDiff: diff, startLen: START_LEN_BY_DIFF[diff] || START_LEN
+    };
+    S.players = [me, bot];
+    S.playerMap = new Map([[me.id, me], [bot.id, bot]]);
+
+    resetPlayer(me);
+    resetPlayer(bot);
+    S.me = me;
+    S.bot = bot;
+    while (S.foods.length < FOOD_TARGET) spawnFood();
+
+    if (o.onJoined) {
+      o.onJoined({
+        t: 'joined_room', roomId: 'local-solo', roomName: meName + ' 的单人房', solo: true,
+        soloOf: meName, id: me.id, cols: COLS, rows: ROWS, tickMs: S.tickMs, offline: true
+      });
+    }
+    S.onState(snapshot());
+    emitChat('本地单人局，没连服务器 · 派派难度 ' + diff, 'soloOfflineStart', { d: diff });
+    S.timer = setInterval(step, S.tickMs);
+    return S;
+  }
+
+  function stop() {
+    if (S && S.timer) clearInterval(S.timer);
+    S = null;
+  }
+
+  function dir(d) {
+    if (!S || !S.me) return;
+    const p = S.me;
+    if (!p.alive || !DIRS[d]) return;
+    const last = p.queue.length ? p.queue[p.queue.length - 1] : p.dir;
+    if (d === last || d === OPPOSITE[last]) return;
+    p.queue.push(d);
+    if (p.queue.length > 2) p.queue.shift();
+    p.seq = (p.seq || 0) + 1;
+  }
+
+  function respawn() {
+    if (!S || !S.me || S.me.alive) return;
+    resetPlayer(S.me);
+    if (S.onState) S.onState(snapshot());
+  }
+
+  function chat(text) {
+    if (!S || !text) return;
+    if (S.onChat) S.onChat({ t: 'chat', from: S.me.name, sys: 0, text: String(text).slice(0, 200) });
+  }
+
+  function setSpeed(ms) {
+    if (!S) return;
+    const v = Math.max(50, Math.min(500, Math.round(Number(ms) || 150)));
+    S.tickMs = v;
+    if (S.timer) { clearInterval(S.timer); S.timer = setInterval(step, v); }
+  }
+
+  window.Solo = {
+    start, stop, dir, respawn, chat, setSpeed,
+    isRunning: () => !!S,
+    speed: () => (S ? S.tickMs : 150),
+    COLS, ROWS
+  };
+})();

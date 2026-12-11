@@ -1576,6 +1576,26 @@
       'en': 'The human check cannot load inside the floating window: use “Play as guest”, or click ⧉ at the top right to log in in a new tab'
     }
   };
+  // 补丁 1.8：单人模式改成本地跑，开局那句提示也要能翻译
+  var SOLO_PATCH = {
+    soloOfflineStart: {
+      'zh-CN': '本地单人局，没连服务器 · 派派难度 {d}',
+      'zh-TW': '本地單人局，沒連伺服器 · 派派難度 {d}',
+      'en': 'Local solo — no server involved · Pai Pai difficulty: {d}',
+      'ja': 'ローカル一人用 — サーバー未接続 · パイパイ難易度 {d}',
+      'ko': '로컬 싱글 플레이 — 서버 연결 없음 · 파이파이 난이도 {d}'
+    }
+  };
+  (function () {
+    for (var k in SOLO_PATCH) {
+      if (!Object.prototype.hasOwnProperty.call(SOLO_PATCH, k)) continue;
+      for (var lk in TRANSLATIONS) {
+        if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, lk)) continue;
+        TRANSLATIONS[lk][k] = SOLO_PATCH[k][lk] || SOLO_PATCH[k].en;
+      }
+    }
+  })();
+
   (function () {
     for (var k in HC_PATCH) {
       if (!Object.prototype.hasOwnProperty.call(HC_PATCH, k)) continue;

@@ -1146,12 +1146,35 @@ function joinRoom(room){
   }
 }
 
-// 单人模式：服务器会开一间私密房，并按下拉框的难度塞进派派
+// 单人模式：本地跑（离线、0 延迟、游客也能玩），规则和服务器同一套
 const soloBtnEl = $('soloBtn');
-// 单人房：地址固定是 /play/room/onlyme（手机版 /mobile/room/onlyme）
+let localSolo = false;
 function startSolo(diff){
   const sel = $('soloBot');
-  sendWS({ t:'solo', diff: diff || (sel ? sel.value : 'normal') });
+  const d = diff || (sel ? sel.value : 'normal');
+  if (!window.Solo) { sendWS({ t:'solo', diff:d }); return; }
+  localSolo = true;
+  document.body.classList.add('solo-local');
+  halfRtt = 0;
+  Solo.start({
+    diff: d,
+    tickMs: 150,
+    name: authUser || '我',
+    onJoined: (msg) => { onJoinedRoom(msg); $('menu').classList.add('hidden'); updateHUD(); },
+    onState: (msg) => onState(msg),
+    onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }
+  });
+}
+function leaveLocalSolo(){
+  if (window.Solo) Solo.stop();
+  localSolo = false;
+  document.body.classList.remove('solo-local');
+  players.clear(); wsPlayerId = null; foods = []; deadShown = false;
+  $('dead').classList.add('hidden');
+  closeDrawer();
+  showPanel('lobby');
+  refreshRooms();
+  if (window.Router) Router.left();
 }
 window.startSolo = startSolo;
 if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
@@ -1233,7 +1256,11 @@ document.querySelectorAll('#speedRow .speed-btn').forEach(b => {
   });
 });
 
-$('respawnBtn').addEventListener('click', () => { sendWS({t:'respawn'}); $('dead').classList.add('hidden'); });
+function doRespawn(){
+  if (localSolo) { if (window.Solo) Solo.respawn(); $('dead').classList.add('hidden'); return; }
+  sendWS({t:'respawn'}); $('dead').classList.add('hidden');
+}
+$('respawnBtn').addEventListener('click', doRespawn);
 
 // —— 发送转向 ——
 // 注意：手机版之前漏了这个函数，方向键一点就抛 ReferenceError，看起来像"按键没反应"
@@ -1247,6 +1274,7 @@ function sendDir(dir){
   if (dir === last || dir === OPPOSITE_DIR[last]) return;
   pendingTurns.push({ seq: ++inputSeq, dir });
   if (pendingTurns.length > 2) pendingTurns.shift();
+  if (localSolo) { if (window.Solo) Solo.dir(dir); return; }
   sendWS({ t:'dir', dir, seq: inputSeq });
 }
 
@@ -1287,7 +1315,7 @@ swipeArea.addEventListener('touchcancel', () => { touchStart = null; }, { passiv
 
 // 死亡层点击重生
 $('dead').addEventListener('touchstart', () => {
-  if (wsPlayerId) { sendWS({t:'respawn'}); $('dead').classList.add('hidden'); }
+  if (wsPlayerId) doRespawn();
 }, { passive: true });
 
 // —— 全屏横屏 ——
@@ -1303,7 +1331,8 @@ $('fsBtn').addEventListener('click', async () => {
 });
 
 // ping
-setInterval(() => { if (ws && ws.readyState===1) ws.send(JSON.stringify({t:'ping', ts:Date.now()})); }, 2000);
+// 本地单人局不心跳：那一局根本不用服务器回任何东西
+setInterval(() => { if (localSolo) return; if (ws && ws.readyState===1) ws.send(JSON.stringify({t:'ping', ts:Date.now()})); }, 2000);
 function onPong(msg){ halfRtt = Math.min(250, Math.max(0, Date.now()-msg.ts)/2); }
 
 // ============================================================
@@ -1531,7 +1560,8 @@ function appendRoomChat(msg){
 function sendRoomChat(){
   const input = $('roomChatInput'); if (!input) return;
   const text = input.value.trim(); if (!text) return;
-  sendWS({ t:'chat', text });
+  if (localSolo) { if (window.Solo) Solo.chat(text); }
+  else sendWS({ t:'chat', text });
   input.value = '';
 }
 if ($('roomChatSend')) $('roomChatSend').addEventListener('click', sendRoomChat);
@@ -1546,7 +1576,8 @@ document.querySelectorAll('#speedRow2 .speed-btn').forEach(b => {
     chosenMs = ms;
     document.querySelectorAll('#speedRow2 .speed-btn').forEach(x =>
       x.classList.toggle('active', Number(x.dataset.ms) === ms));
-    if (wsPlayerId) sendWS({ t:'speed', ms });
+    if (localSolo) { if (window.Solo) Solo.setSpeed(ms); }
+    else if (wsPlayerId) sendWS({ t:'speed', ms });
   });
 });
 function syncSpeedButtons(ms){
@@ -1595,6 +1626,7 @@ window.addEventListener('snakelangchange', () => {
 
 // —— 离开房间 ——
 if ($('leaveBtn')) $('leaveBtn').addEventListener('click', () => {
+  if (localSolo) { leaveLocalSolo(); return; }
   sendWS({ t:'leave_room' });
   stopMic(true);
   closeDrawer();

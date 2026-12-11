@@ -1362,12 +1362,40 @@ function joinRoom(room){
   }
 }
 
-// 单人模式：服务器会开一间私密房，并按下拉框的难度塞进派派
+// 单人模式：本地跑（离线、0 延迟、游客也能玩）
+// 以前是让服务器开一间私密房，游客开不了，而且每一拍都要等服务器回包。
+// 现在规则在 solo-local.js 里，和服务器同一套（42×30、150ms、派派 AI），但不联网。
 const soloBtnEl = $('soloBtn');
-// 单人房：地址固定是 /play/room/onlyme（手机版 /mobile/room/onlyme）
+let localSolo = false;
 function startSolo(diff){
   const sel = $('soloBot');
-  sendWS({ t:'solo', diff: diff || (sel ? sel.value : 'normal') });
+  const d = diff || (sel ? sel.value : 'normal');
+  if (!window.Solo) { sendWS({ t:'solo', diff:d }); return; }   // 老页面兜底
+  localSolo = true;
+  document.body.classList.add('solo-local');
+  halfRtt = 0;
+  Solo.start({
+    diff: d,
+    tickMs: 150,
+    name: authUser || '我',
+    onJoined: (msg) => { onJoinedRoom(msg); $('menu').classList.add('hidden'); updateHUD(); },
+    onState: (msg) => onState(msg),
+    onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }
+  });
+}
+function leaveLocalSolo(){
+  if (window.Solo) Solo.stop();
+  localSolo = false;
+  document.body.classList.remove('solo-local');
+  wsPlayerId = null;
+  myRoom = null;
+  players.clear();
+  foods = [];
+  deadShown = false;
+  $('dead').classList.add('hidden');
+  window.startSolo && (document.body.dataset.solo = '');
+  showPanel('lobby');
+  if (window.Router) Router.panel && Router.panel('lobby');
 }
 window.startSolo = startSolo;
 if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
@@ -1414,6 +1442,7 @@ $('enterBtn').addEventListener('click', () => {
 });
 
 $('leaveBtn').addEventListener('click', () => {
+  if (localSolo) { leaveLocalSolo(); return; }
   sendWS({t:'leave_room'});
   myRoom = null;
   stopMic(true);
@@ -1482,7 +1511,9 @@ $('lobbyChatInput').addEventListener('keydown', e => { if (e.key==='Enter') $('l
 $('roomChatInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     const text = $('roomChatInput').value.trim(); if (!text) return;
-    sendWS({t:'chat', text}); $('roomChatInput').value = '';
+    if (localSolo) { if (window.Solo) Solo.chat(text); }
+    else sendWS({t:'chat', text});
+    $('roomChatInput').value = '';
   }
 });
 
@@ -1525,7 +1556,8 @@ document.querySelectorAll('#speedRow .speed-btn, #speedRow2 .speed-btn').forEach
     document.querySelectorAll('#speedRow .speed-btn, #speedRow2 .speed-btn').forEach(x =>
       x.classList.toggle('active', Number(x.dataset.ms)===ms)
     );
-    if (currentPanel === 'game' && wsPlayerId) sendWS({t:'speed', ms});
+    if (localSolo) { if (window.Solo) Solo.setSpeed(ms); }
+    else if (currentPanel === 'game' && wsPlayerId) sendWS({t:'speed', ms});
   });
 });
 
@@ -1682,7 +1714,11 @@ $('setNameBtn').addEventListener('click', async () => {
   }
 });
 
-$('respawnBtn').addEventListener('click', () => { sendWS({t:'respawn'}); $('dead').classList.add('hidden'); });
+function doRespawn(){
+  if (localSolo) { if (window.Solo) Solo.respawn(); $('dead').classList.add('hidden'); return; }
+  sendWS({t:'respawn'}); $('dead').classList.add('hidden');
+}
+$('respawnBtn').addEventListener('click', doRespawn);
 
 // —— 邮箱验证码重置密码 ——
 let resetTimer = null;
@@ -1753,6 +1789,7 @@ function sendDir(dir){
   if (dir === {up:'down',down:'up',left:'right',right:'left'}[last]) return;
   pendingTurns.push({ seq: ++inputSeq, dir });
   if (pendingTurns.length > 2) pendingTurns.shift();
+  if (localSolo) { if (window.Solo) Solo.dir(dir); return; }
   sendWS({t:'dir', dir, seq:inputSeq});
 }
 
@@ -1762,13 +1799,14 @@ window.addEventListener('keydown', e => {
   const tag = (el && el.tagName) || '';
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (el && el.isContentEditable)) return;
   if (!wsPlayerId) return;
-  if (e.key === ' ') { sendWS({t:'respawn'}); $('dead').classList.add('hidden'); e.preventDefault(); return; }
+  if (e.key === ' ') { doRespawn(); e.preventDefault(); return; }
   if (e.key === 'Escape') { $('leaveBtn').click(); return; }
   const d = KEYMAP[e.key]; if (d) { sendDir(d); e.preventDefault(); }
 });
 
 // 每 2s ping 一次
-setInterval(() => { if (ws && ws.readyState===1) ws.send(JSON.stringify({t:'ping', ts:Date.now()})); }, 2000);
+// 本地单人局不心跳：那一局根本不用服务器回任何东西
+setInterval(() => { if (localSolo) return; if (ws && ws.readyState===1) ws.send(JSON.stringify({t:'ping', ts:Date.now()})); }, 2000);
 function onPong(msg){ pingMs = Math.max(0, Date.now()-msg.ts); halfRtt = Math.min(250, pingMs/2); }
 
 // ============================================================

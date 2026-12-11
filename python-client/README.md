@@ -17,6 +17,15 @@ python3 snakepy.py --token <从网页版复制的 token>
 macOS 自带的 `python3` 就带 tkinter；如果提示没有 tkinter，装一个带 tk 的 Python
 （python.org 的安装包、或者 `brew install python-tk`）即可。
 
+## 单人模式（离线，0 延迟）
+
+「单人模式」不再让服务器开房，规则跑在本机：**不联网、0 延迟、不用登录、游客也能玩**。
+
+- 登录界面就有「单人模式（离线，不联网）」按钮，断网、没账号也能直接进
+- 大厅里的「单人 vs 派派」也是同一套本地局
+- 42×30 地图、150ms 一拍、派派有 easy / normal / hard / nightmare 四档
+- 分数只在本局，不写服务器排行榜（离线本来也没得写）
+
 ## 三种登录方式
 
 | 方式 | 能做什么 | 说明 |

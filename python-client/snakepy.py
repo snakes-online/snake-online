@@ -21,6 +21,7 @@ import base64
 import json
 import os
 import queue
+import random
 import socket
 import ssl
 import struct
@@ -279,6 +280,281 @@ class Net:
             self.ws = None
 
 
+
+# ============================================================
+#  单人模式（离线）：不连服务器，本地跑一份和服务端一样的规则
+#  为什么：以前是让服务器开私密房，游客开不了，而且每一拍都要等 150ms 回包。
+#  现在本机自己走时钟：0 延迟、断网也能玩，游客/未登录都能进。
+# ============================================================
+START_LEN, FOOD_TARGET, FOOD_MAX = 3, 7, 60
+START_LEN_BY_DIFF = {"easy": 3, "normal": 3, "hard": 5, "nightmare": 8}
+SOLO_COLORS = ["#5b8cff", "#f8b26a", "#4ade80", "#f472b6", "#a78bfa", "#38bdf8"]
+D = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+OPP = {"up": "down", "down": "up", "left": "right", "right": "left"}
+
+
+class OfflineSolo:
+    """和 server.js 的 Room.step 逻辑对齐：撞墙 / 咬自己 / 撞别人 / 迎头相撞 / 尸体变食物。"""
+
+    def __init__(self, diff="normal", name="我"):
+        self.cols, self.rows = COLS, ROWS
+        self.tick_ms = 150
+        self.tick = 0
+        self.foods = []          # [x, y]
+        self.diff = diff if diff in START_LEN_BY_DIFF else "normal"
+        self.me = {"id": 1, "name": name, "color": SOLO_COLORS[0], "skin": "classic",
+                   "body": [], "queue": [], "dir": "right", "alive": False, "score": 0,
+                   "deathReason": "", "isBot": False, "startLen": START_LEN}
+        self.bot = {"id": 2, "name": "派派", "color": SOLO_COLORS[1], "skin": "classic",
+                    "body": [], "queue": [], "dir": "right", "alive": False, "score": 0,
+                    "deathReason": "", "isBot": True,
+                    "startLen": START_LEN_BY_DIFF.get(self.diff, START_LEN), "botRespawnAt": 0}
+        self.players = [self.me, self.bot]
+        self.reset(self.me)
+        self.reset(self.bot)
+        while len(self.foods) < FOOD_TARGET:
+            self.spawn_food()
+
+    # ---- 小工具 ----
+    def occupied(self, x, y, skip=None):
+        for p in self.players:
+            if not p["alive"] or p is skip:
+                continue
+            for s in p["body"]:
+                if s[0] == x and s[1] == y:
+                    return True
+        return False
+
+    def find_spawn(self, min_len):
+        need = max(START_LEN, min_len or 0) + 2
+        for _ in range(300):
+            x = 6 + random.randrange(self.cols - 12)
+            y = 2 + random.randrange(self.rows - 4)
+            if all(x - k >= 0 and not self.occupied(x - k, y) for k in range(need)):
+                return x, y
+        return 8, 2 + random.randrange(self.rows - 4)
+
+    def reset(self, p):
+        x, y = self.find_spawn(p.get("startLen"))
+        p["body"] = [[x - i, y] for i in range(p.get("startLen") or START_LEN)]
+        p["dir"] = "right"
+        p["queue"] = []
+        p["alive"] = True
+        p["score"] = 0
+        p["deathReason"] = ""
+
+    def spawn_food(self):
+        for _ in range(200):
+            x, y = random.randrange(self.cols), random.randrange(self.rows)
+            if not self.occupied(x, y) and [x, y] not in self.foods:
+                self.foods.append([x, y])
+                return
+
+    def drop_food_from_body(self, p):
+        for i in range(0, len(p["body"]), 2):
+            if len(self.foods) >= FOOD_MAX:
+                break
+            s = p["body"][i]
+            if s not in self.foods:
+                self.foods.append([s[0], s[1]])
+
+    # ---- 派派：本地版脑子（找食物 + 留活路，难度只改走神和贪心） ----
+    def _free(self, x, y, blocked):
+        return 0 <= x < self.cols and 0 <= y < self.rows and (x, y) not in blocked
+
+    def _area(self, start, blocked, cap):
+        if start in blocked:
+            return 0
+        seen = {start}
+        q = [start]
+        for cell in q:
+            for dx, dy in D.values():
+                n = (cell[0] + dx, cell[1] + dy)
+                if n in seen or not self._free(n[0], n[1], blocked):
+                    continue
+                seen.add(n)
+                q.append(n)
+                if len(seen) >= cap:
+                    return len(seen)
+        return len(seen)
+
+    def _dist_to_food(self, start, foods, blocked):
+        seen = {start}
+        q = [(start, 0)]
+        targets = {(f[0], f[1]) for f in foods}
+        for cell, d in q:
+            if cell in targets and cell != start:
+                return d
+            if d > 24:
+                break
+            for dx, dy in D.values():
+                n = (cell[0] + dx, cell[1] + dy)
+                if n in seen or not self._free(n[0], n[1], blocked):
+                    continue
+                seen.add(n)
+                q.append((n, d + 1))
+        return 99
+
+    def ai_dir(self, p):
+        cfg = {"easy": (0.30, 0.55), "normal": (0.14, 0.8), "hard": (0.04, 0.95),
+               "nightmare": (0.0, 1.0)}[p.get("botDiff") or self.diff]
+        slack, greed = cfg
+        head = p["body"][0]
+        blocked = set()
+        for q in self.players:
+            if q["alive"]:
+                for s in q["body"]:
+                    blocked.add((s[0], s[1]))
+        length = len(p["body"])
+        best, best_score = None, -1e9
+        options = []
+        for name in ("up", "down", "left", "right"):
+            if name == OPP.get(p["dir"]):
+                continue
+            dx, dy = D[name]
+            n = (head[0] + dx, head[1] + dy)
+            if not self._free(n[0], n[1], blocked):
+                continue
+            area = self._area(n, blocked, length + 80)
+            if area < length + 1:
+                continue
+            dist = self._dist_to_food(n, self.foods, blocked)
+            # 吃得到 + 空间大 + 别贴着别人脑袋
+            score = -dist * greed - max(0, (length + 6) - area) * 1.5
+            if name == p["dir"]:
+                score += 0.6
+            options.append((name, score))
+            if score > best_score:
+                best, best_score = name, score
+        if not options:
+            return None
+        if random.random() < slack:
+            return random.choice(options)[0]
+        return best
+
+    def step(self):
+        self.tick += 1
+        now = time.time()
+        for p in self.players:
+            if not p["isBot"]:
+                continue
+            if not p["alive"]:
+                if not p.get("botRespawnAt"):
+                    p["botRespawnAt"] = now + 2.0
+                elif now >= p["botRespawnAt"]:
+                    p["botRespawnAt"] = 0
+                    self.reset(p)
+                continue
+            d = self.ai_dir(p)
+            if d:
+                p["dir"] = d
+
+        for p in self.players:
+            if not p["alive"]:
+                continue
+            while p["queue"]:
+                d = p["queue"].pop(0)
+                if d in D and d != OPP[p["dir"]]:
+                    p["dir"] = d
+                    break
+
+        new_heads = {}
+        for p in self.players:
+            if not p["alive"]:
+                continue
+            dx, dy = D[p["dir"]]
+            new_heads[p["id"]] = (p["body"][0][0] + dx, p["body"][0][1] + dy)
+
+        dead = {}
+        for p in self.players:
+            if p["id"] in new_heads:
+                x, y = new_heads[p["id"]]
+                if not (0 <= x < self.cols and 0 <= y < self.rows):
+                    dead[p["id"]] = "deadWall"
+        heads = {}
+        for p in self.players:
+            if p["id"] in new_heads and p["id"] not in dead:
+                heads.setdefault(new_heads[p["id"]], []).append(p)
+        for group in heads.values():
+            if len(group) > 1:
+                for p in group:
+                    dead[p["id"]] = "deadOther"
+
+        eats = {}
+        for p in self.players:
+            if p["id"] not in new_heads or p["id"] in dead:
+                continue
+            cell = list(new_heads[p["id"]])
+            if cell in self.foods:
+                eats[p["id"]] = cell
+
+        body_cells = {}
+        for p in self.players:
+            if p["id"] not in new_heads or p["id"] in dead:
+                continue
+            keep = len(p["body"]) if p["id"] in eats else len(p["body"]) - 1
+            for i in range(keep):
+                body_cells[(p["body"][i][0], p["body"][i][1])] = p["id"]
+        for p in self.players:
+            if p["id"] not in new_heads or p["id"] in dead:
+                continue
+            owner = body_cells.get(new_heads[p["id"]])
+            if owner is not None:
+                dead[p["id"]] = "deadSelf" if owner == p["id"] else "deadOther"
+
+        for p in self.players:
+            if not p["alive"]:
+                continue
+            if p["id"] in dead:
+                p["alive"] = False
+                p["deathReason"] = dead[p["id"]]
+                self.drop_food_from_body(p)
+            else:
+                p["body"].insert(0, list(new_heads[p["id"]]))
+                if p["id"] in eats:
+                    p["score"] += 1
+                else:
+                    p["body"].pop()
+
+        for cell in eats.values():
+            if cell in self.foods:
+                self.foods.remove(cell)
+        while len(self.foods) < FOOD_TARGET:
+            self.spawn_food()
+        return self.state()
+
+    def state(self):
+        return {
+            "t": "state", "tick": self.tick, "tickMs": self.tick_ms,
+            "players": [{"id": p["id"], "name": p["name"], "color": p["color"],
+                         "skin": p["skin"], "score": p["score"], "mic": False,
+                         "alive": p["alive"], "dir": p["dir"],
+                         "deathReason": p["deathReason"], "body": p["body"]}
+                        for p in self.players],
+            "foods": self.foods,
+        }
+
+    def dir(self, d):
+        p = self.me
+        if not p["alive"] or d not in D:
+            return
+        last = p["queue"][-1] if p["queue"] else p["dir"]
+        if d == last or d == OPP[last]:
+            return
+        p["queue"].append(d)
+        if len(p["queue"]) > 2:
+            p["queue"].pop(0)
+
+    def respawn(self):
+        if not self.me["alive"]:
+            self.reset(self.me)
+            return self.state()
+        return None
+
+    def set_speed(self, ms):
+        self.tick_ms = max(50, min(500, int(ms)))
+
+
 # ============================================================
 #  界面
 # ============================================================
@@ -340,6 +616,8 @@ class App:
         self.tick_ms = 120
         self.last_ping_at = 0
         self.screen = None
+        self.offline = None        # 本地单人局（不连服务器）
+        self.offline_job = None
 
         self._mk_login()
         self._mk_lobby()
@@ -380,6 +658,10 @@ class App:
 
         self.b_guest = button(wrap, "游客进入（能进房对战、不能开房）", self.do_guest)
         self.b_guest.pack(fill="x", pady=(8, 0))
+
+        # 离线单人：完全不碰网络，没登录、断网都能玩
+        self.b_solo = button(wrap, "单人模式（离线，不联网）", self.do_solo_offline, primary=False)
+        self.b_solo.pack(fill="x", pady=(8, 0))
 
         tk.Label(wrap, text="账号登录需要服务器的人机验证；纯 Python 里过不去就先用游客，\n"
                             "或者把网页版登录后的 token 粘到下面那行。",
@@ -510,6 +792,7 @@ class App:
         button(row, "发送", self.send_lobby_chat, primary=True).pack(side="left", padx=(8, 0))
 
     def show_lobby(self):
+        self.stop_solo_offline()
         for w in (self.f_login, self.f_game):
             w.pack_forget()
         self.f_lobby.pack(fill="both", expand=True)
@@ -560,10 +843,47 @@ class App:
         self.net.send({"t": "create_room", "name": name, "pass": pwd or ""})
 
     def start_solo(self):
-        diff = self._ask("单人模式", "派派难度：easy / normal / hard / nightmare", initial="normal")
+        diff = self._ask("单人模式（离线）", "派派难度：easy / normal / hard / nightmare", initial="normal")
         if diff is None:
             return
-        self.net.send({"t": "solo", "diff": (diff or "normal").strip().lower()})
+        self.start_solo_offline((diff or "normal").strip().lower())
+
+    def do_solo_offline(self):
+        self.start_solo_offline("normal")
+
+    def start_solo_offline(self, diff="normal"):
+        """本地单人局：不连服务器，本机 150ms 一拍，0 延迟。"""
+        self.stop_solo_offline()
+        name = self.user or "我"
+        self.offline = OfflineSolo(diff=diff, name=name)
+        self.my_id = self.offline.me["id"]
+        self.cols, self.rows = self.offline.cols, self.offline.rows
+        self.tick_ms = self.offline.tick_ms
+        self.ping_ms = 0
+        self.inventory = {}
+        self.room_name = "%s 的单人房（离线）" % name
+        self.state = self.offline.state()
+        self.show_game()
+        self.lbl_room.config(text="🤖 " + self.room_name)
+        self.append_room("[系统] 本地单人局，没连服务器 · 派派难度 %s" % self.offline.diff)
+        self._solo_loop()
+
+    def _solo_loop(self):
+        if not self.offline:
+            return
+        self.state = self.offline.step()
+        self.draw()
+        self._update_players_panel()
+        self.offline_job = self.root.after(self.offline.tick_ms, self._solo_loop)
+
+    def stop_solo_offline(self):
+        self.offline = None
+        if self.offline_job:
+            try:
+                self.root.after_cancel(self.offline_job)
+            except Exception:
+                pass
+            self.offline_job = None
 
     def _ask(self, title, prompt, initial="", allow_empty=False):
         from tkinter import simpledialog
@@ -649,6 +969,14 @@ class App:
         self.screen = "game"
 
     def leave_room(self):
+        if self.offline:
+            self.stop_solo_offline()
+            self.state = None
+            if self.net.alive:
+                self.show_lobby()
+            else:
+                self.show_login()
+            return
         self.net.send({"t": "leave_room"})
         self.show_lobby()
 
@@ -657,6 +985,9 @@ class App:
         if not text:
             return
         self.e_room.delete(0, "end")
+        if self.offline:
+            self.append_room("%s：%s" % (self.user or "我", text))
+            return
         self.net.send({"t": "chat", "text": text})
 
     def append_room(self, line):
@@ -673,19 +1004,32 @@ class App:
             return
         d = DIR_KEY.get(e.keysym)
         if d:
-            self.net.send({"t": "dir", "dir": d, "seq": int(time.time() * 1000) % 100000})
+            if self.offline:
+                self.offline.dir(d)
+            else:
+                self.net.send({"t": "dir", "dir": d, "seq": int(time.time() * 1000) % 100000})
             return "break"
         if e.keysym == "space":
-            self.net.send({"t": "respawn"})
+            if self.offline:
+                st = self.offline.respawn()
+                if st:
+                    self.state = st
+                    self.draw()
+                    self._update_players_panel()
+            else:
+                self.net.send({"t": "respawn"})
             return "break"
         if e.char in ITEM_KEYS:
-            sku = ITEM_KEYS[e.char]
-            self.net.send({"t": "use_item", "sku": sku})
+            if not self.offline:
+                self.net.send({"t": "use_item", "sku": ITEM_KEYS[e.char]})
             return "break"
         if e.char in ("[", "]", "-", "="):
             step = -20 if e.char in ("[", "-") else 20
             self.tick_ms = max(50, min(500, self.tick_ms + step))
-            self.net.send({"t": "speed", "ms": self.tick_ms})
+            if self.offline:
+                self.offline.set_speed(self.tick_ms)
+            else:
+                self.net.send({"t": "speed", "ms": self.tick_ms})
             return "break"
 
     # ---------- 画地图 ----------
@@ -770,7 +1114,7 @@ class App:
 
         # 心跳：服务端的 ping 只在房间内处理，大厅里发会被回 need_room
         now = time.time()
-        if self.net.alive and self.screen == "game" and now - self.last_ping_at > 3:
+        if self.net.alive and not self.offline and self.screen == "game" and now - self.last_ping_at > 3:
             self.last_ping_at = now
             self.net.send({"t": "ping", "ts": int(now * 1000)})
 
