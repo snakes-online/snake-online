@@ -2092,14 +2092,13 @@ async function handleApi(req, res, urlPath){
   // 头像审核自检：从服务器这一侧探一下审核服务通不通（不看玩家本地网络）
   if (req.method === 'GET' && urlPath === '/api/ai-status'){
     const t0 = Date.now();
+    // 即便没配 token 也探一次网络，用来回答「服务器到底连不连得上」
     let reachable = false, code = 0, err = '';
-    if (HF_TOKEN || MODERATION_URL){
-      try {
-        const u = MODERATION_URL || 'https://api-inference.huggingface.co/';
-        const r = await fetch(u, { method: 'GET', signal: AbortSignal.timeout(3500) });
-        code = r.status; reachable = true;
-      } catch (e) { err = String(e.message || e); }
-    }
+    try {
+      const u = MODERATION_URL || 'https://api-inference.huggingface.co/';
+      const r = await fetch(u, { method: 'GET', signal: AbortSignal.timeout(5000) });
+      code = r.status; reachable = true;
+    } catch (e) { err = String(e.message || e); }
     return sendJSON(res, 200, { ok:true, ai: !!(HF_TOKEN || MODERATION_URL), model: HF_TOKEN ? NSFW_MODEL : (MODERATION_URL || ''),
       failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
   }
