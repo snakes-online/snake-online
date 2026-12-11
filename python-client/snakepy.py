@@ -839,7 +839,10 @@ class App:
             return
         if t == "chat":
             who = m.get("from") or "?"
-            line = ("[系统] " if m.get("sys") else "") + who + "：" + (m.get("text") or "")
+            if m.get("sys"):
+                line = "[系统] " + (m.get("text") or "")
+            else:
+                line = who + "：" + (m.get("text") or "")
             if self.screen == "game":
                 self.append_room(line)
             else:
