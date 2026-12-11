@@ -188,7 +188,11 @@ body.solo-local .bag-block, body.solo-local .mute-btn { display: none !important
             <input id="newRoomPass" maxlength="32" placeholder="密码（可选）" data-i18n-ph="passOptional">
             <button id="createRoomBtn" data-i18n="createJoin">创建并自动加入</button>
           </div>
-          <div class="create-room" style="margin-top:10px">
+        </div>
+
+        <div id="soloBox">
+          <h3 style="margin-top:18px" data-i18n="soloBoxTitle">🤖 单人模式（离线，不联网）</h3>
+          <div class="create-room">
             <select id="soloBot" class="solo-bot" data-i18n-title="soloDiffTip">
               <option value="easy" data-i18n="soloDiffEasy">简单</option>
               <option value="normal" selected data-i18n="soloDiffNormal">普通</option>
@@ -197,6 +201,7 @@ body.solo-local .bag-block, body.solo-local .mute-btn { display: none !important
             </select>
             <button id="soloBtn" style="flex:1" data-i18n="solo">🤖 单人模式</button>
           </div>
+          <p class="set-tip" data-i18n="soloBoxTip">不连服务器、0 延迟，游客也能玩；分数只算本局，不上排行榜。</p>
         </div>
 
         <!-- 大厅聊天 -->
@@ -457,14 +462,14 @@ body.solo-local .bag-block, body.solo-local .mute-btn { display: none !important
 })();
 </script>
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
-<script src="i18n.js?v=20261120a"></script>
+<script src="i18n.js?v=20261211b"></script>
 <script src="lang-late.js?v=20261208a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261206b"></script>
 <script src="pai-table.js?v=20261211a"></script>
 <script src="pai.js?v=20261211a"></script>
 <script src="solo-local.js?v=20261211a"></script>
-<script src="game.js?v=20261211a"></script>
+<script src="game.js?v=20261211b"></script>
   <script src="festive.js?v=20261209c"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261206c"></script>

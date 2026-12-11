@@ -1368,11 +1368,11 @@
 
   // —— 第二批：游客提示条、游客标签、官方徽章、单人房标题 ——
   var PATCH2 = {
-    'en': { guestTip:'🎮 Guest mode: no lobby chat · join others’ rooms only · scores not ranked · nothing saved', guestTag:'Guest', offBadge:'✓ Official', soloRoomName:'{name}’s solo room' },
-    'zh-CN': { guestTip:'🎮 游客模式：不能在大厅发言 · 只能加入别人的房间 · 成绩不上排行榜 · 不留记录', guestTag:'游客', offBadge:'✓ 官方', soloRoomName:'{name} 的单人房' },
-    'zh-TW': { guestTip:'🎮 遊客模式：不能在大廳發言 · 只能加入別人的房間 · 成績不上排行榜 · 不留紀錄', guestTag:'遊客', offBadge:'✓ 官方', soloRoomName:'{name} 的單人房' },
-    'ja': { guestTip:'🎮 ゲストモード：ロビーでは発言不可 · 他の人のルームに参加のみ · ランキング対象外 · 記録は保存されません', guestTag:'ゲスト', offBadge:'✓ 公式', soloRoomName:'{name} のソロルーム' },
-    'ko': { guestTip:'🎮 게스트 모드: 로비 채팅 불가 · 다른 사람 방에만 참가 · 순위 미반영 · 기록 저장 안 됨', guestTag:'게스트', offBadge:'✓ 공식', soloRoomName:'{name}의 솔로 방' },
+    'en': { guestTip:'🎮 Guest mode: no lobby chat · join others’ rooms only · scores not ranked · nothing saved · offline solo available', guestTag:'Guest', offBadge:'✓ Official', soloRoomName:'{name}’s solo room' },
+    'zh-CN': { guestTip:'🎮 游客模式：不能在大厅发言 · 只能加入别人的房间 · 成绩不上排行榜 · 不留记录 · 可玩离线单人', guestTag:'游客', offBadge:'✓ 官方', soloRoomName:'{name} 的单人房' },
+    'zh-TW': { guestTip:'🎮 遊客模式：不能在大廳發言 · 只能加入別人的房間 · 成績不上排行榜 · 不留紀錄 · 可玩離線單人', guestTag:'遊客', offBadge:'✓ 官方', soloRoomName:'{name} 的單人房' },
+    'ja': { guestTip:'🎮 ゲストモード：ロビーでは発言不可 · 他の人のルームに参加のみ · ランキング対象外 · 記録は保存されません · オフラインソロ可', guestTag:'ゲスト', offBadge:'✓ 公式', soloRoomName:'{name} のソロルーム' },
+    'ko': { guestTip:'🎮 게스트 모드: 로비 채팅 불가 · 다른 사람 방에만 참가 · 순위 미반영 · 기록 저장 안 됨 · 오프라인 솔로 가능', guestTag:'게스트', offBadge:'✓ 공식', soloRoomName:'{name}의 솔로 방' },
     'es': { guestTip:'🎮 Modo invitado: sin chat en el vestíbulo · solo unirse a salas ajenas · sin ranking · no se guarda nada', guestTag:'Invitado', offBadge:'✓ Oficial', soloRoomName:'Sala individual de {name}' },
     'fr': { guestTip:'🎮 Mode invité : pas de chat dans le hall · rejoins les salles des autres · pas de classement · rien n’est sauvegardé', guestTag:'Invité', offBadge:'✓ Officiel', soloRoomName:'Salle solo de {name}' },
     'de': { guestTip:'🎮 Gastmodus: kein Lobby-Chat · nur fremden Räumen beitreten · kein Ranking · nichts wird gespeichert', guestTag:'Gast', offBadge:'✓ Offiziell', soloRoomName:'Solo-Raum von {name}' },
@@ -1578,6 +1578,20 @@
   };
   // 补丁 1.8：单人模式改成本地跑，开局那句提示也要能翻译
   var SOLO_PATCH = {
+    soloBoxTitle: {
+      'zh-CN': '🤖 单人模式（离线，不联网）',
+      'zh-TW': '🤖 單人模式（離線，不連網）',
+      'en': '🤖 Solo mode (offline, no server)',
+      'ja': '🤖 ソロモード（オフライン・サーバー不要）',
+      'ko': '🤖 솔로 모드 (오프라인, 서버 불필요)'
+    },
+    soloBoxTip: {
+      'zh-CN': '不连服务器、0 延迟，游客也能玩；分数只算本局，不上排行榜。',
+      'zh-TW': '不連伺服器、0 延遲，遊客也能玩；分數只算本局，不上排行榜。',
+      'en': 'Runs fully offline at 0 ms — guests welcome. Score counts for this round only, not on the leaderboard.',
+      'ja': 'サーバー不要・0msで動作、ゲストも遊べます。スコアはこの回のみでランキングには載りません。',
+      'ko': '서버 없이 0ms로 동작하며 게스트도 플레이할 수 있습니다. 점수는 이번 판만 반영되고 순위표에는 오르지 않습니다.'
+    },
     soloDeadHint: {
       'zh-CN': '你撞死了，按空格再来',
       'zh-TW': '你撞死了，按空格再來',
