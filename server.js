@@ -1576,13 +1576,13 @@ const AI_KEY = process.env.AI_KEY || '';
 const AI_MODEL = process.env.AI_MODEL || '';
 const AI_BASE = process.env.AI_BASE || '';
 const AI_PRESETS = {
-  zhipu:       { base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4v-flash' },
-  siliconflow: { base: 'https://api.siliconflow.cn/v1',        model: 'Qwen/Qwen2-VL-7B-Instruct' }
+  zhipu:       { base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4.6v-flash', fallback: ['glm-4v-flash'] },
+  siliconflow: { base: 'https://api.siliconflow.cn/v1',        model: 'Qwen/Qwen2-VL-7B-Instruct', fallback: [] }
 };
 const AI_PROMPT = '你是游戏头像审核员。判断这张图能不能当头像：色情裸露、性暗示、暴力血腥、恐怖惊悚、辱骂或仇恨符号，判为不合格；普通人物、卡通、风景、宠物都合格。只输出一行 JSON，不要解释：{"safe":true,"nsfw":0.02,"why":"卡通人物"}（safe 为布尔，nsfw 为 0~1 的小数，why 不超过 10 个字的中文原因）。';
 function aiTarget(){
   const p = AI_PRESETS[AI_PROVIDER];
-  if (p && AI_KEY) return { kind: 'vl', base: AI_BASE || p.base, model: AI_MODEL || p.model };
+  if (p && AI_KEY) return { kind: 'vl', base: AI_BASE || p.base, model: AI_MODEL || p.model, fallback: AI_MODEL ? [] : (p.fallback || []) };
   if (MODERATION_URL) return { kind: 'url', base: MODERATION_URL, model: 'custom' };
   return null;
 }
@@ -1605,19 +1605,26 @@ async function aiAvatarCheck(av){
       if (j && typeof j.nsfw === 'number') return { ok: j.nsfw < NSFW_BLOCK, skipped: false, score: j.nsfw };
       return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'bad response' };
     }
-    // 视觉模型：把图直接丢给模型，让它按固定 JSON 回答
-    const r = await fetch(tgt.base.replace(/\/+$/, '') + '/chat/completions', {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
-      body: JSON.stringify({
-        model: tgt.model, temperature: 0, stream: false, max_tokens: 160,
-        messages: [{ role: 'user', content: [
-          { type: 'image_url', image_url: { url: av } },
-          { type: 'text', text: AI_PROMPT }
-        ] }]
-      })
-    });
-    const j = await r.json().catch(() => null);
+    // 视觉模型：把图直接丢给模型，让它按固定 JSON 回答（首选模型不可用时自动退到备用模型）
+    const models = [tgt.model, ...(tgt.fallback || [])];
+    let r, j = null;
+    for (let i = 0; i < models.length; i++){
+      r = await fetch(tgt.base.replace(/\/+$/, '') + '/chat/completions', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+        body: JSON.stringify({
+          model: models[i], temperature: 0, stream: false, max_tokens: 160,
+          messages: [{ role: 'user', content: [
+            { type: 'image_url', image_url: { url: av } },
+            { type: 'text', text: AI_PROMPT }
+          ] }]
+        })
+      });
+      j = await r.json().catch(() => null);
+      const okMsg = j && j.choices && j.choices[0] && j.choices[0].message;
+      if (okMsg || i === models.length - 1) break;
+      console.warn('[avatar] 模型 ' + models[i] + ' 不可用，换下一个：', JSON.stringify(j && j.error || j).slice(0, 160));
+    }
     const msg = j && j.choices && j.choices[0] && j.choices[0].message;
     let txt = msg && msg.content;
     if (Array.isArray(txt)) txt = txt.map(x => (x && (x.text || x.content)) || '').join('');
@@ -2135,7 +2142,7 @@ async function handleApi(req, res, urlPath){
       });
       code = r.status; reachable = true;
     } catch (e) { err = String(e.message || e); }
-    return sendJSON(res, 200, { ok:true, ai:true, provider: tgt.kind === 'vl' ? AI_PROVIDER : 'custom', model: tgt.model,
+    return sendJSON(res, 200, { ok:true, ai:true, provider: tgt.kind === 'vl' ? AI_PROVIDER : 'custom', model: tgt.model, fallback: tgt.fallback || [],
       failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
   }
   // 邮箱发信自检：只报「有没有」不报值，方便排查线上配置

@@ -1879,11 +1879,12 @@ async function shrinkToAvatar(file){
     const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);   // jpeg 没有透明通道，先铺白底
     const k = Math.max(S / img.width, S / img.height);
     const w = img.width * k, h = img.height * k;
     g.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
-    let q = 0.86, out = c.toDataURL('image/webp', q);
-    while (out.length > 58000 && q > 0.4){ q -= 0.12; out = c.toDataURL('image/webp', q); }
+    let q = 0.9, out = c.toDataURL('image/jpeg', q);
+    while (out.length > 58000 && q > 0.4){ q -= 0.12; out = c.toDataURL('image/jpeg', q); }
     if (out.length > 68000) throw new Error('too big');
     return out;
   } finally { URL.revokeObjectURL(url); }
