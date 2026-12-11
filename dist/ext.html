@@ -150,6 +150,21 @@
   .note.warn b { color: #fbbf24; }
   footer { text-align: center; color: #5c6685; font-size: 13px; margin-top: 40px; line-height: 1.8; }
 
+
+  .lang-bar { position: absolute; top: -24px; inset-inline-end: 0; z-index: 10; display: flex; align-items: center; gap: 6px; }
+  .lang-globe { font-size: 15px; line-height: 1; }
+  .lang-sel {
+    min-height: 32px; max-width: 200px; padding: 6px 26px 6px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+    color: var(--text); font-size: 13px; cursor: pointer; outline: none;
+    -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238b94b8'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center;
+  }
+  .lang-sel:hover, .lang-sel:focus { border-color: var(--accent); }
+  .lang-sel option { background: var(--card); color: var(--text); }
+  .more { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
   @media (max-width: 640px) {
     body { padding: 36px 16px 26px; }
     h1 { font-size: 31px; }
@@ -160,6 +175,7 @@
     .smart-name { font-size: 21px; }
     .smart-btn { width: 100%; text-align: center; padding: 15px 22px; font-size: 16px; }
     .card .meta { min-height: 0; }
+    .lang-bar { position: static; text-align: right; margin-bottom: 14px; justify-content: flex-end; }
   }
 </style>
 <link rel="icon" href="favicon.png" type="image/png">
@@ -168,12 +184,17 @@
 <body>
 <div class="container">
 
+  <div class="lang-bar">
+    <span class="lang-globe" aria-hidden="true">🌐</span>
+    <select id="langSel" class="lang-sel" aria-label="Language"></select>
+  </div>
+
   <header>
-    <h1><span class="emoji">🐍</span> <span class="grad">浮窗扩展</span></h1>
-    <p class="subtitle">装一次，任意网页右下角浮个小窗玩 · 电脑版 / 手机版自动挑</p>
+    <h1><span class="emoji">🐍</span> <span class="grad" data-i18n="extH1">浮窗扩展</span></h1>
+    <p class="subtitle" data-i18n="extSub">装一次，任意网页右下角浮个小窗玩 · 电脑版 / 手机版自动挑</p>
     <div class="quick-play">
       <a href="#" id="mainDl" class="btn-primary">⬇️ 下载我的浏览器版</a>
-      <a href="/play" class="btn-secondary">🖥️ 先去玩网页版</a>
+      <a href="/play" class="btn-secondary" data-i18n="extPlayWeb">🖥️ 先去玩网页版</a>
     </div>
   </header>
 
@@ -181,47 +202,57 @@
   <div class="smart" id="smartBox">
     <div class="smart-icon" id="smartIcon">🌐</div>
     <div class="smart-text">
-      <div class="smart-label">检测到你的浏览器</div>
+      <div class="smart-label" data-i18n="extDetected">检测到你的浏览器</div>
       <div class="smart-name" id="smartName">—</div>
-      <div class="smart-tip" id="smartTip">点一下，直接下载对应的安装包</div>
+      <div class="smart-tip" data-i18n="extDetectTip">点一下，直接下载对应的安装包</div>
     </div>
     <a href="#" id="smartBtn" class="smart-btn">下载</a>
   </div>
 
   <!-- ============ 五个版本 ============ -->
   <section>
-    <h2>🧩 五个浏览器版本</h2>
+    <h2 data-i18n="extFive">🧩 五个浏览器版本</h2>
     <div class="grid" id="grid"></div>
   </section>
 
   <!-- ============ 装法 ============ -->
   <section>
-    <h2>📦 安装方法</h2>
+    <h2 data-i18n="extInstall">📦 安装方法</h2>
+
     <div class="note">
       <b>Chrome / Edge / Opera</b><br>
-      下载 zip → 解压到一个固定文件夹 → 打开 <code>chrome://extensions</code>（Edge 是 <code>edge://extensions</code>，Opera 是 <code>opera://extensions</code>）→ 打开右上角「开发者模式」→「加载已解压的扩展程序」→ 选那个文件夹。文件夹别删，删了扩展就没了。
+      <span data-i18n="extS1Lead">下载 zip → 解压到一个固定文件夹 → 打开扩展管理页：</span>
+      <div class="more"><code>chrome://extensions</code> · <code>edge://extensions</code> · <code>opera://extensions</code></div>
+      <span data-i18n="extS1Tail">→ 打开右上角「开发者模式」→「加载已解压的扩展程序」→ 选那个文件夹。文件夹别删，删了扩展就没了。</span>
     </div>
+
     <div class="note">
       <b>Firefox</b><br>
-      下载 xpi → 地址栏输入 <code>about:debugging#/runtime/this-firefox</code> →「临时载入附加组件」→ 选那个 xpi。临时载入每次重启浏览器要重做，想长期用得走 AMO 签名。
+      <span data-i18n="extS2Lead">下载 xpi → 地址栏输入：</span>
+      <div class="more"><code>about:debugging#/runtime/this-firefox</code></div>
+      <span data-i18n="extS2Tail">→「临时载入附加组件」→ 选那个 xpi。临时载入每次重启浏览器都要重做，想长期用得走 AMO 签名。</span>
     </div>
+
     <div class="note">
       <b>Safari</b><br>
-      下载 Xcode 工程 → 解压后 <b>把 <code>safari-proj/</code> 和 <code>safari/</code> 两个目录放在同一层，别单独把工程拖出来</b>（工程是按相对路径引用 <code>safari/</code> 里的源文件的，挪走就报 "couldn't be opened because there is no such file"）→ 用 Xcode 打开 <code>safari-proj/SnakeOnline Float/SnakeOnline Float.xcodeproj</code> → Signing & Capabilities 里选自己的团队 → Run 一次 → 再到 Safari「设置 → 扩展」里勾上。免费 Apple ID 也能签，证书 7 天过期，过期重跑一次。
+      <span data-i18n="extS3Lead">下载 Xcode 工程 → 解压后把 safari-proj/ 和 safari/ 放在同一层（工程按相对路径引用 safari/ 里的文件，挪走就报错）→ 用 Xcode 打开 safari-proj/SnakeOnline Float/SnakeOnline Float.xcodeproj → Signing &amp; Capabilities 里选自己的团队 → Run 一次</span>
+      <span data-i18n="extS3Tail">→ 再到 Safari「设置 → 扩展」里勾上。免费 Apple ID 也能签，证书 7 天过期，过期重跑一次。</span>
     </div>
   </section>
 
   <section>
     <div class="note warn">
-      <b>💡 说明</b><br>
-      扩展里内置了兼容层：同一个包能跑五个浏览器，运行时自动识别浏览器、自动选电脑版或手机版，面板标题会写当前浏览器名。
-      少数网站自己写死了 iframe 白名单，面板会是空白，点标题栏的 <b>⧉</b> 在新标签页玩即可。
+      <b data-i18n="extNoteTitle">💡 说明</b><br>
+      <span data-i18n="extNote1">扩展里内置了兼容层：同一个包能跑五个浏览器，运行时自动识别浏览器、自动选电脑版或手机版，面板标题会写当前浏览器名。</span><br>
+      <span data-i18n="extNote2">少数网站自己写死了 iframe 白名单，面板会是空白，点标题栏的 ⧉ 在新标签页玩即可。</span>
     </div>
   </section>
 
-  <footer>🐍 联机贪吃蛇 · 多人实时对战 · 支持 50ms 超快模式<br><a href="/" style="color:#8f9ab8">返回下载中心</a> · <span style="opacity:.65;font-size:12px">© 2026 Nie Qizhong</span></footer>
+  <footer><span data-i18n="dlFooter">🐍 联机贪吃蛇 · 多人实时对战 · 支持 50ms 超快模式</span><br><a href="/" style="color:#8f9ab8" data-i18n="extBack">返回下载中心</a> · <span style="opacity:.65;font-size:12px">© 2026 Nie Qizhong</span></footer>
 </div>
 
+<script src="i18n.js?v=20261211a"></script>
+<script src="ext-lang.js?v=20261211a"></script>
 <script>
 // 自动识别浏览器：先看 UA，认不出再按 API 特征兜底
 function detect(){
@@ -236,37 +267,46 @@ function detect(){
 }
 
 const INFO = {
-  chrome:  { name: 'Chrome',  icon: '🟢', file: 'SnakeOnline-ext-chrome.zip',  hint: 'Chromium 内核，开发者模式加载已解压的扩展', mv: 'Manifest V3' },
-  edge:    { name: 'Edge',    icon: '🔵', file: 'SnakeOnline-ext-edge.zip',    hint: '和 Chrome 同源，edge://extensions 里加载',   mv: 'Manifest V3' },
-  opera:   { name: 'Opera',   icon: '🔴', file: 'SnakeOnline-ext-opera.zip',   hint: 'opera://extensions 里加载已解压的扩展',       mv: 'Manifest V3' },
-  firefox: { name: 'Firefox', icon: '🦊', file: 'SnakeOnline-ext-firefox.xpi', hint: 'about:debugging 临时载入，或上架 AMO 签名',   mv: 'Manifest V2' },
-  safari:  { name: 'Safari',  icon: '🧭', file: 'SnakeOnline-ext-safari-xcode.zip', hint: '需要 Xcode，用 Apple ID 签一次名',      mv: 'Xcode 工程' }
+  chrome:  { name: 'Chrome',  icon: '🟢', file: 'SnakeOnline-ext-chrome.zip',  key: 'extHChrome',  mv: 'Manifest V3' },
+  edge:    { name: 'Edge',    icon: '🔵', file: 'SnakeOnline-ext-edge.zip',    key: 'extHEdge',    mv: 'Manifest V3' },
+  opera:   { name: 'Opera',   icon: '🔴', file: 'SnakeOnline-ext-opera.zip',   key: 'extHOpera',   mv: 'Manifest V3' },
+  firefox: { name: 'Firefox', icon: '🦊', file: 'SnakeOnline-ext-firefox.xpi', key: 'extHFirefox', mv: 'Manifest V2' },
+  safari:  { name: 'Safari',  icon: '🧭', file: 'SnakeOnline-ext-safari-xcode.zip', key: 'extHSafari', mvKey: 'extMvXcode' }
 };
 
+const ORDER = ['chrome', 'edge', 'opera', 'firefox', 'safari'];
 const me = detect();
-const cur = INFO[me];
-document.getElementById('smartIcon').textContent = cur.icon;
-document.getElementById('smartName').textContent = cur.name;
-const mainDl = document.getElementById('mainDl');
-mainDl.href = '/ext/' + cur.file;
-mainDl.textContent = '⬇️ 下载 ' + cur.name + ' 版';
-const smartBtn = document.getElementById('smartBtn');
-smartBtn.href = '/ext/' + cur.file;
-smartBtn.textContent = '下载 ' + cur.name + ' 版';
+const T = (k, v) => window.t(k, v);
 
-const order = ['chrome', 'edge', 'opera', 'firefox', 'safari'];
-document.getElementById('grid').innerHTML = order.map(id => {
-  const it = INFO[id];
-  const fit = id === me;
-  return '<div class="card' + (fit ? ' fit' : '') + '">' +
-    '<span class="fit-badge">✓ 适合你</span>' +
-    '<div class="name">' + it.icon + ' ' + it.name + '</div>' +
-    '<div class="meta">' + it.hint + '<br>' + it.mv + '</div>' +
-    '<div class="fname">' + it.file + '</div>' +
-    '<a href="/ext/' + it.file + '">下载</a>' +
-    (id === 'safari' ? '<a href="/ext/SnakeOnline-ext-safari.zip" class="ghost">只要源码</a>' : '') +
-    '</div>';
-}).join('');
+function render(){
+  const cur = INFO[me];
+  document.getElementById('smartIcon').textContent = cur.icon;
+  document.getElementById('smartName').textContent = cur.name;
+  const mainDl = document.getElementById('mainDl');
+  mainDl.href = '/ext/' + cur.file;
+  mainDl.textContent = T('extDlMine');
+  const smartBtn = document.getElementById('smartBtn');
+  smartBtn.href = '/ext/' + cur.file;
+  smartBtn.textContent = T('extDlBtn', { b: cur.name });
+
+  document.getElementById('grid').innerHTML = ORDER.map(id => {
+    const it = INFO[id];
+    const fit = id === me;
+    const mv = it.mvKey ? T(it.mvKey) : it.mv;
+    return '<div class="card' + (fit ? ' fit' : '') + '">' +
+      '<span class="fit-badge">' + T('extFit') + '</span>' +
+      '<div class="name">' + it.icon + ' ' + it.name + '</div>' +
+      '<div class="meta">' + T(it.key) + '<br>' + mv + '</div>' +
+      '<div class="fname">' + it.file + '</div>' +
+      '<a href="/ext/' + it.file + '">' + T('extDl') + '</a>' +
+      (id === 'safari' ? '<a href="/ext/SnakeOnline-ext-safari.zip" class="ghost">' + T('extSrcOnly') + '</a>' : '') +
+      '</div>';
+  }).join('');
+}
+
+render();
+// 语言切换后：静态文案由 i18n.js 的 applyI18n 处理，这里重画带浏览器名的卡片和按钮
+window.addEventListener('snakelangchange', render);
 </script>
 </body>
 </html>
