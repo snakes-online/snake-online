@@ -2089,6 +2089,20 @@ async function handleApi(req, res, urlPath){
   if (req.method === 'GET' && urlPath === '/api/scores'){
     return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, av: avatarOf(x.u), fr: frameIdOf(x.u), off: isOfficial(x.u) }))});
   }
+  // 头像审核自检：从服务器这一侧探一下审核服务通不通（不看玩家本地网络）
+  if (req.method === 'GET' && urlPath === '/api/ai-status'){
+    const t0 = Date.now();
+    let reachable = false, code = 0, err = '';
+    if (HF_TOKEN || MODERATION_URL){
+      try {
+        const u = MODERATION_URL || 'https://api-inference.huggingface.co/';
+        const r = await fetch(u, { method: 'GET', signal: AbortSignal.timeout(3500) });
+        code = r.status; reachable = true;
+      } catch (e) { err = String(e.message || e); }
+    }
+    return sendJSON(res, 200, { ok:true, ai: !!(HF_TOKEN || MODERATION_URL), model: HF_TOKEN ? NSFW_MODEL : (MODERATION_URL || ''),
+      failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
+  }
   // 邮箱发信自检：只报「有没有」不报值，方便排查线上配置
   if (req.method === 'GET' && urlPath === '/api/mail-status'){
     return sendJSON(res, 200, {
