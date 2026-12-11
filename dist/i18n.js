@@ -1558,6 +1558,34 @@
     }
   })();
 
+  // 补丁 1.7：人机验证的几句话（以前只写死了中文，英文界面里会漏出中文）
+  var HC_PATCH = {
+    hcLoadFail: {
+      'zh-CN': '人机验证没加载出来，点这里重试',
+      'zh-TW': '人機驗證沒載入出來，點這裡重試',
+      'en': 'The human check did not load, tap here to retry'
+    },
+    hcLoading: {
+      'zh-CN': '人机验证还在加载，等它出来点一下再登录',
+      'zh-TW': '人機驗證還在載入，等它出來點一下再登入',
+      'en': 'The human check is still loading — tap it once it appears, then log in'
+    },
+    hcInFrame: {
+      'zh-CN': '浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录',
+      'zh-TW': '浮窗裡人機驗證載入不出來：點「遊客試玩」直接玩，或點右上角 ⧉ 在新分頁登入',
+      'en': 'The human check cannot load inside the floating window: use “Play as guest”, or click ⧉ at the top right to log in in a new tab'
+    }
+  };
+  (function () {
+    for (var k in HC_PATCH) {
+      if (!Object.prototype.hasOwnProperty.call(HC_PATCH, k)) continue;
+      for (var lk in TRANSLATIONS) {
+        if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, lk)) continue;
+        TRANSLATIONS[lk][k] = HC_PATCH[k][lk] || HC_PATCH[k].en;
+      }
+    }
+  })();
+
   function applyI18n(root){
     root = root || document;
     var list, i, el;

@@ -283,7 +283,7 @@ function capFail(onClick){
   // 在浮窗里（iframe 中）极验经常拉不起来，别让人对着空白发呆，直接给条能走的路
   const inFrame = window.top !== window.self;
   if (inFrame){
-    hcNotice('浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录', null);
+    hcNotice(tt('hcInFrame', '浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录'), null);
     return;
   }
   hcNotice(tt('hcLoadFail', '人机验证没加载出来，点这里重试'), onClick || function(){ setupHcaptcha(); });
@@ -537,8 +537,8 @@ async function doAuth(){
     const inFrame = window.top !== window.self;
     $('authErr').textContent = empty
       ? (inFrame
-          ? '浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录'
-          : '人机验证还在加载，等它出来点一下再登录')
+          ? tt('hcInFrame', '浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录')
+          : tt('hcLoading', '人机验证还在加载，等它出来点一下再登录'))
       : tt('hcNeed', '请先完成上方的人机验证');
     return;
   }
