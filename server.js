@@ -1588,9 +1588,68 @@ function aiTarget(){
 }
 const NSFW_FAIL_CLOSED = String(process.env.NSFW_FAIL_CLOSED || '') === '1';
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
+const BLOCK_LEVELS = new Set(['BLOCK', 'REJECT', 'HIGH']);
+
+// 智谱专用内容安全接口：POST /paas/v4/moderations，直接给 PASS/REVIEW/BLOCK/REJECT/HIGH
+async function zhipuModerations(av, signal){
+  const base = (AI_BASE || AI_PRESETS.zhipu.base).replace(/\/+$/, '');
+  const r = await fetch(base + '/moderations', {
+    method: 'POST', signal,
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+    body: JSON.stringify({ model: 'moderation', input: { type: 'image_url', image_url: { url: av } } })
+  });
+  const j = await r.json().catch(() => null);
+  if (!j || !Array.isArray(j.result_list)){
+    console.warn('[avatar] 内容安全接口不可用，改用视觉模型：', JSON.stringify((j && j.error) || j).slice(0, 160));
+    return null;
+  }
+  const levels = j.result_list.map(x => String(x.risk_level || '').toUpperCase());
+  const risks = [...new Set(j.result_list.flatMap(x => x.risk_type || []))].join(',');
+  const block = levels.some(l => BLOCK_LEVELS.has(l));
+  const review = levels.includes('REVIEW');
+  if (block) return { ok: false, skipped: false, score: 1, reason: risks.slice(0, 20) || '违规' };
+  return { ok: true, skipped: false, score: review ? 0.5 : 0, reason: risks.slice(0, 20), review };
+}
+
+// 视觉模型兜底：让模型按固定 JSON 回答（首选模型不可用时自动退到备用模型）
+async function vlModerate(av, tgt, signal){
+  const models = [tgt.model, ...(tgt.fallback || [])];
+  let j = null;
+  for (let i = 0; i < models.length; i++){
+    const r = await fetch(tgt.base.replace(/\/+$/, '') + '/chat/completions', {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+      body: JSON.stringify({
+        model: models[i], temperature: 0, stream: false, max_tokens: 160,
+        messages: [{ role: 'user', content: [
+          { type: 'image_url', image_url: { url: av } },
+          { type: 'text', text: AI_PROMPT }
+        ] }]
+      })
+    });
+    j = await r.json().catch(() => null);
+    if (j && j.choices && j.choices[0] && j.choices[0].message) break;
+    if (i < models.length - 1) console.warn('[avatar] 模型 ' + models[i] + ' 不可用，换下一个：', JSON.stringify((j && j.error) || j).slice(0, 160));
+  }
+  const msg = j && j.choices && j.choices[0] && j.choices[0].message;
+  let txt = msg && msg.content;
+  if (Array.isArray(txt)) txt = txt.map(x => (x && (x.text || x.content)) || '').join('');
+  if (typeof txt !== 'string' || !txt){
+    const why = (j && j.error && (j.error.message || j.error.code)) || '';
+    return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'vl bad response: ' + String(why).slice(0, 160) };
+  }
+  const m = txt.replace(/```[a-z]*/gi, '').match(/\{[\s\S]*\}/);
+  let o = null;
+  try { o = m ? JSON.parse(m[0]) : null; } catch {}
+  if (!o || (typeof o.safe !== 'boolean' && typeof o.nsfw !== 'number'))
+    return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'vl unparsable: ' + txt.slice(0, 80) };
+  const nsfw = Number(o.nsfw || 0);
+  return { ok: o.safe !== false && nsfw < NSFW_BLOCK, skipped: false, score: nsfw, reason: String(o.why || '').slice(0, 20) };
+}
+
 async function aiAvatarCheck(av){
   const tgt = aiTarget();
-  if (!tgt) return { ok: true, skipped: true, offline: false };  // 没配审核服务：不算「连不上」
+  if (!tgt) return { ok: true, skipped: true, offline: false };   // 没配审核服务：不算「连不上」
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
   try {
@@ -1605,40 +1664,12 @@ async function aiAvatarCheck(av){
       if (j && typeof j.nsfw === 'number') return { ok: j.nsfw < NSFW_BLOCK, skipped: false, score: j.nsfw };
       return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'bad response' };
     }
-    // 视觉模型：把图直接丢给模型，让它按固定 JSON 回答（首选模型不可用时自动退到备用模型）
-    const models = [tgt.model, ...(tgt.fallback || [])];
-    let r, j = null;
-    for (let i = 0; i < models.length; i++){
-      r = await fetch(tgt.base.replace(/\/+$/, '') + '/chat/completions', {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
-        body: JSON.stringify({
-          model: models[i], temperature: 0, stream: false, max_tokens: 160,
-          messages: [{ role: 'user', content: [
-            { type: 'image_url', image_url: { url: av } },
-            { type: 'text', text: AI_PROMPT }
-          ] }]
-        })
-      });
-      j = await r.json().catch(() => null);
-      const okMsg = j && j.choices && j.choices[0] && j.choices[0].message;
-      if (okMsg || i === models.length - 1) break;
-      console.warn('[avatar] 模型 ' + models[i] + ' 不可用，换下一个：', JSON.stringify(j && j.error || j).slice(0, 160));
+    // 智谱：先走专用内容安全（快且准），接口不可用再退到视觉模型
+    if (AI_PROVIDER === 'zhipu'){
+      const m = await zhipuModerations(av, ctrl.signal);
+      if (m) return m;
     }
-    const msg = j && j.choices && j.choices[0] && j.choices[0].message;
-    let txt = msg && msg.content;
-    if (Array.isArray(txt)) txt = txt.map(x => (x && (x.text || x.content)) || '').join('');
-    if (typeof txt !== 'string' || !txt){
-      const why = (j && j.error && (j.error.message || j.error.code)) || (r.status + '');
-      return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'vl bad response: ' + String(why).slice(0, 160) };
-    }
-    const m = txt.replace(/```[a-z]*/gi, '').match(/\{[\s\S]*\}/);
-    let o = null;
-    try { o = m ? JSON.parse(m[0]) : null; } catch {}
-    if (!o || (typeof o.safe !== 'boolean' && typeof o.nsfw !== 'number')) return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'vl unparsable: ' + txt.slice(0, 80) };
-    const nsfw = Number(o.nsfw || 0);
-    const safe = o.safe !== false && nsfw < NSFW_BLOCK;
-    return { ok: safe, skipped: false, score: nsfw, reason: String(o.why || '').slice(0, 20) };
+    return await vlModerate(av, tgt, ctrl.signal);
   } catch (e) {
     // 网络不通/超时：默认放行（进人工队列），开了 NSFW_FAIL_CLOSED 就拒绝
     return { ok: !NSFW_FAIL_CLOSED, skipped: true, offline: true, err: String(e.message || e) };
@@ -1960,7 +1991,8 @@ async function handleApi(req, res, urlPath){
       }
       // 先审后展示：只存「待审」，管理员通过后才真正换上去
       a.avp = av; a.avpts = Date.now();
-      pushReview(u, av, chk.skipped ? (chk.offline ? 'ai-offline' : 'no-ai') : 'ai-ok:' + Number(chk.score || 0).toFixed(2));
+      pushReview(u, av, chk.skipped ? (chk.offline ? 'ai-offline' : 'no-ai')
+        : (chk.review ? 'ai-review' + (chk.reason ? ':' + chk.reason : '') : 'ai-ok:' + Number(chk.score || 0).toFixed(2)));
       accounts.set(u, a);
       saveUsers();
       return sendJSON(res, 200, {ok:true, av, pending:true});
@@ -2133,17 +2165,31 @@ async function handleApi(req, res, urlPath){
     const tgt = aiTarget();
     if (!tgt) return sendJSON(res, 200, { ok:true, ai:false, msg:'未配置审核服务，头像上传后先进待审', reachable:false, code:0, ms:0, err:'' });
     const t0 = Date.now();
-    let reachable = false, code = 0, err = '';
+    const zhipuMode = tgt.kind === 'vl' && AI_PROVIDER === 'zhipu';
+    let reachable = false, code = 0, err = '', level = '';
     try {
-      const r = await fetch(tgt.base.replace(/\/+$/, '') + (tgt.kind === 'url' ? '' : '/chat/completions'), {
-        method: tgt.kind === 'url' ? 'GET' : 'POST', signal: AbortSignal.timeout(6000),
-        headers: { 'content-type': 'application/json', ...(tgt.kind === 'url' ? (MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) : { authorization: 'Bearer ' + AI_KEY }) },
-        ...(tgt.kind === 'url' ? {} : { body: JSON.stringify({ model: tgt.model, messages: [], max_tokens: 1 }) })
-      });
+      const base = tgt.base.replace(/\/+$/, '');
+      const r = zhipuMode
+        ? await fetch(base + '/moderations', {
+            method: 'POST', signal: AbortSignal.timeout(6000),
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+            body: JSON.stringify({ model: 'moderation', input: '你好' })
+          })
+        : await fetch(base + (tgt.kind === 'url' ? '' : '/chat/completions'), {
+            method: tgt.kind === 'url' ? 'GET' : 'POST', signal: AbortSignal.timeout(6000),
+            headers: { 'content-type': 'application/json', ...(tgt.kind === 'url' ? (MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) : { authorization: 'Bearer ' + AI_KEY }) },
+            ...(tgt.kind === 'url' ? {} : { body: JSON.stringify({ model: tgt.model, messages: [], max_tokens: 1 }) })
+          });
       code = r.status; reachable = true;
+      if (zhipuMode){
+        const j = await r.json().catch(() => null);
+        level = (j && Array.isArray(j.result_list) && j.result_list[0] && j.result_list[0].risk_level) || '';
+        if (!level) err = JSON.stringify((j && j.error) || j).slice(0, 160);
+      }
     } catch (e) { err = String(e.message || e); }
-    return sendJSON(res, 200, { ok:true, ai:true, provider: tgt.kind === 'vl' ? AI_PROVIDER : 'custom', model: tgt.model, fallback: tgt.fallback || [],
-      failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
+    return sendJSON(res, 200, { ok:true, ai:true, provider: tgt.kind === 'vl' ? AI_PROVIDER : 'custom',
+      model: zhipuMode ? 'moderation' : tgt.model, fallback: tgt.fallback || [],
+      failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, sample: level, err });
   }
   // 邮箱发信自检：只报「有没有」不报值，方便排查线上配置
   if (req.method === 'GET' && urlPath === '/api/mail-status'){
