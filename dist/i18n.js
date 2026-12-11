@@ -1578,6 +1578,13 @@
   };
   // 补丁 1.8：单人模式改成本地跑，开局那句提示也要能翻译
   var SOLO_PATCH = {
+    soloDeadHint: {
+      'zh-CN': '你撞死了，按空格再来',
+      'zh-TW': '你撞死了，按空格再來',
+      'en': 'You crashed — press Space to respawn',
+      'ja': 'ぶつかりました — スペースで復活',
+      'ko': '부딪혔습니다 — 스페이스로 부활'
+    },
     soloOfflineStart: {
       'zh-CN': '本地单人局，没连服务器 · 派派难度 {d}',
       'zh-TW': '本地單人局，沒連伺服器 · 派派難度 {d}',

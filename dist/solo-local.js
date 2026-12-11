@@ -153,7 +153,7 @@
         p.alive = false;
         p.deathReason = dead.get(p);
         dropFoodFromBody(p);
-        if (!p.isBot) emitChat('你撞死了，按空格再来');
+        if (!p.isBot) emitChat('你撞死了，按空格再来', 'soloDeadHint');
       } else {
         p.body.unshift(p.newHead);
         if (eats.has(p)) p.score++;
