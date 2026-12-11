@@ -16,3 +16,6 @@ cf-pages/site/
 *.pem
 extension-preview.png
 snake-online-extension.zip
+
+# 五浏览器打包的中间目录（dist/ext/ 里的安装包要进仓库）
+dist-ext/

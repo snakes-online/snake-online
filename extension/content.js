@@ -3,6 +3,9 @@
 // 再整体缩放塞进面板，所以不管面板拉多大拉多小，页面都是完整的一屏、不会被裁掉。
 (() => {
   if (window.__snakeFloatBooted) return;
+  // 兼容层（compat.js）负责识别浏览器、抹平 chrome.* / browser.* 差异
+  const SNK = globalThis.SNK;
+  if (!SNK || !SNK.api) return;
   window.__snakeFloatBooted = true;
 
   const SITE = 'https://snake-online.us.ci';
@@ -79,7 +82,7 @@
 
   function saveRect() {
     try {
-      chrome.storage.local.set({ [RECT_KEY]: { ...rect } });
+      SNK.storageSet({ [RECT_KEY]: { ...rect } });
     } catch (e) {}
   }
 
@@ -169,7 +172,7 @@
       <div class="panel">
         <div class="bar">
           <span class="dot"></span>
-          <span class="title">贪吃蛇 · 小窗（${IS_MOBILE ? '手机版' : '电脑版'}）</span>
+          <span class="title">贪吃蛇 · 小窗（${IS_MOBILE ? '手机版' : '电脑版'} · ${SNK.name}）</span>
           <button class="btn" data-act="tab" title="在新标签页打开">⧉</button>
           <button class="btn" data-act="min" title="收起 / 展开">–</button>
           <button class="btn" data-act="close" title="关掉（点图标可再叫出来）">×</button>
@@ -256,7 +259,7 @@
 
   async function pushToken() {
     try {
-      const c = await chrome.cookies.get({ url: 'https://snake-online.us.ci', name: 'snakeToken' });
+      const c = await SNK.api.cookies.get({ url: 'https://snake-online.us.ci', name: 'snakeToken' });
       if (!c || !c.value) return;
       frame?.contentWindow?.postMessage(
         { type: 'snakeToken', token: decodeURIComponent(c.value) },
@@ -276,7 +279,7 @@
     host = panel = stage = frame = null;
     window.__snakeFloatBooted = false;
     // 面板是自己关的，后台不知道，得主动说一声把图标上的 ON 灭掉
-    try { chrome.runtime.sendMessage({ type: 'snake-float-closed' }); } catch (e) {}
+    try { SNK.api.runtime.sendMessage({ type: 'snake-float-closed' }); } catch (e) {}
   }
 
   function isVisible() {
@@ -305,12 +308,12 @@
 
   // 用户在别的标签页登录/退出，浮窗这边跟着换令牌
   try {
-    chrome.cookies.onChanged.addListener((info) => {
+    SNK.api.cookies.onChanged.addListener((info) => {
       if (info.cookie && info.cookie.name === 'snakeToken') pushToken();
     });
   } catch (e) {}
 
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  SNK.api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg && msg.type === 'snake-float-toggle') {
       sendResponse({ ok: true, visible: toggle() });
     }
@@ -323,7 +326,7 @@
 
   // 只记住上次的位置和大小，不自动弹出来抢页面；点了图标才建面板
   try {
-    chrome.storage.local.get(RECT_KEY, (v) => {
+    SNK.storageGet(RECT_KEY).then((v) => {
       if (v && v[RECT_KEY]) rect = { ...DEFAULT_RECT, ...v[RECT_KEY] };
     });
   } catch (e) {}

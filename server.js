@@ -3260,7 +3260,8 @@ const server = http.createServer(async (req, res) => {
   }
   // 路径式路由：/play/login、/play/room/房间名 都交给同一个单页应用
   // 手机版同理，/mobile/home、/mobile/room/房间名 → mobile.html
-  if (urlPath === '/play' || urlPath.indexOf('/play/') === 0) urlPath = '/play.html';
+  if (urlPath === '/ext' || urlPath === '/ext.html') urlPath = '/ext.html';
+  else if (urlPath === '/play' || urlPath.indexOf('/play/') === 0) urlPath = '/play.html';
   else if (urlPath === '/mobile' || urlPath.indexOf('/mobile/') === 0) urlPath = '/mobile.html';
   // 只有显式配置了 RELEASES_URL 才把安装包甩给外部，否则按普通静态文件从 dist/ 发
   const reqName = path.basename(urlPath);

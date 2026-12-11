@@ -1536,6 +1536,28 @@
     return s;
   }
 
+  // 补丁 1.6：下载中心的「浏览器扩展」一节（其余语种回落英文）
+  var EXT_PATCH = {
+    dlSecExt: { 'zh-CN':'🧩 浏览器扩展 / 浮窗', 'zh-TW':'🧩 瀏覽器擴充功能 / 浮窗', 'en':'🧩 Browser extensions' },
+    dlExtName: { 'zh-CN':'🐍 浮窗扩展', 'zh-TW':'🐍 浮窗擴充功能', 'en':'🐍 Floating-window extension' },
+    dlExtMeta: {
+      'zh-CN':'任意网页右下角浮个小窗玩 · Chrome / Edge / Opera / Firefox / Safari 通用 · 自动识别浏览器',
+      'zh-TW':'任意網頁右下角浮個小窗玩 · Chrome / Edge / Opera / Firefox / Safari 通用 · 自動識別瀏覽器',
+      'en':'Play in a corner window on any page · Chrome / Edge / Opera / Firefox / Safari · detects your browser'
+    },
+    dlExtGo: { 'zh-CN':'按我的浏览器下载', 'zh-TW':'依我的瀏覽器下載', 'en':'Download for my browser' },
+    dlExtAll: { 'zh-CN':'看全部五个版本', 'zh-TW':'看全部五個版本', 'en':'See all five builds' }
+  };
+  (function () {
+    for (var k in EXT_PATCH) {
+      if (!Object.prototype.hasOwnProperty.call(EXT_PATCH, k)) continue;
+      for (var lk in TRANSLATIONS) {
+        if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, lk)) continue;
+        TRANSLATIONS[lk][k] = EXT_PATCH[k][lk] || EXT_PATCH[k].en;
+      }
+    }
+  })();
+
   function applyI18n(root){
     root = root || document;
     var list, i, el;
