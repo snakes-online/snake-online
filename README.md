@@ -280,3 +280,5 @@ macOS · Windows · Linux · 安卓 · iOS · 网页 · Scratch
 - 接口：`GET /api/frames`（目录 + 已拥有 + 当前框 + 金币）、`POST /api/frame {id}`（换框，必须先拥有）、`POST /api/frame/buy {id}`（花金币解锁并立即换上）。
 - 头像上传会先过 AI 审核。配了环境变量 `HF_TOKEN` 就走 Hugging Face 的 NSFW 图像分类（默认模型 `Falconsai/nsfw_image_detection`，可用 `NSFW_MODEL` 换、`NSFW_BLOCK` 调阈值，默认 0.6 判为不合适直接拒绝）。
 - 没配 `HF_TOKEN` 时头像照收，但会进后台「头像审核」队列（`data/avatar-review.json`，重启不丢），管理员看一眼点「通过」或「下架」。
+- 审核是**服务端**发请求，跟玩家本地网络/代理无关。默认「失败放行」：HF 连不上、超时（`AI_TIMEOUT_MS`，默认 4000）、token 失效时，头像照收并进人工队列，不会出现「全都审核不过」。
+- 想换成别的审核服务：`MODERATION_URL`（POST JSON `{image}`，回 `{ok:true|false}` 或 `{nsfw:0..1}`）+ `MODERATION_KEY`；要严格模式（连不上就拒绝）再加 `NSFW_FAIL_CLOSED=1`。

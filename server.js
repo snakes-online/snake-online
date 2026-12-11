@@ -1568,22 +1568,48 @@ function pushReview(u, av, why){
   while (AV_REVIEW.length > 200) AV_REVIEW.pop();
   saveReview();
 }
+// MODERATION_URL：任意审核接口（POST JSON {image}，返回 {ok:bool} 或 {nsfw:0..1}）
+// NSFW_FAIL_CLOSED=1：审核服务不可用时拒绝上传（默认放行并进人工队列）
+const MODERATION_URL = process.env.MODERATION_URL || '';
+const MODERATION_KEY = process.env.MODERATION_KEY || '';
+const NSFW_FAIL_CLOSED = String(process.env.NSFW_FAIL_CLOSED || '') === '1';
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 4000);
 async function aiAvatarCheck(av){
-  if (!HF_TOKEN) return { ok: true, skipped: true };
+  if (!HF_TOKEN && !MODERATION_URL) return { ok: true, skipped: true, offline: true };
+  const buf = Buffer.from(String(av).split(',')[1] || '', 'base64');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
   try {
-    const buf = Buffer.from(String(av).split(',')[1] || '', 'base64');
+    let j = null;
+    if (MODERATION_URL){
+      const r = await fetch(MODERATION_URL, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', ...(MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) },
+        body: JSON.stringify({ image: av })
+      });
+      j = await r.json().catch(() => null);
+      if (j && typeof j.ok === 'boolean') return { ok: j.ok, skipped: false, score: Number(j.score) || 0 };
+      if (j && typeof j.nsfw === 'number') return { ok: j.nsfw < NSFW_BLOCK, skipped: false, score: j.nsfw };
+      return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'generic bad response' };
+    }
     const r = await fetch('https://api-inference.huggingface.co/models/' + NSFW_MODEL, {
-      method: 'POST',
+      method: 'POST', signal: ctrl.signal,
       headers: { authorization: 'Bearer ' + HF_TOKEN, 'content-type': 'application/octet-stream' },
       body: buf
     });
-    const j = await r.json().catch(() => null);
-    if (!Array.isArray(j)) return { ok: true, skipped: true, err: 'bad response' };
+    j = await r.json().catch(() => null);
+    if (!Array.isArray(j)){
+      if (!global.__hfWarned){ global.__hfWarned = 1; console.warn('[avatar] HF 审核返回异常（token 失效/被限流/模型未加载）：', JSON.stringify(j).slice(0, 200)); }
+      return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'hf bad response' };
+    }
     const hit = j.find(x => /nsfw|porn|sexy|hentai|explicit/i.test(String(x.label || '')));
     const score = hit ? Number(hit.score) || 0 : 0;
     return { ok: score < NSFW_BLOCK, skipped: false, score };
   } catch (e) {
-    return { ok: true, skipped: true, err: String(e.message || e) };
+    // 网络不通/超时：默认放行（进人工队列），开了 NSFW_FAIL_CLOSED 就拒绝
+    return { ok: !NSFW_FAIL_CLOSED, skipped: true, offline: true, err: String(e.message || e) };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -1892,13 +1918,14 @@ async function handleApi(req, res, urlPath){
     if (av.length > 70000) return sendJSON(res, 400, {ok:false,msg:'图片太大了，换一张小的', key:'avatarFail'});
     const a = accounts.get(u) || {};
     if (av){
-      const chk = await aiAvatarCheck(av);
+      let chk = { ok: true, skipped: true };
+      try { chk = await aiAvatarCheck(av); } catch (e) { chk = { ok: !NSFW_FAIL_CLOSED, skipped: true, err: String(e.message || e) }; }
       if (!chk.ok){
-        pushReview(u, av, 'ai:' + chk.score.toFixed(2));
+        pushReview(u, av, chk.skipped ? 'ai-offline' : 'ai:' + Number(chk.score || 0).toFixed(2));
         return sendJSON(res, 400, {ok:false,msg:'头像没通过 AI 审核，换一张吧', key:'avatarBlocked'});
       }
       a.av = av;
-      if (chk.skipped) pushReview(u, av, 'no-ai');
+      if (chk.skipped) pushReview(u, av, chk.offline ? 'ai-offline' : 'no-ai');
     } else {
       delete a.av;
     }
