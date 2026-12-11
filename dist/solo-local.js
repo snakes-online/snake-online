@@ -15,6 +15,16 @@
 
   let S = null;
 
+  // —— 本地最高分：只存在这台机器的 localStorage，不进服务器排行榜 ——
+  const BEST_KEY = 'snakeSoloBest';
+  function bestAll() {
+    try { return JSON.parse(localStorage.getItem(BEST_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function bestGet(d) { return Number(bestAll()[d] || 0); }
+  function bestSet(d, n) {
+    try { const a = bestAll(); a[d] = n; localStorage.setItem(BEST_KEY, JSON.stringify(a)); } catch (e) {}
+  }
+
   const randInt = (n) => Math.floor(Math.random() * n);
   const key = (x, y) => x + ',' + y;
 
@@ -71,6 +81,36 @@
 
   function emitChat(text, key, args) {
     if (S.onChat) S.onChat({ t: 'chat', from: '系统', sys: 1, text: text, key: key, args: args });
+  }
+
+  // 死掉：掉食物 + 报死因；自己死了顺手结算本地最高分（只写 localStorage）
+  function die(p, reason) {
+    p.alive = false;
+    p.deathReason = reason;
+    p.burst = 0;
+    p.ghost = 0;
+    dropFoodFromBody(p);
+    if (p.isBot) return;
+    const b = bestGet(S.diff);
+    if (p.score > b) {
+      bestSet(S.diff, p.score);
+      emitChat('🎉 本地新纪录 ' + p.score + ' 分（不进排行榜）', 'soloNewBest', { n: p.score });
+    } else {
+      emitChat('你撞死了，按空格再来', 'soloDeadHint');
+    }
+  }
+
+  // 复活卡：原地复活，身体 3 节，分数保留（离线局自己定规则，比线上宽松一点）
+  function reviveMe() {
+    const p = S.me;
+    const c = findSpawn(S.players, START_LEN);
+    p.body = [];
+    for (let i = 0; i < START_LEN; i++) p.body.push({ x: c.x - i, y: c.y });
+    p.dir = 'right';
+    p.queue = [];
+    p.newHead = null;
+    p.alive = true;
+    p.deathReason = '';
   }
 
   // 每一步：AI 决策 → 转向 → 算新头 → 判死 → 吃/长 → 补食物 → 出状态
@@ -143,6 +183,7 @@
 
     for (const p of S.players) {
       if (!p.alive || dead.has(p)) continue;
+      if (p.ghost) { p.ghost = 0; continue; }   // 穿墙卡：这一拍忽略身体碰撞
       const owner = bodyCells.get(key(p.newHead.x, p.newHead.y));
       if (owner) dead.set(p, owner === p ? 'deadSelf' : 'deadOther');
     }
@@ -150,10 +191,7 @@
     for (const p of S.players) {
       if (!p.alive) continue;
       if (dead.has(p)) {
-        p.alive = false;
-        p.deathReason = dead.get(p);
-        dropFoodFromBody(p);
-        if (!p.isBot) emitChat('你撞死了，按空格再来', 'soloDeadHint');
+        die(p, dead.get(p));
       } else {
         p.body.unshift(p.newHead);
         if (eats.has(p)) p.score++;
@@ -163,6 +201,26 @@
 
     for (const idx of [...eats.values()].sort((a, b) => b - a)) S.foods.splice(idx, 1);
     while (S.foods.length < FOOD_TARGET) spawnFood();
+
+    // 加速卡：这一拍再多爬一格（多出来的那格单独判一次碰撞）
+    for (const p of S.players) {
+      if (!p.alive || !p.burst) continue;
+      p.burst = 0;
+      const d = DIRS[p.dir];
+      const h = { x: p.body[0].x + d.x, y: p.body[0].y + d.y };
+      if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS) { die(p, 'deadWall'); continue; }
+      let hit = null;
+      for (const q of S.players) {
+        if (!q.alive || q === p) continue;
+        if (q.body.some((s) => s.x === h.x && s.y === h.y)) { hit = 'deadOther'; break; }
+      }
+      if (!hit && p.body.slice(0, p.body.length - 1).some((s) => s.x === h.x && s.y === h.y)) hit = 'deadSelf';
+      if (hit) { die(p, hit); continue; }
+      const fi = S.foods.findIndex((f) => f.x === h.x && f.y === h.y);
+      p.body.unshift(h);
+      if (fi >= 0) { p.score++; S.foods.splice(fi, 1); while (S.foods.length < FOOD_TARGET) spawnFood(); }
+      else p.body.pop();
+    }
 
     if (S.onState) S.onState(snapshot());
   }
@@ -205,6 +263,9 @@
     };
     S.players = [me, bot];
     S.playerMap = new Map([[me.id, me], [bot.id, bot]]);
+    // 本地背包：每开一局补满，免登录、免兑换，反正只在本地生效
+    S.inv = { revive: 1, speed: 2, through: 2 };
+    S.used = new Set();
 
     resetPlayer(me);
     resetPlayer(bot);
@@ -220,6 +281,7 @@
     }
     S.onState(snapshot());
     emitChat('本地单人局，没连服务器 · 派派难度 ' + diff, 'soloOfflineStart', { d: diff });
+    emitChat('本地道具已发：复活卡×1 · 加速卡×2 · 穿墙卡×2', 'soloBagStart');
     S.timer = setInterval(step, S.tickMs);
     return S;
   }
@@ -243,7 +305,26 @@
   function respawn() {
     if (!S || !S.me || S.me.alive) return;
     resetPlayer(S.me);
+    S.used = new Set();
     if (S.onState) S.onState(snapshot());
+  }
+
+  // 用道具：规则照着服务器的意思来（每条命每种只能用一次），但只在本地生效
+  const ITEM_TEXT = { revive: 'soloItemRevive', speed: 'soloItemSpeed', through: 'soloItemThrough' };
+  function useItem(sku) {
+    if (!S || !S.me) return { ok: false, key: 'notInRoom' };
+    if (!Object.prototype.hasOwnProperty.call(S.inv, sku)) return { ok: false, key: 'noItem' };
+    const p = S.me;
+    if (sku === 'revive' && p.alive) return { ok: false, key: 'stillAlive' };
+    if ((S.inv[sku] || 0) < 1) return { ok: false, key: 'noItem' };
+    if (S.used.has(sku)) return { ok: false, key: 'itemUsedThisLife' };
+    S.inv[sku] -= 1;
+    S.used.add(sku);
+    if (sku === 'revive') { reviveMe(); emitChat('用了一张复活卡，原地复活', ITEM_TEXT[sku]); }
+    else if (sku === 'speed') { p.burst = 1; emitChat('用了一张加速卡，这一拍多爬一格', ITEM_TEXT[sku]); }
+    else { p.ghost = 1; emitChat('用了一张穿墙卡，这一拍能穿身体', ITEM_TEXT[sku]); }
+    if (S.onState) S.onState(snapshot());
+    return { ok: true, sku: sku, left: S.inv[sku], items: Object.assign({}, S.inv) };
   }
 
   function chat(text) {
@@ -259,7 +340,9 @@
   }
 
   window.Solo = {
-    start, stop, dir, respawn, chat, setSpeed,
+    start, stop, dir, respawn, chat, setSpeed, useItem,
+    inv: () => (S ? Object.assign({}, S.inv) : null),
+    best: (d) => bestGet(d || (S && S.diff) || 'normal'),
     isRunning: () => !!S,
     speed: () => (S ? S.tickMs : 150),
     COLS, ROWS

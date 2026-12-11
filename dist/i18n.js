@@ -1599,6 +1599,69 @@
       'ja': 'ぶつかりました — スペースで復活',
       'ko': '부딪혔습니다 — 스페이스로 부활'
     },
+    soloBestLine: {
+      'zh-CN': '🏅 本地最高分（{d}）：{n}',
+      'zh-TW': '🏅 本地最高分（{d}）：{n}',
+      'en': '🏅 Local best ({d}): {n}',
+      'ja': '🏅 ローカル最高記録（{d}）：{n}',
+      'ko': '🏅 로컬 최고 기록 ({d}): {n}'
+    },
+    soloNewBest: {
+      'zh-CN': '🎉 本地新纪录 {n} 分（不进排行榜）',
+      'zh-TW': '🎉 本地新紀錄 {n} 分（不進排行榜）',
+      'en': '🎉 New local record: {n} (not on the leaderboard)',
+      'ja': '🎉 ローカル新記録 {n}（ランキング対象外）',
+      'ko': '🎉 로컬 신기록 {n} (순위표 미반영)'
+    },
+    soloBagStart: {
+      'zh-CN': '本地道具已发：复活卡×1 · 加速卡×2 · 穿墙卡×2（每种每条命限用一次）',
+      'zh-TW': '本地道具已發：復活卡×1 · 加速卡×2 · 穿牆卡×2（每種每條命限用一次）',
+      'en': 'Local items ready: revive ×1 · speed ×2 · wall-pass ×2 (once per life each)',
+      'ja': 'ローカルアイテム配布：復活×1 · 加速×2 · 壁抜け×2（各種1回/ライフ）',
+      'ko': '로컬 아이템 지급: 부활×1 · 가속×2 · 벽통과×2 (종류별 라이프당 1회)'
+    },
+    soloItemRevive: {
+      'zh-CN': '💖 用了一张复活卡，原地复活（分数保留）',
+      'zh-TW': '💖 用了一張復活卡，原地復活（分數保留）',
+      'en': '💖 Revive used — back in place, score kept',
+      'ja': '💖 復活カード使用 — その場で復活（スコア維持）',
+      'ko': '💖 부활 카드 사용 — 제자리 부활 (점수 유지)'
+    },
+    soloItemSpeed: {
+      'zh-CN': '⚡ 用了一张加速卡，这一拍多爬一格',
+      'zh-TW': '⚡ 用了一張加速卡，這一拍多爬一格',
+      'en': '⚡ Speed used — one extra cell this tick',
+      'ja': '⚡ 加速カード使用 — この一手だけ1マス多く進む',
+      'ko': '⚡ 가속 카드 사용 — 이번 틱에 한 칸 더 이동'
+    },
+    soloItemThrough: {
+      'zh-CN': '🌀 用了一张穿墙卡，这一拍能穿身体',
+      'zh-TW': '🌀 用了一張穿牆卡，這一拍能穿身體',
+      'en': '🌀 Wall-pass used — next tick ignores bodies',
+      'ja': '🌀 壁抜けカード使用 — 次の一手は体をすり抜ける',
+      'ko': '🌀 벽통과 카드 사용 — 다음 틱에 몸을 통과'
+    },
+    soloItemNo: {
+      'zh-CN': '这张卡用完了',
+      'zh-TW': '這張卡用完了',
+      'en': 'No cards of that kind left',
+      'ja': 'そのカードはもうありません',
+      'ko': '해당 카드가 없습니다'
+    },
+    soloItemUsed: {
+      'zh-CN': '这一条命里这张卡已经用过了',
+      'zh-TW': '這一條命裡這張卡已經用過了',
+      'en': 'Already used that card this life',
+      'ja': 'このライフではもう使いました',
+      'ko': '이번 목숨에는 이미 사용했습니다'
+    },
+    soloItemAlive: {
+      'zh-CN': '还活着，死了才能用复活卡',
+      'zh-TW': '還活著，死了才能用復活卡',
+      'en': 'Still alive — revive only works after dying',
+      'ja': 'まだ生きています。復活は死んでから',
+      'ko': '아직 살아 있습니다. 부활은 죽은 뒤에만'
+    },
     soloOfflineStart: {
       'zh-CN': '本地单人局，没连服务器 · 派派难度 {d}',
       'zh-TW': '本地單人局，沒連伺服器 · 派派難度 {d}',

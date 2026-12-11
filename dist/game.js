@@ -1327,7 +1327,7 @@ $('dmClose').addEventListener('click', () => { $('dmBox').classList.add('hidden'
 $('playerSearch').addEventListener('input', renderPlayers);
 
 function enterLobby(){
-  hcReset(); connectWs(); loadBag(); }
+  hcReset(); connectWs(); loadBag(); updateSoloBest(); }
 
 function sendWS(obj){ if (ws && ws.readyState===1) ws.send(JSON.stringify(obj)); }
 
@@ -1382,6 +1382,7 @@ function startSolo(diff){
     onState: (msg) => onState(msg),
     onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }
   });
+  renderSoloItems(); updateSoloBest();
 }
 function leaveLocalSolo(){
   if (window.Solo) Solo.stop();
@@ -1396,8 +1397,35 @@ function leaveLocalSolo(){
   window.startSolo && (document.body.dataset.solo = '');
   showPanel('lobby');
   if (window.Router) Router.panel && Router.panel('lobby');
+  updateSoloBest();
 }
 window.startSolo = startSolo;
+
+// —— 单人离线局：本地道具条 + 本地最高分（都在本机，不经过服务器） ——
+function renderSoloItems(){
+  const bar = $('soloItems'); if (!bar) return;
+  const inv = (localSolo && window.Solo) ? Solo.inv() : null;
+  bar.querySelectorAll('.solo-item').forEach(b => {
+    const n = inv ? (inv[b.dataset.sku] || 0) : 0;
+    const num = b.querySelector('b'); if (num) num.textContent = n;
+    b.disabled = !n;
+  });
+}
+function soloDiffName(d){ return t('soloDiff' + d.charAt(0).toUpperCase() + d.slice(1)); }
+function updateSoloBest(){
+  const el = $('soloBest'); if (!el) return;
+  const sel = $('soloBot'); const d = sel ? sel.value : 'normal';
+  el.textContent = t('soloBestLine', { d: soloDiffName(d), n: window.Solo ? Solo.best(d) : 0 });
+}
+document.querySelectorAll('#soloItems .solo-item').forEach(b => b.addEventListener('click', () => {
+  if (!localSolo || !window.Solo) return;
+  const r = Solo.useItem(b.dataset.sku);
+  if (!r.ok) showToast(t(r.key === 'stillAlive' ? 'soloItemAlive' : r.key === 'itemUsedThisLife' ? 'soloItemUsed' : 'soloItemNo'));
+  renderSoloItems();
+  if (r.ok && localSolo) updateSoloBest();
+}));
+(function(){ const s = $('soloBot'); if (s) s.addEventListener('change', updateSoloBest); })();
+
 if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
   startSolo();
 });
@@ -1448,6 +1476,7 @@ $('leaveBtn').addEventListener('click', () => {
   stopMic(true);
   showPanel('lobby');
   if (window.Router) Router.left();
+  updateSoloBest();
 });
 
 // ============================================================
@@ -1854,6 +1883,7 @@ function updateHUD(){
         $('deadReason').textContent = me.deathReason ? t(me.deathReason) : '';
         $('deadScore').textContent = me.score;
         $('dead').classList.remove('hidden');
+        if (localSolo) updateSoloBest();
       }
     } else { deadShown = false; $('dead').classList.add('hidden'); }
   }
