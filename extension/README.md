@@ -30,6 +30,12 @@
 > Chrome / Edge / Opera 的新版都不许双击装 .crx/.zip，只能"加载已解压"。Firefox 的临时载入重启就失效，
 > 要长期用得走 AMO 签名。Safari 必须用 Xcode 签名（网页扩展本质是宿主 app 里嵌的 appex），
 > 免费 Apple ID 也能签，只是证书 7 天过期、要重跑。
+>
+> `SnakeOnline-ext-safari-xcode.zip` 里有两层：`safari-proj/`（Xcode 工程）和 `safari/`（扩展源文件）。
+> 转换器不复制源文件，工程是按 `../../../safari/xxx` 引用的，所以**解压后两个目录必须留在同一层，别把工程单独拖出来**，
+> 否则 Xcode 左侧会一片红（"couldn't be opened because there is no such file"）。
+> 工程里 bundle id 已设成 app `us.ci.snake-online.float`、扩展 `us.ci.snake-online.float.Extension`；
+> 若你的 Apple ID 那边提示标识符冲突，改这两个值、保持"扩展 id = app id + `.Extension`"这条关系就行。
 
 ## 兼容层是怎么做到一份代码五处跑的
 

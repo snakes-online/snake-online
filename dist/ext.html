@@ -207,7 +207,7 @@
     </div>
     <div class="note">
       <b>Safari</b><br>
-      下载 Xcode 工程 → 用 Xcode 打开 → 选自己的 Apple ID 团队 → Run 一次 → 再到 Safari「设置 → 扩展」里勾上。免费 Apple ID 也能签，证书 7 天过期，过期重跑一次。
+      下载 Xcode 工程 → 解压后 <b>把 <code>safari-proj/</code> 和 <code>safari/</code> 两个目录放在同一层，别单独把工程拖出来</b>（工程是按相对路径引用 <code>safari/</code> 里的源文件的，挪走就报 "couldn't be opened because there is no such file"）→ 用 Xcode 打开 <code>safari-proj/SnakeOnline Float/SnakeOnline Float.xcodeproj</code> → Signing & Capabilities 里选自己的团队 → Run 一次 → 再到 Safari「设置 → 扩展」里勾上。免费 Apple ID 也能签，证书 7 天过期，过期重跑一次。
     </div>
   </section>
 
