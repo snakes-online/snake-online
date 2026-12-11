@@ -282,7 +282,7 @@ let leaderboard = []; // [{u, s}]
 function loadUsers(){
   try {
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'', fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[] }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'', avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[] }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -427,7 +427,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', r:a.fr||'none', fo:a.fo||[]}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[]}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -1570,22 +1570,68 @@ function pushReview(u, av, why){
 // NSFW_FAIL_CLOSED=1：审核服务不可用时拒绝上传（默认放行并进人工队列）
 const MODERATION_URL = process.env.MODERATION_URL || '';
 const MODERATION_KEY = process.env.MODERATION_KEY || '';
+// 视觉大模型审核：AI_PROVIDER=zhipu（glm-4v-flash，免费、国内直连）或 siliconflow（Qwen2-VL，免费）
+const AI_PROVIDER = String(process.env.AI_PROVIDER || '').toLowerCase();
+const AI_KEY = process.env.AI_KEY || '';
+const AI_MODEL = process.env.AI_MODEL || '';
+const AI_BASE = process.env.AI_BASE || '';
+const AI_PRESETS = {
+  zhipu:       { base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4v-flash' },
+  siliconflow: { base: 'https://api.siliconflow.cn/v1',        model: 'Qwen/Qwen2-VL-7B-Instruct' }
+};
+const AI_PROMPT = '你是游戏头像审核员。判断这张图能不能当头像：色情裸露、性暗示、暴力血腥、恐怖惊悚、辱骂或仇恨符号，判为不合格；普通人物、卡通、风景、宠物都合格。只输出一行 JSON，不要解释：{"safe":true,"nsfw":0.02,"why":"卡通人物"}（safe 为布尔，nsfw 为 0~1 的小数，why 不超过 10 个字的中文原因）。';
+function aiTarget(){
+  const p = AI_PRESETS[AI_PROVIDER];
+  if (p && AI_KEY) return { kind: 'vl', base: AI_BASE || p.base, model: AI_MODEL || p.model };
+  if (MODERATION_URL) return { kind: 'url', base: MODERATION_URL, model: 'custom' };
+  return null;
+}
 const NSFW_FAIL_CLOSED = String(process.env.NSFW_FAIL_CLOSED || '') === '1';
-const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 4000);
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
 async function aiAvatarCheck(av){
-  if (!MODERATION_URL) return { ok: true, skipped: true, offline: false };  // 没配审核服务：不算「连不上」
+  const tgt = aiTarget();
+  if (!tgt) return { ok: true, skipped: true, offline: false };  // 没配审核服务：不算「连不上」
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
   try {
-    const r = await fetch(MODERATION_URL, {
+    if (tgt.kind === 'url'){
+      const r = await fetch(tgt.base, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', ...(MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) },
+        body: JSON.stringify({ image: av })
+      });
+      const j = await r.json().catch(() => null);
+      if (j && typeof j.ok === 'boolean') return { ok: j.ok, skipped: false, score: Number(j.score) || 0 };
+      if (j && typeof j.nsfw === 'number') return { ok: j.nsfw < NSFW_BLOCK, skipped: false, score: j.nsfw };
+      return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'bad response' };
+    }
+    // 视觉模型：把图直接丢给模型，让它按固定 JSON 回答
+    const r = await fetch(tgt.base.replace(/\/+$/, '') + '/chat/completions', {
       method: 'POST', signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', ...(MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) },
-      body: JSON.stringify({ image: av })
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+      body: JSON.stringify({
+        model: tgt.model, temperature: 0, stream: false, max_tokens: 160,
+        messages: [{ role: 'user', content: [
+          { type: 'image_url', image_url: { url: av } },
+          { type: 'text', text: AI_PROMPT }
+        ] }]
+      })
     });
     const j = await r.json().catch(() => null);
-    if (j && typeof j.ok === 'boolean') return { ok: j.ok, skipped: false, score: Number(j.score) || 0 };
-    if (j && typeof j.nsfw === 'number') return { ok: j.nsfw < NSFW_BLOCK, skipped: false, score: j.nsfw };
-    return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'bad response' };
+    const msg = j && j.choices && j.choices[0] && j.choices[0].message;
+    let txt = msg && msg.content;
+    if (Array.isArray(txt)) txt = txt.map(x => (x && (x.text || x.content)) || '').join('');
+    if (typeof txt !== 'string' || !txt){
+      const why = (j && j.error && (j.error.message || j.error.code)) || (r.status + '');
+      return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'vl bad response: ' + String(why).slice(0, 160) };
+    }
+    const m = txt.replace(/```[a-z]*/gi, '').match(/\{[\s\S]*\}/);
+    let o = null;
+    try { o = m ? JSON.parse(m[0]) : null; } catch {}
+    if (!o || (typeof o.safe !== 'boolean' && typeof o.nsfw !== 'number')) return { ok: !NSFW_FAIL_CLOSED, skipped: true, err: 'vl unparsable: ' + txt.slice(0, 80) };
+    const nsfw = Number(o.nsfw || 0);
+    const safe = o.safe !== false && nsfw < NSFW_BLOCK;
+    return { ok: safe, skipped: false, score: nsfw, reason: String(o.why || '').slice(0, 20) };
   } catch (e) {
     // 网络不通/超时：默认放行（进人工队列），开了 NSFW_FAIL_CLOSED 就拒绝
     return { ok: !NSFW_FAIL_CLOSED, skipped: true, offline: true, err: String(e.message || e) };
@@ -1901,18 +1947,22 @@ async function handleApi(req, res, urlPath){
     if (av){
       let chk = { ok: true, skipped: true };
       try { chk = await aiAvatarCheck(av); } catch (e) { chk = { ok: !NSFW_FAIL_CLOSED, skipped: true, err: String(e.message || e) }; }
-      if (!chk.ok){
-        pushReview(u, av, chk.skipped ? 'ai-offline' : 'ai:' + Number(chk.score || 0).toFixed(2));
-        return sendJSON(res, 400, {ok:false,msg:'头像没通过 AI 审核，换一张吧', key:'avatarBlocked'});
+      if (!chk.ok){   // 自动审核判定不合格：直接拒绝，不进人工队列（免得点「通过」把违规图放上去）
+        console.log('[avatar] 拒绝', u, chk.reason || '', chk.score || '');
+        return sendJSON(res, 400, {ok:false,msg:'头像没通过审核，换一张吧', key:'avatarBlocked'});
       }
-      a.av = av;
-      if (chk.skipped) pushReview(u, av, chk.offline ? 'ai-offline' : 'no-ai');
-    } else {
-      delete a.av;
+      // 先审后展示：只存「待审」，管理员通过后才真正换上去
+      a.avp = av; a.avpts = Date.now();
+      pushReview(u, av, chk.skipped ? (chk.offline ? 'ai-offline' : 'no-ai') : 'ai-ok:' + Number(chk.score || 0).toFixed(2));
+      accounts.set(u, a);
+      saveUsers();
+      return sendJSON(res, 200, {ok:true, av, pending:true});
     }
+    // 清空头像不用审，直接生效（含撤销待审）
+    delete a.av; delete a.avp; delete a.avpts;
     accounts.set(u, a);
     saveUsers();
-    return sendJSON(res, 200, {ok:true, av, reviewed: !!MODERATION_URL});
+    return sendJSON(res, 200, {ok:true, av:''});
   }
   // —— 头像框 ——
   if (req.method === 'GET' && urlPath === '/api/frames'){
@@ -1958,7 +2008,8 @@ async function handleApi(req, res, urlPath){
     const u = authFromReq(req);
     if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const score = leaderboard.find(x=>x.u===u);
-    return sendJSON(res, 200, {ok:true, user:u, av: avatarOf(u), fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
+    const meAcc = accounts.get(u) || {};
+    return sendJSON(res, 200, {ok:true, user:u, av: (meAcc.avp || avatarOf(u)), avPending: !!meAcc.avp, fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
   }
   // —— 皮肤商店 / 签到 / 金币 ——
   if (req.method === 'GET' && urlPath === '/api/shop'){
@@ -2072,14 +2123,20 @@ async function handleApi(req, res, urlPath){
   }
   // 头像审核自检：从服务器这一侧探一下审核服务通不通（不看玩家本地网络）
   if (req.method === 'GET' && urlPath === '/api/ai-status'){
-    if (!MODERATION_URL) return sendJSON(res, 200, { ok:true, ai:false, msg:'未配置审核服务，头像走人工复核队列', reachable:false, code:0, ms:0, err:'' });
+    const tgt = aiTarget();
+    if (!tgt) return sendJSON(res, 200, { ok:true, ai:false, msg:'未配置审核服务，头像上传后先进待审', reachable:false, code:0, ms:0, err:'' });
     const t0 = Date.now();
     let reachable = false, code = 0, err = '';
     try {
-      const r = await fetch(MODERATION_URL, { method: 'GET', signal: AbortSignal.timeout(5000) });
+      const r = await fetch(tgt.base.replace(/\/+$/, '') + (tgt.kind === 'url' ? '' : '/chat/completions'), {
+        method: tgt.kind === 'url' ? 'GET' : 'POST', signal: AbortSignal.timeout(6000),
+        headers: { 'content-type': 'application/json', ...(tgt.kind === 'url' ? (MODERATION_KEY ? { authorization: 'Bearer ' + MODERATION_KEY } : {}) : { authorization: 'Bearer ' + AI_KEY }) },
+        ...(tgt.kind === 'url' ? {} : { body: JSON.stringify({ model: tgt.model, messages: [], max_tokens: 1 }) })
+      });
       code = r.status; reachable = true;
     } catch (e) { err = String(e.message || e); }
-    return sendJSON(res, 200, { ok:true, ai:true, failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
+    return sendJSON(res, 200, { ok:true, ai:true, provider: tgt.kind === 'vl' ? AI_PROVIDER : 'custom', model: tgt.model,
+      failClosed: NSFW_FAIL_CLOSED, reachable, code, ms: Date.now() - t0, err });
   }
   // 邮箱发信自检：只报「有没有」不报值，方便排查线上配置
   if (req.method === 'GET' && urlPath === '/api/mail-status'){
@@ -2478,7 +2535,7 @@ async function handleApi(req, res, urlPath){
   // —— 后台：头像审核队列 ——
   if (req.method === 'GET' && urlPath === '/api/admin/avatars'){
     if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
-    return sendJSON(res, 200, {ok:true, ai: !!MODERATION_URL, model: MODERATION_URL ? 'custom' : '',
+    return sendJSON(res, 200, {ok:true, ai: !!aiTarget(), model: (aiTarget() || {}).model || '',
       items: AV_REVIEW.map(x => ({ id:x.id, u:x.u, ts:x.ts, why:x.why, av:x.av }))});
   }
   if (req.method === 'POST' && urlPath === '/api/admin/avatar/review'){
@@ -2491,7 +2548,14 @@ async function handleApi(req, res, urlPath){
     const it = AV_REVIEW[idx];
     if (action === 'clear'){
       const a = accounts.get(it.u);
-      if (a){ delete a.av; accounts.set(it.u, a); saveUsers(); }
+      if (a){ delete a.av; delete a.avp; delete a.avpts; accounts.set(it.u, a); saveUsers(); }
+    } else {
+      // 通过：只有「这条就是该用户最新的待审图」才真正上架，避免旧图盖掉新图
+      const a = accounts.get(it.u) || {};
+      if (!a.avp || a.avp === it.av){
+        a.av = it.av; delete a.avp; delete a.avpts;
+        accounts.set(it.u, a); saveUsers();
+      }
     }
     AV_REVIEW.splice(idx, 1);
     saveReview();

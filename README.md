@@ -278,8 +278,8 @@ macOS · Windows · Linux · 安卓 · iOS · 网页 · Scratch
 
 - 头像框 10 个：`无框 / 蓝环 / 苔绿 / 虚线` 免费，`金环 30 / 烈焰 45 / 霓虹 60 / 彩虹 80 / 星光 120 / 极光 160` 用金币买。价格与目录只在服务端 `FRAMES` 里定义，前端拿到的是权威数据。
 - 接口：`GET /api/frames`（目录 + 已拥有 + 当前框 + 金币）、`POST /api/frame {id}`（换框，必须先拥有）、`POST /api/frame/buy {id}`（花金币解锁并立即换上）。
-- 头像上传默认**不依赖任何境外 AI 服务**：上传即生效，同时进后台「头像审核」队列（`data/avatar-review.json`，重启不丢），管理员看一眼点「通过」或「下架」。
-- 没配 `HF_TOKEN` 时头像照收，但会进后台「头像审核」队列（`data/avatar-review.json`，重启不丢），管理员看一眼点「通过」或「下架」。
-- 审核是**服务端**发请求，跟玩家本地网络/代理无关。默认「失败放行」：HF 连不上、超时（`AI_TIMEOUT_MS`，默认 4000）、token 失效时，头像照收并进人工队列，不会出现「全都审核不过」。
-- 想接自动审核：设 `MODERATION_URL` 指向任意自己可控的接口（POST JSON `{image}` 为 data URL，回 `{ok:true|false}` 或 `{nsfw:0..1}`），可选 `MODERATION_KEY`（`Authorization: Bearer`）、`NSFW_BLOCK`（默认 0.6）、`AI_TIMEOUT_MS`（默认 4000）。要严格模式（接口连不上就拒绝上传）再加 `NSFW_FAIL_CLOSED=1`。
-- 自检：浏览器打开 `/api/ai-status` 可以看到当前有没有配审核服务、以及服务器这一侧能不能连上它。
+- 头像**先审后展示**：上传后不会立刻换上，先进后台「头像审核」队列（`data/avatar-review.json`，重启不丢）；管理员点「通过」才真正显示给所有人，点「下架」直接清掉。本人这边能看到「待审」图，别人看不到。
+- 想接自动审核（可选）：`AI_PROVIDER=zhipu` + `AI_KEY=你的key`，用智谱 `glm-4v-flash`（免费、国内直连、不用绑卡）；或 `AI_PROVIDER=siliconflow` + `AI_KEY`，用 Qwen2-VL。模型返回 `{safe,nsfw,why}`，判不合格直接拒绝，合格仍然进人工队列等点通过。
+- 也支持任意自建接口：`MODERATION_URL`（POST JSON `{image}`，回 `{ok:true|false}` 或 `{nsfw:0..1}`），可选 `MODERATION_KEY`。
+- 其它旋钮：`AI_MODEL` 换模型、`NSFW_BLOCK`（默认 0.6）、`AI_TIMEOUT_MS`（默认 9000）、`NSFW_FAIL_CLOSED=1`（审核服务连不上就拒绝上传，默认放行进队列）。
+- 自检：浏览器打开 `/api/ai-status` 能看到当前用的哪个审核服务、服务器这一侧能不能连上。

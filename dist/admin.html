@@ -395,7 +395,7 @@ async function loadAvatars(){
     if (!d.ok) throw new Error(d.msg || '加载失败');
     $('avLead').textContent = d.ai
       ? 'AI 审核已开启（' + (d.model || 'nsfw') + '）：被拦下的图会出现在这里留档。'
-      : '自动审核未开启（没配 MODERATION_URL）：上传的头像会全部落到这里，请人工复核。';
+      : '自动审核未开启（没配 AI_PROVIDER / MODERATION_URL）：上传的头像先不上架，全部落到这里等人工复核。';
     const items = d.items || [];
     $('avCount').textContent = items.length + ' 条待处理';
     if (!items.length){ $('avList').innerHTML = '<li class="code-row"><span>没有待审核的头像</span></li>'; return; }

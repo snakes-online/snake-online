@@ -1913,19 +1913,19 @@
       frameTitle:'Avatar frame', frameFree:'Free', frameOwned:'Owned', frameUse:'Use',
       frameBuy:'{n} coins', frameCoins:'Coins', frameLocked:'Buy this frame first',
       frameEquipped:'Frame equipped', frameBuyOk:'Frame unlocked', noEnoughCoins:'Not enough coins',
-      avatarBlocked:'This avatar failed the AI check — try another one', frameGuest:'Guests cannot change frames. Sign up first.'
+      avatarBlocked:'This avatar did not pass the check — try another one', avatarPending:'Avatar submitted — it shows up for others after review', frameGuest:'Guests cannot change frames. Sign up first.'
     },
     'zh-CN': {
       frameTitle:'头像框', frameFree:'免费', frameOwned:'已拥有', frameUse:'使用',
       frameBuy:'{n} 金币', frameCoins:'金币', frameLocked:'先买下这个框',
       frameEquipped:'头像框已换好', frameBuyOk:'头像框已解锁', noEnoughCoins:'金币不够',
-      avatarBlocked:'这张图没通过 AI 审核，换一张吧', frameGuest:'游客不能换头像框，注册个账号就可以了'
+      avatarBlocked:'这张图没通过审核，换一张吧', avatarPending:'头像已提交，审核通过后别人才能看到', frameGuest:'游客不能换头像框，注册个账号就可以了'
     },
     'zh-TW': {
       frameTitle:'頭像框', frameFree:'免費', frameOwned:'已擁有', frameUse:'使用',
       frameBuy:'{n} 金幣', frameCoins:'金幣', frameLocked:'先買下這個框',
       frameEquipped:'頭像框已換好', frameBuyOk:'頭像框已解鎖', noEnoughCoins:'金幣不夠',
-      avatarBlocked:'這張圖沒通過 AI 審核，換一張吧', frameGuest:'遊客不能換頭像框，註冊帳號就可以了'
+      avatarBlocked:'這張圖沒通過審核，換一張吧', avatarPending:'頭像已提交，審核通過後別人才看得到', frameGuest:'遊客不能換頭像框，註冊帳號就可以了'
     }
   };
   for (var frL in FR_STR) {

@@ -1944,7 +1944,7 @@ async function saveAvatar(av){
   if (!r.ok){ showToast(errMsg(r, t('avatarFail'))); return false; }
   if (av) avCache.set(authUser, av); else avCache.delete(authUser);
   paintAvPreview();
-  showToast(t('avatarSaved'));
+  showToast(av && r.pending ? t('avatarPending') : t('avatarSaved'));
   refreshPlayers(); refreshFriends();
   if (typeof renderLeaderboard === 'function' && typeof lastRank !== 'undefined') renderLeaderboard(lastRank);
   return true;
