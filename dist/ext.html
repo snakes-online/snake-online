@@ -1,91 +1,229 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>浏览器扩展 · 联机贪吃蛇</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浏览器扩展 · 浮窗 - 联机贪吃蛇</title>
+<meta name="description" content="联机贪吃蛇浏览器扩展：装一次，任意网页右下角浮个小窗就能玩。Chrome / Edge / Opera / Firefox / Safari 通用，自动识别浏览器。">
 <style>
   :root {
-    --bg: #0b0e15; --card: #141a26; --line: rgba(255,255,255,.1);
-    --tx: #e8ecf5; --dim: #9aa4bb; --acc: #7c5cff; --ok: #7cf59a;
+    --bg: #0b0e18;
+    --card: #151a2b;
+    --card-2: #1a2036;
+    --line: #29304c;
+    --text: #e6ebf5;
+    --muted: #8f9ab8;
+    --accent: #5b8cff;
+    --accent-2: #8b5cf6;
+    --accent-3: #22d3ee;
   }
-  * { box-sizing: border-box }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    margin: 0; padding: 40px 20px 64px;
-    background: radial-gradient(1200px 600px at 50% -10%, #1b2140, var(--bg) 60%);
-    color: var(--tx);
-    font: 15px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(900px 420px at 15% -8%, rgba(91,140,255,.22), transparent 65%),
+      radial-gradient(760px 380px at 88% 4%, rgba(139,92,246,.18), transparent 62%),
+      radial-gradient(620px 320px at 50% 105%, rgba(34,211,238,.10), transparent 68%);
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 44px 20px 32px;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 860px; margin: 0 auto }
-  h1 { font-size: 26px; margin: 0 0 6px }
-  .sub { color: var(--dim); margin: 0 0 26px }
-  .hero {
-    display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
-    padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px;
-    background: linear-gradient(180deg, #1a2133, #131824);
+  .container { max-width: 960px; margin: 0 auto; position: relative; }
+
+  header { text-align: center; margin-bottom: 28px; }
+  h1 {
+    font-size: 44px; letter-spacing: -.5px; margin-bottom: 12px; font-weight: 800;
+    display: inline-block; line-height: 1.15;
   }
-  .hero .big { font-size: 15px; color: var(--dim) }
-  .hero b { color: var(--tx); font-size: 18px }
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 11px 18px; border-radius: 11px; border: 1px solid transparent;
-    background: var(--acc); color: #fff; font-weight: 600; text-decoration: none;
+  h1 .grad {
+    background: linear-gradient(100deg, #ffffff 8%, #a8c1ff 52%, #c7b3ff 96%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .btn.ghost { background: transparent; border-color: var(--line); color: var(--tx); font-weight: 500 }
-  .btn:hover { filter: brightness(1.08) }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 22px }
-  .card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card) }
-  .card h3 { margin: 0 0 4px; font-size: 16px }
-  .card p { margin: 0 0 12px; color: var(--dim); font-size: 13px }
-  .card .tag { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(124,92,255,.18); color: #c8bdff; margin-left: 6px; vertical-align: 2px }
-  .card.me { border-color: rgba(124,92,255,.6); box-shadow: 0 0 0 1px rgba(124,92,255,.25) inset }
-  .links { display: flex; gap: 10px; flex-wrap: wrap }
-  .links a { color: #b8aaff }
-  h2 { font-size: 17px; margin: 34px 0 10px }
-  ol { padding-left: 20px; color: #d5dbe8 }
-  li { margin: 5px 0 }
-  code { background: #1b2233; padding: 1px 6px; border-radius: 6px; font-size: 13px }
-  .note { margin-top: 26px; padding: 14px 16px; border-left: 3px solid var(--acc); background: #131a28; color: var(--dim); border-radius: 8px; font-size: 13px }
-  .foot { margin-top: 34px; color: #6b7488; font-size: 12px; text-align: center }
-  a { color: inherit }
+  h1 .emoji { font-size: 44px; }
+  .subtitle { color: var(--muted); font-size: 16px; }
+  .quick-play { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+  .quick-play a {
+    padding: 13px 26px; border-radius: 12px; text-decoration: none;
+    font-weight: 600; font-size: 15px; transition: transform .16s, box-shadow .16s, filter .16s;
+  }
+  .quick-play a:hover { transform: translateY(-2px); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #7aa2ff); color: #fff;
+    box-shadow: 0 8px 22px rgba(91,140,255,.30);
+  }
+  .btn-primary:hover { box-shadow: 0 12px 28px rgba(91,140,255,.45); }
+  .btn-secondary { background: rgba(26,32,54,.85); color: #a9c0ff; border: 1px solid #33406b; }
+  .btn-secondary:hover { border-color: var(--accent); }
+
+  .smart {
+    margin: 26px 0 34px; padding: 20px 22px; border-radius: 18px;
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    background: linear-gradient(135deg, rgba(91,140,255,.14), rgba(139,92,246,.10));
+    border: 1px solid rgba(91,140,255,.38);
+    box-shadow: 0 14px 38px rgba(0,0,0,.34);
+    position: relative; overflow: hidden;
+  }
+  .smart::after {
+    content: ''; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
+    background: radial-gradient(400px 120px at 12% 0%, rgba(91,140,255,.22), transparent 70%);
+  }
+  .smart-icon { font-size: 42px; line-height: 1; flex: 0 0 auto; }
+  .smart-text { flex: 1 1 260px; min-width: 210px; }
+  .smart-label {
+    font-size: 12px; letter-spacing: .10em; text-transform: uppercase;
+    color: #9db4f0; margin-bottom: 5px;
+  }
+  .smart-name { font-size: 25px; font-weight: 800; margin-bottom: 5px; }
+  .smart-tip { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .smart-btn {
+    flex: 0 0 auto; padding: 16px 32px; border-radius: 14px; text-decoration: none;
+    font-size: 17px; font-weight: 700; color: #fff; white-space: nowrap;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 26px rgba(91,140,255,.38);
+    transition: transform .16s, box-shadow .16s;
+  }
+  .smart-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(91,140,255,.5); }
+
+  section { margin-bottom: 34px; }
+  h2 {
+    font-size: 20px; margin-bottom: 16px; padding-bottom: 10px; font-weight: 700;
+    border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 14px; }
+  .card {
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--card-2), var(--card));
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 20px 20px; transition: border-color .18s, transform .18s, box-shadow .18s;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-3));
+    opacity: 0; transition: opacity .18s;
+  }
+  .card:hover { border-color: #3c4a75; transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,.3); }
+  .card:hover::before { opacity: .65; }
+  .card.fit {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(91,140,255,.35), 0 12px 30px rgba(91,140,255,.16);
+  }
+  .card.fit::before { opacity: 1; }
+  .card .fit-badge {
+    display: none; position: absolute; top: 14px; inset-inline-end: 14px;
+    font-size: 11px; font-weight: 700; letter-spacing: .02em;
+    color: #cfe0ff; background: rgba(91,140,255,.20);
+    border: 1px solid rgba(91,140,255,.55); border-radius: 999px;
+    padding: 3px 9px; white-space: nowrap;
+  }
+  .card.fit .fit-badge { display: inline-block; }
+  .card .name { font-size: 17px; font-weight: 700; margin-bottom: 7px; padding-inline-end: 8px; }
+  .card.fit .name { padding-inline-end: 112px; }
+  .card .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; line-height: 1.65; min-height: 42px; }
+  .card .fname { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
+    opacity: .8; margin-bottom: 12px; word-break: break-all; }
+  .card a {
+    display: inline-block; padding: 9px 18px; border-radius: 9px; text-decoration: none;
+    font-size: 14px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, var(--accent), #6f97ff);
+    transition: filter .16s, transform .16s;
+  }
+  .card a:hover { filter: brightness(1.1); }
+  .card a.ghost {
+    background: transparent; border: 1px solid #3d4c7a; color: #a9c0ff; margin-left: 8px;
+  }
+
+  .note {
+    background: rgba(26,32,54,.75); border-left: 3px solid #5b8cff; border-radius: 10px;
+    padding: 15px 18px; font-size: 14px; color: #cbd5e1; line-height: 1.75;
+    margin-bottom: 12px;
+  }
+  .note b { color: #cfe0ff; }
+  .note code {
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(91,140,255,.14); border: 1px solid rgba(91,140,255,.28);
+    border-radius: 6px; padding: 1px 6px; color: #cfe0ff;
+  }
+  .note.warn { border-left-color: #fbbf24; }
+  .note.warn b { color: #fbbf24; }
+  footer { text-align: center; color: #5c6685; font-size: 13px; margin-top: 40px; line-height: 1.8; }
+
+  @media (max-width: 640px) {
+    body { padding: 36px 16px 26px; }
+    h1 { font-size: 31px; }
+    h1 .emoji { font-size: 31px; }
+    .quick-play a { padding: 12px 20px; font-size: 14px; }
+    .smart { padding: 18px; gap: 14px; }
+    .smart-icon { font-size: 34px; }
+    .smart-name { font-size: 21px; }
+    .smart-btn { width: 100%; text-align: center; padding: 15px 22px; font-size: 16px; }
+    .card .meta { min-height: 0; }
+  }
 </style>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
 </head>
 <body>
-<div class="wrap">
-  <h1>🐍 浏览器扩展 · 浮窗</h1>
-  <p class="sub">装一次，任意网页右下角浮一个小窗玩游戏。自动识别你的浏览器和设备，电脑版 / 手机版自己挑。</p>
+<div class="container">
 
-  <div class="hero">
-    <div>
-      <div class="big">检测到你正在使用</div>
-      <b id="browserName">…</b>
+  <header>
+    <h1><span class="emoji">🐍</span> <span class="grad">浮窗扩展</span></h1>
+    <p class="subtitle">装一次，任意网页右下角浮个小窗玩 · 电脑版 / 手机版自动挑</p>
+    <div class="quick-play">
+      <a href="#" id="mainDl" class="btn-primary">⬇️ 下载我的浏览器版</a>
+      <a href="/play" class="btn-secondary">🖥️ 先去玩网页版</a>
     </div>
-    <div style="margin-left:auto" class="links">
-      <a class="btn" id="mainDl" href="#">下载对应版本</a>
-      <a class="btn ghost" href="/play">先去玩网页版</a>
+  </header>
+
+  <!-- ============ 自动识别浏览器 ============ -->
+  <div class="smart" id="smartBox">
+    <div class="smart-icon" id="smartIcon">🌐</div>
+    <div class="smart-text">
+      <div class="smart-label">检测到你的浏览器</div>
+      <div class="smart-name" id="smartName">—</div>
+      <div class="smart-tip" id="smartTip">点一下，直接下载对应的安装包</div>
     </div>
+    <a href="#" id="smartBtn" class="smart-btn">下载</a>
   </div>
 
-  <div class="grid" id="grid"></div>
+  <!-- ============ 五个版本 ============ -->
+  <section>
+    <h2>🧩 五个浏览器版本</h2>
+    <div class="grid" id="grid"></div>
+  </section>
 
-  <h2>装法</h2>
-  <ol>
-    <li><b>Chrome / Edge / Opera</b>：下载 zip → 解压到一个固定文件夹 → 打开 <code>chrome://extensions</code>（Edge 是 <code>edge://extensions</code>，Opera 是 <code>opera://extensions</code>）→ 打开右上角「开发者模式」→「加载已解压的扩展程序」→ 选那个文件夹。</li>
-    <li><b>Firefox</b>：下载 xpi → 地址栏输入 <code>about:debugging#/runtime/this-firefox</code> →「临时载入附加组件」→ 选 xpi 文件。（临时载入每次重启要重做；要长期用得上架 AMO 签名。）</li>
-    <li><b>Safari</b>：下载 Xcode 工程 → 用 Xcode 打开 → 选自己的 Apple ID 团队 → Run 一次 → 再到 Safari「设置 → 扩展」里勾上。</li>
-  </ol>
+  <!-- ============ 装法 ============ -->
+  <section>
+    <h2>📦 安装方法</h2>
+    <div class="note">
+      <b>Chrome / Edge / Opera</b><br>
+      下载 zip → 解压到一个固定文件夹 → 打开 <code>chrome://extensions</code>（Edge 是 <code>edge://extensions</code>，Opera 是 <code>opera://extensions</code>）→ 打开右上角「开发者模式」→「加载已解压的扩展程序」→ 选那个文件夹。文件夹别删，删了扩展就没了。
+    </div>
+    <div class="note">
+      <b>Firefox</b><br>
+      下载 xpi → 地址栏输入 <code>about:debugging#/runtime/this-firefox</code> →「临时载入附加组件」→ 选那个 xpi。临时载入每次重启浏览器要重做，想长期用得走 AMO 签名。
+    </div>
+    <div class="note">
+      <b>Safari</b><br>
+      下载 Xcode 工程 → 用 Xcode 打开 → 选自己的 Apple ID 团队 → Run 一次 → 再到 Safari「设置 → 扩展」里勾上。免费 Apple ID 也能签，证书 7 天过期，过期重跑一次。
+    </div>
+  </section>
 
-  <div class="note">
-    扩展里已内置兼容层：同一个包能跑在 Chrome / Edge / Opera / Firefox / Safari，
-    运行时自动识别浏览器、自动选择页面版或手机版，面板标题会显示当前浏览器名。
-    少数网站自己写死了 iframe 白名单，面板会是空白，点标题栏的 <b>⧉</b> 在新标签页玩即可。
-  </div>
+  <section>
+    <div class="note warn">
+      <b>💡 说明</b><br>
+      扩展里内置了兼容层：同一个包能跑五个浏览器，运行时自动识别浏览器、自动选电脑版或手机版，面板标题会写当前浏览器名。
+      少数网站自己写死了 iframe 白名单，面板会是空白，点标题栏的 <b>⧉</b> 在新标签页玩即可。
+    </div>
+  </section>
 
-  <div class="foot">© 2026 Nie Qizhong</div>
+  <footer>🐍 联机贪吃蛇 · 多人实时对战 · 支持 50ms 超快模式<br><a href="/" style="color:#8f9ab8">返回下载中心</a> · <span style="opacity:.65;font-size:12px">© 2026 Nie Qizhong</span></footer>
 </div>
 
 <script>
-// 自动识别浏览器：先看 UA，再看 navigate.userAgentData（Chromium 系），最后看 API 特征
+// 自动识别浏览器：先看 UA，认不出再按 API 特征兜底
 function detect(){
   const ua = navigator.userAgent || '';
   const has = s => ua.indexOf(s) > -1;
@@ -98,27 +236,36 @@ function detect(){
 }
 
 const INFO = {
-  chrome:  { name: 'Chrome',  file: 'SnakeOnline-ext-chrome.zip',  hint: 'Chromium 内核，开发者模式加载已解压的扩展', mv: 'Manifest V3' },
-  edge:    { name: 'Edge',    file: 'SnakeOnline-ext-edge.zip',    hint: '和 Chrome 同源，edge://extensions 里加载', mv: 'Manifest V3' },
-  opera:   { name: 'Opera',   file: 'SnakeOnline-ext-opera.zip',   hint: 'opera://extensions 里加载已解压的扩展', mv: 'Manifest V3' },
-  firefox: { name: 'Firefox', file: 'SnakeOnline-ext-firefox.xpi', hint: 'about:debugging 临时载入，或上架 AMO 签名', mv: 'Manifest V2' },
-  safari:  { name: 'Safari',  file: 'SnakeOnline-ext-safari-xcode.zip', hint: '需要 Xcode，用 Apple ID 签一次名', mv: 'Xcode 工程' }
+  chrome:  { name: 'Chrome',  icon: '🟢', file: 'SnakeOnline-ext-chrome.zip',  hint: 'Chromium 内核，开发者模式加载已解压的扩展', mv: 'Manifest V3' },
+  edge:    { name: 'Edge',    icon: '🔵', file: 'SnakeOnline-ext-edge.zip',    hint: '和 Chrome 同源，edge://extensions 里加载',   mv: 'Manifest V3' },
+  opera:   { name: 'Opera',   icon: '🔴', file: 'SnakeOnline-ext-opera.zip',   hint: 'opera://extensions 里加载已解压的扩展',       mv: 'Manifest V3' },
+  firefox: { name: 'Firefox', icon: '🦊', file: 'SnakeOnline-ext-firefox.xpi', hint: 'about:debugging 临时载入，或上架 AMO 签名',   mv: 'Manifest V2' },
+  safari:  { name: 'Safari',  icon: '🧭', file: 'SnakeOnline-ext-safari-xcode.zip', hint: '需要 Xcode，用 Apple ID 签一次名',      mv: 'Xcode 工程' }
 };
 
 const me = detect();
-document.getElementById('browserName').textContent = INFO[me].name;
+const cur = INFO[me];
+document.getElementById('smartIcon').textContent = cur.icon;
+document.getElementById('smartName').textContent = cur.name;
 const mainDl = document.getElementById('mainDl');
-mainDl.href = '/ext/' + INFO[me].file;
-mainDl.textContent = '下载 ' + INFO[me].name + ' 版';
+mainDl.href = '/ext/' + cur.file;
+mainDl.textContent = '⬇️ 下载 ' + cur.name + ' 版';
+const smartBtn = document.getElementById('smartBtn');
+smartBtn.href = '/ext/' + cur.file;
+smartBtn.textContent = '下载 ' + cur.name + ' 版';
 
-document.getElementById('grid').innerHTML = Object.keys(INFO).map(id => {
+const order = ['chrome', 'edge', 'opera', 'firefox', 'safari'];
+document.getElementById('grid').innerHTML = order.map(id => {
   const it = INFO[id];
-  return '<div class="card' + (id === me ? ' me' : '') + '">' +
-    '<h3>' + it.name + (id === me ? '<span class="tag">你的浏览器</span>' : '') + '</h3>' +
-    '<p>' + it.hint + '<br>' + it.mv + '</p>' +
-    '<div class="links"><a href="/ext/' + it.file + '">下载</a>' +
-    (id === 'safari' ? '<a href="/ext/SnakeOnline-ext-safari.zip">只要源码</a>' : '') +
-    '</div></div>';
+  const fit = id === me;
+  return '<div class="card' + (fit ? ' fit' : '') + '">' +
+    '<span class="fit-badge">✓ 适合你</span>' +
+    '<div class="name">' + it.icon + ' ' + it.name + '</div>' +
+    '<div class="meta">' + it.hint + '<br>' + it.mv + '</div>' +
+    '<div class="fname">' + it.file + '</div>' +
+    '<a href="/ext/' + it.file + '">下载</a>' +
+    (id === 'safari' ? '<a href="/ext/SnakeOnline-ext-safari.zip" class="ghost">只要源码</a>' : '') +
+    '</div>';
 }).join('');
 </script>
 </body>
