@@ -1431,16 +1431,23 @@ window.startSolo = startSolo;
   try { want = new URLSearchParams(location.search).get('solo') || ''; } catch (e) { return; }
   if (!want) return;
   const diff = ['easy', 'normal', 'hard', 'nightmare'].indexOf(want) >= 0 ? want : 'normal';
+  let tries = 0, done = false;
   const go = () => {
-    try {
-      const sel = $('soloBot');
-      if (sel) sel.value = diff;
-      startSolo(diff);
-      history.replaceState(null, '', location.pathname);
-    } catch (e) {}
+    if (done) return;
+    const sel = $('soloBot');
+    if (!window.startSolo || !sel) return false;
+    done = true;
+    try { sel.value = diff; window.startSolo(diff); history.replaceState(null, '', location.pathname); } catch (e) {}
+    // 登录流程结束可能把大厅又推回前台，1.2s 后补一次
+    setTimeout(() => {
+      if (!document.body.classList.contains('solo-local')) {
+        try { window.startSolo(diff); history.replaceState(null, '', location.pathname); } catch (e) {}
+      }
+    }, 1200);
+    return true;
   };
-  if (document.readyState === 'complete') setTimeout(go, 500);
-  else window.addEventListener('load', () => setTimeout(go, 500));
+  const tick = () => { if (go()) return; if (++tries < 60) setTimeout(tick, 300); };
+  setTimeout(tick, 300);
 })();
 
 // —— 单人离线局：本地道具条 + 本地最高分（都在本机，不经过服务器） ——
