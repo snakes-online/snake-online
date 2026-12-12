@@ -116,6 +116,10 @@ Two providers are supported. The server picks one by which pair of env vars is p
 | GET | `/api/scores` | Leaderboard |
 | POST | `/api/delete-account` | Delete an account (token + password required) |
 | WS | `/ws` | Game connection (join room, direction, chat) |
+| GET | `/api/ai/state` | AI coach: your game history + stats (account-scoped) |
+| POST | `/api/ai/record` | AI coach: record a finished game |
+| POST | `/api/ai/chat` | AI coach: chat (proxied to GLM, key stays server-side) |
+| POST | `/api/ai/review` | AI coach: review the last game |
 
 ---
 
@@ -247,6 +251,22 @@ snake-online/
 | GET | `/api/scores` | 排行榜 |
 | POST | `/api/delete-account` | 注销账号（需要令牌 + 密码） |
 | WS | `/ws` | 游戏连接（进房间、转向、聊天） |
+| GET | `/api/ai/state` | AI 陪玩：本账号的对局历史与统计 |
+| POST | `/api/ai/record` | AI 陪玩：上报一局结果 |
+| POST | `/api/ai/chat` | AI 陪玩：聊天（代理到 GLM，key 不落地前端） |
+| POST | `/api/ai/review` | AI 陪玩：复盘上一局 |
+
+---
+
+## AI 陪玩（小蛇）
+
+右下角的 🤖 打开，内置三件事：
+
+- **教练提示**：纯本地规则，沿当前方向提前 3 格判断墙 / 自己的身体 / 对手，命中就在棋盘上方提示往哪拐。不联网、0 延迟、单人联机都生效。
+- **副驾（仅离线单人局）**：勾上以后，只在你这一步必死时替你改方向，平时不插手；开关跨局记住。
+- **聊天与复盘**：走 `/api/ai/*`，模型用智谱 GLM（`AI_PROVIDER=zhipu` + `AI_KEY`，可选 `AI_CHAT_MODEL`，默认 `glm-4-flash`）。对局历史与对话按账号存在 `data/ai_memory.json`，换设备登录还在；每个账号每分钟 8 条、每天 200 条。
+
+游客也能用，历史记在该游客账号上；注册后才是长期档案。
 
 ---
 
