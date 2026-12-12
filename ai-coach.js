@@ -86,6 +86,16 @@ module.exports = function createAiCoach(ctx) {
     }).join('\n');
   }
 
+  // 模型偶尔爱自作主张：问个问题也塞 [[act:solo]]。这里兜底——没明确让你动手就剥掉标记
+  function askedToAct(text) {
+    return /(帮我|替我|给我|请你|帮忙|麻烦|开一局|开个|开一把|打开|启动|关掉|关闭|退出|退出去|复活|重开|再来一局|\bleave\b|\bopen\b|\bstart\b|\bturn (on|off)\b|\benable\b|\bdisable\b|\brespawn\b|\brestart\b)/i.test(String(text || ''));
+  }
+  function stripMarks(reply, text) {
+    const t = String(reply || '');
+    if (askedToAct(text)) return t;
+    return t.replace(/\[\[\s*act\s*:[^\]]*\]\]/gi, '').replace(/[ \t]+\n/g, '\n').trim();
+  }
+
   // 界面语言 -> 回复语言：面板是英文界面就别说中文，免得一句话两种语言
   function langRule(lang) {
     const l = String(lang || 'zh');
@@ -237,6 +247,7 @@ module.exports = function createAiCoach(ctx) {
     const r = await callModel(messages, 480);
     pushChat(user, 'user', ask);
     if (!r.ok) return { ok: false, key: r.key, msg: r.msg, detail: r.detail };
+    r.reply = stripMarks(r.reply, ask);
     remember(user, ask);
     pushChat(user, 'assistant', r.reply);
     return { ok: true, reply: r.reply, model: r.model, stats: stats(user) };
@@ -265,6 +276,7 @@ module.exports = function createAiCoach(ctx) {
     const r = await callModel(messages, 320);
     pushChat(user, 'user', ask);
     if (!r.ok) return { ok: false, key: r.key, msg: r.msg, game };
+    r.reply = stripMarks(r.reply, '');
     pushChat(user, 'assistant', r.reply);
     return { ok: true, reply: r.reply, game, stats: stats(user) };
   }
