@@ -26,7 +26,14 @@
       empty: '还没有聊天记录，点上面的按钮开始',
       actSolo: '好，单人局开好了（{d}），我来盯着。', actAssistOn: '🛞 副驾开好了，要撞的那一步我替你拐。',
       actAssistOff: '🛞 副驾关了，方向你自己来。', actRespawn: '好，重开一局。',
-      actLeave: '好，退出房间回大厅了。', actCant: '这个现在做不了：{m}', actNeedSolo: '先开一局单人局，副驾才有用。', err: 'AI 没回应：{m}', needLogin: '登录后可用 AI 聊天（游客也可以先注册）'
+      actLeave: '好，退出房间回大厅了。', actCant: '这个现在做不了：{m}', actNeedSolo: '先开一局单人局，副驾才有用。', err: 'AI 没回应：{m}', needLogin: '登录后可用 AI 聊天（游客也可以先注册）',
+      stNone: '暂无战绩', stGames: '共 {g} 局（单人 {s} / 联机 {o}），平均 {a} 分',
+      stBest: '最高分：简单 {e} · 普通 {n} · 困难 {h} · 噩梦 {m} · 联机 {on}', stDeath: '最常见死因：{d}',
+      rowSolo: '单人·{d}', rowOnline: '联机', rowPts: '{n} 分',
+      dEasy: '简单', dNormal: '普通', dHard: '困难', dNightmare: '噩梦',
+      deadWall: '撞墙了', deadSelf: '咬到自己了', deadOther: '撞到对手了',
+      name: '小蛇', noSoloEntry: '页面没提供单人入口', noSoloEngine: '这一页没有本地单人引擎',
+      notInGame: '现在不在对局里', notInRoom: '现在没在房间里', unknownAct: '不认识这个动作：{m}'
     },
     'zh-TW': {
       title: '🤖 小蛇 · AI 助教', ph: '問點什麼，例如「我怎麼老是自己咬自己」', send: '傳送',
@@ -39,7 +46,14 @@
       empty: '還沒有聊天記錄，點上面的按鈕開始',
       actSolo: '好，單人局開好了（{d}），我來盯著。', actAssistOn: '🛞 副駕開好了，要撞的那一步我替你拐。',
       actAssistOff: '🛞 副駕關了，方向你自己來。', actRespawn: '好，重開一局。',
-      actLeave: '好，退出房間回大廳了。', actCant: '這個現在做不了：{m}', actNeedSolo: '先開一局單人局，副駕才有用。', err: 'AI 沒回應：{m}', needLogin: '登入後可用 AI 聊天（遊客也可以先註冊）'
+      actLeave: '好，退出房間回大廳了。', actCant: '這個現在做不了：{m}', actNeedSolo: '先開一局單人局，副駕才有用。', err: 'AI 沒回應：{m}', needLogin: '登入後可用 AI 聊天（遊客也可以先註冊）',
+      stNone: '暫無戰績', stGames: '共 {g} 局（單人 {s} / 聯機 {o}），平均 {a} 分',
+      stBest: '最高分：簡單 {e} · 普通 {n} · 困難 {h} · 噩夢 {m} · 聯機 {on}', stDeath: '最常見死因：{d}',
+      rowSolo: '單人·{d}', rowOnline: '聯機', rowPts: '{n} 分',
+      dEasy: '簡單', dNormal: '普通', dHard: '困難', dNightmare: '噩夢',
+      deadWall: '撞牆了', deadSelf: '咬到自己了', deadOther: '撞到對手了',
+      name: '小蛇', noSoloEntry: '頁面沒提供單人入口', noSoloEngine: '這一頁沒有本地單人引擎',
+      notInGame: '現在不在對局裡', notInRoom: '現在沒在房間裡', unknownAct: '不認識這個動作：{m}'
     },
     en: {
       title: '🤖 Xiao She · AI coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
@@ -52,7 +66,14 @@
       empty: 'No messages yet — tap a button above',
       actSolo: 'Solo mode is open ({d}) — I will keep an eye on it.', actAssistOn: '🛞 Co-pilot on: I will steer on the step that would kill you.',
       actAssistOff: '🛞 Co-pilot off — steering is yours.', actRespawn: 'Restarting a run.',
-      actLeave: 'Left the room, back to the lobby.', actCant: 'Cannot do that right now: {m}', actNeedSolo: 'Open a solo run first — co-pilot only works there.', err: 'AI did not answer: {m}', needLogin: 'Sign in to chat with the AI'
+      actLeave: 'Left the room, back to the lobby.', actCant: 'Cannot do that right now: {m}', actNeedSolo: 'Open a solo run first — co-pilot only works there.', err: 'AI did not answer: {m}', needLogin: 'Sign in to chat with the AI',
+      stNone: 'No games yet', stGames: 'Games: {g} (solo {s} / online {o}), average {a} pts',
+      stBest: 'Best: easy {e} · normal {n} · hard {h} · nightmare {m} · online {on}', stDeath: 'Most common death: {d}',
+      rowSolo: 'Solo · {d}', rowOnline: 'Online', rowPts: '{n} pts',
+      dEasy: 'Easy', dNormal: 'Normal', dHard: 'Hard', dNightmare: 'Nightmare',
+      deadWall: 'hit the wall', deadSelf: 'bit itself', deadOther: 'crashed into a snake',
+      name: 'Xiao She', noSoloEntry: 'this page has no solo entry', noSoloEngine: 'no local solo engine on this page',
+      notInGame: 'not in a game right now', notInRoom: 'not in a room right now', unknownAct: 'unknown action: {m}'
     },
     ja: {
       title: '🤖 小蛇 · AI コーチ', ph: '例：「なぜ自分の体にぶつかるの？」', send: '送信',
@@ -62,7 +83,14 @@
       noKey: 'サーバーに AI キー未設定。戦績とヒントは使えます', thinking: '考え中…',
       wall: '⚠️ {n}マス先が壁。{d} へ', body: '⚠️ {n}マス先が自分の体。{d} へ', other: '⚠️ {n}マス先が相手。{d} へ',
       food: '🍎 {d} 方向 {n} マスに餌', dielog: '記録しました：{n} 点 · {why}',
-      empty: 'まだ会話がありません', err: 'AI 応答なし：{m}', needLogin: 'チャットにはログインが必要です'
+      empty: 'まだ会話がありません', err: 'AI 応答なし：{m}', needLogin: 'チャットにはログインが必要です',
+      stNone: '記録なし', stGames: '全 {g} 戦（ソロ {s} / オンライン {o}）、平均 {a} 点',
+      stBest: '最高点：易 {e} · 並 {n} · 難 {h} · 悪夢 {m} · オンライン {on}', stDeath: '最多の死因：{d}',
+      rowSolo: 'ソロ・{d}', rowOnline: 'オンライン', rowPts: '{n} 点',
+      dEasy: '易しい', dNormal: '普通', dHard: '難しい', dNightmare: '悪夢',
+      deadWall: '壁に衝突', deadSelf: '自分を噛んだ', deadOther: '相手に衝突',
+      name: '小蛇', noSoloEntry: 'このページにソロ入口がありません', noSoloEngine: 'このページにローカルソロがありません',
+      notInGame: 'いま対戦中ではありません', notInRoom: 'いま部屋にいません', unknownAct: '不明な動作：{m}'
     },
     ko: {
       title: '🤖 小蛇 · AI 코치', ph: '예: "왜 자꾸 제 몸에 부딪히죠?"', send: '보내기',
@@ -72,9 +100,25 @@
       noKey: '서버에 AI 키가 없습니다. 전적과 힌트는 동작합니다', thinking: '생각 중…',
       wall: '⚠️ {n}칸 앞이 벽. {d}로', body: '⚠️ {n}칸 앞이 내 몸. {d}로', other: '⚠️ {n}칸 앞이 상대. {d}로',
       food: '🍎 {d} 방향 {n}칸에 먹이', dielog: '기록됨: {n}점 · {why}',
-      empty: '대화가 없습니다', err: 'AI 응답 없음: {m}', needLogin: '채팅은 로그인이 필요합니다'
+      empty: '대화가 없습니다', err: 'AI 응답 없음: {m}', needLogin: '채팅은 로그인이 필요합니다',
+      stNone: '기록 없음', stGames: '총 {g}판 (솔로 {s} / 온라인 {o}), 평균 {a}점',
+      stBest: '최고점: 쉬움 {e} · 보통 {n} · 어려움 {h} · 악몽 {m} · 온라인 {on}', stDeath: '최다 사망: {d}',
+      rowSolo: '솔로 · {d}', rowOnline: '온라인', rowPts: '{n}점',
+      dEasy: '쉬움', dNormal: '보통', dHard: '어려움', dNightmare: '악몽',
+      deadWall: '벽에 충돌', deadSelf: '자신을 물었음', deadOther: '상대와 충돌',
+      name: '小蛇', noSoloEntry: '이 페이지에는 솔로 입구가 없습니다', noSoloEngine: '이 페이지에는 로컬 솔로 엔진이 없습니다',
+      notInGame: '지금 대전 중이 아닙니다', notInRoom: '지금 방에 없습니다', unknownAct: '알 수 없는 동작: {m}'
     }
   };
+  function uiLang() {
+    let l = 'zh';
+    try { l = String((window.getLang && window.getLang()) || 'zh-CN'); } catch (e) {}
+    if (l.indexOf('zh-TW') === 0 || l.indexOf('zh-HK') === 0) return 'zh-TW';
+    if (l.indexOf('zh') === 0) return 'zh';
+    if (l.indexOf('ja') === 0) return 'ja';
+    if (l.indexOf('ko') === 0) return 'ko';
+    return 'en';
+  }
   function L() {
     let l = 'zh';
     try { l = (window.getLang && window.getLang()) || 'zh-CN'; } catch (e) {}
@@ -121,7 +165,6 @@
   }
 
   // —— 小蛇能真的动手：开单人局、开/关副驾、复活、退出 ——
-  const DIFF_NAME = { easy: '简单', normal: '普通', hard: '困难', nightmare: '噩梦' };
   function soloDiff() {
     const sel = document.getElementById('soloBot');
     return (sel && sel.value) || 'normal';
@@ -138,16 +181,16 @@
     try {
       if (name === 'solo') {
         const d = pickDiff(arg);
-        if (!window.startSolo) return fail('页面没提供单人入口');
+        if (!window.startSolo) return fail(S('noSoloEntry'));
         try { if (typeof currentPanel !== 'undefined' && currentPanel === 'game' && !localSolo) { const b = document.getElementById('leaveBtn'); if (b) b.click(); } } catch (e) {}
         try { const sel = document.getElementById('soloBot'); if (sel) sel.value = d; } catch (e) {}
         setTimeout(() => { try { window.startSolo(d); } catch (e) {} }, 80);
-        return { ok: true, msg: SA('actSolo', { d: DIFF_NAME[d] || d }) };
+        return { ok: true, msg: SA('actSolo', { d: diffName(d) }) };
       }
       if (name === 'assist_on') {
-        if (!window.Solo) return fail('这一页没有本地单人引擎');
+        if (!window.Solo) return fail(S('noSoloEngine'));
         if (!soloOn()) {
-          if (!window.startSolo) return fail('页面没提供单人入口');
+          if (!window.startSolo) return fail(S('noSoloEntry'));
           window.startSolo();
           setTimeout(() => { try { Solo.setAssist(true); } catch (e) {} }, 420);
         } else {
@@ -164,15 +207,15 @@
         const btn = document.getElementById('respawnBtn');
         if (localSolo && window.Solo) { Solo.respawn(); const d = document.getElementById('dead'); if (d) d.classList.add('hidden'); }
         else if (btn) btn.click();
-        else return fail('现在不在对局里');
+        else return fail(S('notInGame'));
         return { ok: true, msg: SA('actRespawn') };
       }
       if (name === 'leave') {
         if (localSolo && typeof leaveLocalSolo === 'function') leaveLocalSolo();
-        else { const b = document.getElementById('leaveBtn'); if (b) b.click(); else return fail('现在没在房间里'); }
+        else { const b = document.getElementById('leaveBtn'); if (b) b.click(); else return fail(S('notInRoom')); }
         return { ok: true, msg: SA('actLeave') };
       }
-      return fail('不认识这个动作：' + name);
+      return fail(S('unknownAct', { m: name }));
     } catch (e) {
       return fail((e && e.message) || 'error');
     }
@@ -316,7 +359,7 @@
   document.head.appendChild(style);
 
   const fab = document.createElement('div');
-  fab.id = 'aiFab'; fab.textContent = '🤖'; fab.title = '小蛇';
+  fab.id = 'aiFab'; fab.textContent = '🤖'; fab.title = S('name');
   const panel = document.createElement('div');
   panel.id = 'aiPanel'; panel.className = 'hidden';
   panel.innerHTML =
@@ -403,7 +446,7 @@
     }
     const wait = log('ai-sys', S('thinking'));
     try {
-      const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ text }) });
+      const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ text: text, lang: uiLang() }) });
       wait.remove();
       if (r && r.ok) runMarks(r.reply);
       else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
@@ -424,11 +467,22 @@
   $('aiSendBtn').addEventListener('click', send);
   $('aiInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
 
+  // 死因既有本地写进存档的中文，也有服务器回传的键，统一翻一遍
+  function deathText(d) {
+    if (!d) return '';
+    const k = ({ '撞墙了': 'deadWall', '咬到自己了': 'deadSelf', '撞到对手了': 'deadOther' })[d] || d;
+    return /^dead(Wall|Self|Other)$/.test(k) ? S(k) : d;
+  }
+  function diffName(d) {
+    const m = { easy: 'dEasy', normal: 'dNormal', hard: 'dHard', nightmare: 'dNightmare' };
+    return S(m[d] || 'dNormal');
+  }
   function statLine(st) {
-    if (!st) return '暂无战绩';
-    return '共 ' + st.games + ' 局（单人 ' + st.solo + ' / 联机 ' + st.online + '），平均 ' + st.avg + ' 分\n'
-      + '最高分：简单 ' + st.best.easy + ' · 普通 ' + st.best.normal + ' · 困难 ' + st.best.hard + ' · 噩梦 ' + st.best.nightmare + ' · 联机 ' + st.best.online
-      + (st.topDeath ? '\n最常见死因：' + st.topDeath : '');
+    if (!st) return S('stNone');
+    const b = st.best || {};
+    return S('stGames', { g: st.games || 0, s: st.solo || 0, o: st.online || 0, a: st.avg || 0 }) + '\n'
+      + S('stBest', { e: b.easy || 0, n: b.normal || 0, h: b.hard || 0, m: b.nightmare || 0, on: b.online || 0 })
+      + (st.topDeath ? '\n' + S('stDeath', { d: deathText(st.topDeath) }) : '');
   }
   async function showStats() {
     const r = await api('/api/ai/state');
@@ -437,14 +491,15 @@
     const last = (r.games || []).slice(0, 3);
     for (const g of last) {
       const d = new Date(g.ts || Date.now());
-      log('ai-sys', '· ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + (g.mode === 'solo' ? '单人·' + g.diff : '联机') + ' ' + g.score + ' 分 · ' + (g.death || ''));
+      const mode = g.mode === 'solo' ? S('rowSolo', { d: diffName(g.diff) }) : S('rowOnline');
+      log('ai-sys', '· ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + mode + ' ' + S('rowPts', { n: g.score || 0 }) + ' · ' + deathText(g.death));
     }
   }
   async function doReview() {
     const g = lastGame;
     // 这局在死亡时已经 /api/ai/record 过了，复盘只取文案，别再存一遍
-    const body = g ? { mode: g.mode, diff: g.diff, score: g.score, ticks: g.ticks, death: g.death, recorded: true }
-      : { mode: 'solo', diff: 'normal', score: 0, ticks: 0, death: '刚上手', recorded: true };
+    const body = g ? { mode: g.mode, diff: g.diff, score: g.score, ticks: g.ticks, death: g.death, recorded: true, lang: uiLang() }
+      : { mode: 'solo', diff: 'normal', score: 0, ticks: 0, death: '刚上手', recorded: true, lang: uiLang() };
     const wait = log('ai-sys', S('thinking'));
     try {
       const r = await api('/api/ai/review', { method: 'POST', body: JSON.stringify(body) });

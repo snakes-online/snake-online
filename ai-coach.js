@@ -86,13 +86,24 @@ module.exports = function createAiCoach(ctx) {
     }).join('\n');
   }
 
-  function systemPrompt(user) {
+  // 界面语言 -> 回复语言：面板是英文界面就别说中文，免得一句话两种语言
+  function langRule(lang) {
+    const l = String(lang || 'zh');
+    if (l.indexOf('zh-TW') === 0 || l.indexOf('zh-HK') === 0) return { say: '繁體中文（台灣用語）', dir: '上下左右或箭頭' };
+    if (l.indexOf('zh') === 0) return { say: '简体中文', dir: '上下左右或箭头' };
+    if (l.indexOf('ja') === 0) return { say: '日本語', dir: '上下左右' };
+    if (l.indexOf('ko') === 0) return { say: '한국어', dir: '상하좌우' };
+    return { say: 'English', dir: 'up / down / left / right （或箭头 ↑↓←→）' };
+  }
+
+  function systemPrompt(user, lang) {
+    const R = langRule(lang);
     const s = stats(user);
     const b = bucket(user);
     const notes = Array.isArray(b.prefs.notes) ? b.prefs.notes.slice(-8) : [];
     return [
-      '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫小蛇，说话简短、口语化，只用简体中文。',
-      '硬性要求：回答里不要出现英文单词、英文缩写、变量名或代码符号，方向一律用「上/下/左/右」或箭头。',
+      '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫小蛇，说话简短、口语化，全程只用' + R.say + '。',
+      '硬性要求：一整段回复只能用一种语言，不要中英夹杂、不要出现变量名或代码符号；方向一律用「' + R.dir + '」。',
       '单人局里只有一个机器人对手「派派」，它也会算路、也会撞到你；别称它为真人玩家。',
       '',
       '你可以让客户端真的替玩家动手，别再说“我无法操作游戏”。玩家要你做下面的事时，先把话说清楚，再在回复最后单独加一行标记（标记玩家看不到，客户端会执行）：',
@@ -214,12 +225,12 @@ module.exports = function createAiCoach(ctx) {
     };
   }
 
-  async function chat(user, text) {
+  async function chat(user, text, lang) {
     const ask = String(text || '').trim().slice(0, 500);
     if (!ask) return { ok: false, key: 'badRequest', msg: '说点什么' };
     const b = bucket(user);
     const history = b.chats.slice(-CHAT_KEEP_CONTEXT).map(c => ({ role: c.role, content: c.content }));
-    const messages = [{ role: 'system', content: systemPrompt(user) }]
+    const messages = [{ role: 'system', content: systemPrompt(user, lang) }]
       .concat(history)
       .concat([{ role: 'user', content: ask }]);
     const r = await callModel(messages, 480);
@@ -230,7 +241,7 @@ module.exports = function createAiCoach(ctx) {
     return { ok: true, reply: r.reply, model: r.model, stats: stats(user) };
   }
 
-  async function review(user, g) {
+  async function review(user, g, lang) {
     const game = {
       mode: g.mode === 'online' ? 'online' : 'solo',
       diff: ['easy', 'normal', 'hard', 'nightmare'].includes(g.diff) ? g.diff : 'normal',
@@ -249,7 +260,7 @@ module.exports = function createAiCoach(ctx) {
     const ask = '我刚打完一局：' + (game.mode === 'solo' ? '单人·' + game.diff : '联机')
       + '，' + game.score + ' 分，坚持了 ' + game.ticks + ' 拍，死因是「' + (game.death || '未知') + '」。'
       + '用两三句话复盘：这局主要问题在哪，下一局最该改的一个动作是什么。别复述我的数据。';
-    const messages = [{ role: 'system', content: systemPrompt(user) }, { role: 'user', content: ask }];
+    const messages = [{ role: 'system', content: systemPrompt(user, lang) }, { role: 'user', content: ask }];
     const r = await callModel(messages, 320);
     pushChat(user, 'user', ask);
     if (!r.ok) return { ok: false, key: r.key, msg: r.msg, game };
@@ -289,7 +300,7 @@ module.exports = function createAiCoach(ctx) {
       if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
       const gate = allow(user);
       if (!gate.ok) return sendJSON(res, 429, gate);
-      const r = await chat(user, body.text);
+      const r = await chat(user, body.text, body.lang);
       if (!r.ok) return sendJSON(res, 502, r);
       return sendJSON(res, 200, r);
     }
@@ -308,7 +319,7 @@ module.exports = function createAiCoach(ctx) {
       if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
       const gate = allow(user);
       if (!gate.ok) return sendJSON(res, 429, gate);
-      const r = await review(user, body);
+      const r = await review(user, body, body.lang);
       if (!r.ok) return sendJSON(res, 502, r);
       return sendJSON(res, 200, r);
     }
