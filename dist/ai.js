@@ -305,13 +305,20 @@
   }
   async function doReview() {
     const g = lastGame;
-    const body = g ? { mode: g.mode, diff: g.diff, score: g.score, ticks: g.ticks, death: g.death }
-      : { mode: 'solo', diff: 'normal', score: 0, ticks: 0, death: 'review' };
-    log('ai-sys', S('thinking'));
-    const r = await api('/api/ai/review', { method: 'POST', body: JSON.stringify(body) });
-    if (r && r.ok) log('', r.reply);
-    else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
-    else log('ai-sys', S('err', { m: (r && (r.msg || r.key)) || 'network' }));
+    // 这局在死亡时已经 /api/ai/record 过了，复盘只取文案，别再存一遍
+    const body = g ? { mode: g.mode, diff: g.diff, score: g.score, ticks: g.ticks, death: g.death, recorded: true }
+      : { mode: 'solo', diff: 'normal', score: 0, ticks: 0, death: '刚上手', recorded: true };
+    const wait = log('ai-sys', S('thinking'));
+    try {
+      const r = await api('/api/ai/review', { method: 'POST', body: JSON.stringify(body) });
+      wait.remove();
+      if (r && r.ok) log('', r.reply);
+      else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
+      else log('ai-sys', S('err', { m: (r && (r.msg || r.key)) || 'network' }));
+    } catch (e) {
+      wait.remove();
+      log('ai-sys', S('err', { m: (e && e.message) || 'network' }));
+    }
   }
   document.querySelectorAll('#aiChips button').forEach((b) => {
     b.addEventListener('click', () => {

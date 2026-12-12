@@ -91,7 +91,8 @@ module.exports = function createAiCoach(ctx) {
     const b = bucket(user);
     const notes = Array.isArray(b.prefs.notes) ? b.prefs.notes.slice(-8) : [];
     return [
-      '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫小蛇，说话简短、口语化，简体中文。',
+      '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫小蛇，说话简短、口语化，只用简体中文。',
+      '硬性要求：回答里不要出现英文单词、英文缩写、变量名或代码符号，方向一律用「上/下/左/右」或箭头。',
       '规矩：只聊这款游戏（走位、吃食、道具、战绩、心态），别跑题；建议要具体到格子或方向，别讲空话；每次回答尽量 120 字以内。',
       '你不替玩家操作（单人副驾功能由游戏本地开关控制），只负责提示、复盘、答疑和记住玩家的习惯。',
       '',
@@ -209,11 +210,13 @@ module.exports = function createAiCoach(ctx) {
       death: String(g.death || '').slice(0, 40),
       ts: Date.now()
     };
-    bucket(user).games.push(game);
-    while (bucket(user).games.length > MAX_GAMES) bucket(user).games.shift();
-    bucket(user).updated = Date.now();
-    saveSoon();
-
+    // recorded=1：这局死亡时已经记过，复盘只出文案，不重复入账
+    if (!g.recorded) {
+      bucket(user).games.push(game);
+      while (bucket(user).games.length > MAX_GAMES) bucket(user).games.shift();
+      bucket(user).updated = Date.now();
+      saveSoon();
+    }
     const ask = '我刚打完一局：' + (game.mode === 'solo' ? '单人·' + game.diff : '联机')
       + '，' + game.score + ' 分，坚持了 ' + game.ticks + ' 拍，死因是「' + (game.death || '未知') + '」。'
       + '用两三句话复盘：这局主要问题在哪，下一局最该改的一个动作是什么。别复述我的数据。';
