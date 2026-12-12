@@ -410,6 +410,26 @@ function capReset(){
 }
 function hcReset(){ capReset(); }
 
+// 退出登录/注销后回到登录面板时，把验证码重新画一遍。
+// 面板被藏起来的那段时间里，极验/hCaptcha 的控件会被清空或失效，
+// 结果是回到登录页看到空盒子、登录又被服务端拦——以前只能删 token 刷新才恢复。
+let capBound = false;
+async function ensureCaptcha(){
+  const box = capBox();
+  if (!box) return;
+  if (capProvider === 'geetest' && window.initGeetest4 && gtId){
+    hcEnabled = true;
+    await gtRender(true);
+    return;
+  }
+  if (capProvider === 'hcaptcha' && window.hcaptcha && hcSiteKey){
+    hcEnabled = true;
+    hcRender();
+    return;
+  }
+  await setupHcaptcha();
+}
+
 async function setupHcaptcha(){
   try {
     const cfg = await api('/api/config');
@@ -431,7 +451,7 @@ async function setupHcaptcha(){
     } else {
       return;
     }
-    window.addEventListener('snakelangchange', function(){ capRender(true); });
+    if (!capBound){ capBound = true; window.addEventListener('snakelangchange', function(){ capRender(true); }); }
   } catch (_) { capFail(); }
 }
 
@@ -665,6 +685,7 @@ $('logoutBtn').addEventListener('click', () => {
   if (ws) ws.close(); ws = null;
   showPanel('auth');
   if (window.Router) Router.logout();
+  setTimeout(ensureCaptcha, 50);
 });
 
 // 注销账号：密码确认后永久删除
