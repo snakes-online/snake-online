@@ -1,0 +1,382 @@
+/* AI 陪玩「小蛇」——教练提示 / 单人副驾 / 战绩记录 / 聊天复盘
+ *
+ * 三件事分得很清：
+ *   1) 教练提示：纯本地规则，看下一格是不是墙/身体，不联网、0 延迟
+ *   2) 副驾：只在离线单人局里生效，关键那一步替你打方向（可在面板里开关）
+ *   3) 聊天 / 复盘：走服务器 /api/ai/*，key 只在服务端，历史跟着账号存
+ *
+ * 依赖页面全局：authUser / currentPanel / players / wsPlayerId / foods / Solo / localSolo
+ */
+(function () {
+  'use strict';
+
+  const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+  const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  const glow = { up: '↑', down: '↓', left: '←', right: '→' };
+
+  const DICT = {
+    zh: {
+      title: '🤖 小蛇 · AI 助教', ph: '问点什么，比如「我怎么老是自己咬自己」', send: '发送',
+      stats: '我的战绩', review: '复盘上一局', tips: '教我走位', clear: '清空对话',
+      cp: '副驾（仅单人局）', cpTip: '开启后，要撞墙/咬自己的那一步替你打方向',
+      guest: '游客也能用，历史记在这个游客账号上；注册后换设备也还在',
+      noKey: '服务器还没配 AI key，先看战绩和提示', thinking: '小蛇正在想…',
+      wall: '前面是墙，建议往 {d} 拐', body: '前面是自己的身体，往 {d} 拐更稳', other: '前面是对手，往 {d} 拐',
+      food: '🍎 {d} 方向 {n} 格有果子', dielog: '已记录本局：{n} 分 · {why}',
+      empty: '还没有聊天记录，点上面的按钮开始', err: 'AI 没回应：{m}', needLogin: '登录后可用 AI 聊天（游客也可以先注册）'
+    },
+    'zh-TW': {
+      title: '🤖 小蛇 · AI 助教', ph: '問點什麼，例如「我怎麼老是自己咬自己」', send: '傳送',
+      stats: '我的戰績', review: '複盤上一局', tips: '教我走位', clear: '清空對話',
+      cp: '副駕（僅單人局）', cpTip: '開啟後，要撞牆/咬自己的那一步替你打方向',
+      guest: '遊客也能用，歷史記在這個遊客帳號上；註冊後換裝置也還在',
+      noKey: '伺服器還沒配 AI key，先看戰績和提示', thinking: '小蛇正在想…',
+      wall: '前面是牆，建議往 {d} 拐', body: '前面是自己的身體，往 {d} 拐更穩', other: '前面是對手，往 {d} 拐',
+      food: '🍎 {d} 方向 {n} 格有果子', dielog: '已記錄本局：{n} 分 · {why}',
+      empty: '還沒有聊天記錄，點上面的按鈕開始', err: 'AI 沒回應：{m}', needLogin: '登入後可用 AI 聊天（遊客也可以先註冊）'
+    },
+    en: {
+      title: '🤖 Xiao She · AI coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
+      stats: 'My stats', review: 'Review last game', tips: 'Teach me spacing', clear: 'Clear',
+      cp: 'Co-pilot (solo only)', cpTip: 'When on, it takes the wheel for a fatal step',
+      guest: 'Works as a guest — history stays on this guest account; register to carry it across devices',
+      noKey: 'No AI key on the server yet; stats and hints still work', thinking: 'Thinking…',
+      wall: 'Wall ahead — turn {d}', body: 'Your own body ahead — turn {d}', other: 'Opponent ahead — turn {d}',
+      food: '🍎 food {n} cells to the {d}', dielog: 'Game recorded: {n} pts · {why}',
+      empty: 'No messages yet — tap a button above', err: 'AI did not answer: {m}', needLogin: 'Sign in to chat with the AI'
+    },
+    ja: {
+      title: '🤖 小蛇 · AI コーチ', ph: '例：「なぜ自分の体にぶつかるの？」', send: '送信',
+      stats: '戦績', review: '前の一戦を振り返る', tips: '立ち回りを教えて', clear: 'クリア',
+      cp: '副操縦（ソロのみ）', cpTip: 'ONにすると死ぬ一手だけ代わりに曲がります',
+      guest: 'ゲストでも使えます。履歴はこのゲストに保存（登録すれば端末をまたげます）',
+      noKey: 'サーバーに AI キー未設定。戦績とヒントは使えます', thinking: '考え中…',
+      wall: '前に壁。{d} へ曲がる', body: '自分の体が前にある。{d} へ', other: '相手が前にある。{d} へ',
+      food: '🍎 {d} 方向 {n} マスに餌', dielog: '記録しました：{n} 点 · {why}',
+      empty: 'まだ会話がありません', err: 'AI 応答なし：{m}', needLogin: 'チャットにはログインが必要です'
+    },
+    ko: {
+      title: '🤖 小蛇 · AI 코치', ph: '예: "왜 자꾸 제 몸에 부딪히죠?"', send: '보내기',
+      stats: '내 전적', review: '지난 판 복기', tips: '이동법 알려줘', clear: '지우기',
+      cp: '부조종 (솔로 전용)', cpTip: '켜면 죽을 한 수만 대신 꺾어 줍니다',
+      guest: '게스트도 사용 가능. 기록은 이 게스트 계정에 남습니다',
+      noKey: '서버에 AI 키가 없습니다. 전적과 힌트는 동작합니다', thinking: '생각 중…',
+      wall: '앞이 벽. {d}로 꺾으세요', body: '앞이 내 몸. {d}로', other: '앞이 상대. {d}로',
+      food: '🍎 {d} 방향 {n}칸에 먹이', dielog: '기록됨: {n}점 · {why}',
+      empty: '대화가 없습니다', err: 'AI 응답 없음: {m}', needLogin: '채팅은 로그인이 필요합니다'
+    }
+  };
+  function L() {
+    let l = 'zh';
+    try { l = (window.getLang && window.getLang()) || 'zh-CN'; } catch (e) {}
+    l = String(l);
+    if (l.indexOf('zh-TW') === 0 || l.indexOf('zh-HK') === 0) return DICT['zh-TW'];
+    if (l.indexOf('zh') === 0) return DICT.zh;
+    if (l.indexOf('ja') === 0) return DICT.ja;
+    if (l.indexOf('ko') === 0) return DICT.ko;
+    return DICT.en;
+  }
+  const S = (k, vars) => {
+    let s = String(L()[k] || k);
+    if (vars) for (const key in vars) s = s.split('{' + key + '}').join(vars[key]);
+    return s;
+  };
+
+  // —— 页面状态小工具（都是页面里的全局，读不到就当没有） ——
+  function me() {
+    try { return (typeof players !== 'undefined' && players.get(wsPlayerId)) || null; } catch (e) { return null; }
+  }
+  function inGame() { try { return currentPanel === 'game'; } catch (e) { return false; } }
+  function boardSize() {
+    let c = 42, r = 30;
+    try { if (typeof COLS === 'number') c = COLS; if (typeof ROWS === 'number') r = ROWS; } catch (e) {}
+    if (window.Solo && Solo.COLS) { c = Solo.COLS; r = Solo.ROWS; }
+    return { c, r };
+  }
+  function token() { try { return localStorage.getItem('snakeToken') || ''; } catch (e) { return ''; } }
+  function api(path, opt) {
+    const o = Object.assign({ headers: {} }, opt || {});
+    o.headers = Object.assign({ 'content-type': 'application/json' }, o.headers);
+    const tk = token();
+    if (tk) o.headers.authorization = 'Bearer ' + tk;
+    o.credentials = 'include';
+    return fetch(path, o).then((r) => r.json().catch(() => ({ ok: false, msg: 'bad json' })));
+  }
+
+  // —— 危险判定：下一格是不是墙 / 自己 / 对手 ——
+  function collide(dir) {
+    const m = me();
+    if (!m || !m.body || !m.body.length) return '';
+    const d = DIRS[dir], { c, r } = boardSize();
+    const h = m.body[0];
+    const x = h[0] + d.x, y = h[1] + d.y;
+    if (x < 0 || y < 0 || x >= c || y >= r) return 'wall';
+    for (const p of players.values()) {
+      if (!p.alive) continue;
+      const body = p.id === m.id ? p.body.slice(0, p.body.length - 1) : p.body;
+      for (const s of body) if (s[0] === x && s[1] === y) return p.id === m.id ? 'body' : 'other';
+    }
+    return '';
+  }
+  function safeDirs() {
+    return ['up', 'down', 'left', 'right'].filter((d) => {
+      const m = me();
+      if (!m) return false;
+      if (d === OPP[m.dir] && m.body.length > 1) return false;
+      return !collide(d);
+    });
+  }
+  function bestTurn(avoid) {
+    const m = me(); if (!m) return null;
+    const opts = safeDirs().filter((d) => d !== m.dir);
+    if (!opts.length) return null;
+    const { c, r } = boardSize();
+    const foods = (typeof foods !== 'undefined' && foods) || [];
+    const d2 = DIRS;
+    let best = null, bestScore = 1e9;
+    for (const d of opts) {
+      const h = m.body[0];
+      const nx = h[0] + d2[d].x, ny = h[1] + d2[d].y;
+      let near = 1e9;
+      for (const f of foods) near = Math.min(near, Math.abs(f[0] - nx) + Math.abs(f[1] - ny));
+      const edge = Math.min(nx, ny, c - 1 - nx, r - 1 - ny);
+      const score = near + (edge < 3 ? 4 : 0);
+      if (score < bestScore) { bestScore = score; best = d; }
+    }
+    return best;
+  }
+
+  // —— UI ——
+  const css = `
+#aiFab{position:fixed;right:18px;bottom:96px;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:26px;cursor:pointer;z-index:120;background:linear-gradient(160deg,#5b8cff,#8b5cf6);box-shadow:0 10px 26px rgba(91,140,255,.45);
+  border:1px solid rgba(255,255,255,.18);user-select:none}
+#aiFab:hover{transform:translateY(-2px)}
+#aiPanel{position:fixed;right:18px;bottom:160px;width:352px;max-height:min(70vh,560px);z-index:121;display:flex;flex-direction:column;
+  background:rgba(16,20,32,.97);border:1px solid #2b3350;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden}
+#aiPanel.hidden{display:none}
+.ai-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid #232a42;font-size:14px;color:#e7ecff}
+.ai-head span{cursor:pointer;color:#8b96b8}
+#aiLog{padding:10px 12px;overflow-y:auto;flex:1;font-size:13px;line-height:1.65;color:#cdd6f0}
+#aiLog .ai-msg{margin-bottom:8px;padding:8px 10px;border-radius:10px;background:#1b2236;white-space:pre-wrap;word-break:break-word}
+#aiLog .ai-me{background:#2a3557;color:#eaf0ff}
+#aiLog .ai-sys{background:transparent;color:#7d88a8;font-size:12px;padding:2px 4px}
+#aiChips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+#aiChips button{font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid #33406a;background:#1a2236;color:#9fb3e8;cursor:pointer}
+.ai-foot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #232a42}
+#aiInput{flex:1;background:#141a2a;border:1px solid #2b3350;border-radius:10px;color:#e7ecff;padding:8px 10px;font-size:13px;outline:none}
+#aiSendBtn{background:#5b8cff;border:0;color:#fff;border-radius:10px;padding:0 14px;font-size:13px;cursor:pointer}
+.ai-cp{display:flex;align-items:center;gap:7px;padding:0 12px 10px;font-size:12px;color:#8b96b8}
+#aiHint{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:110;background:rgba(24,30,48,.94);border:1px solid #3a4670;
+  color:#ffd479;font-size:13px;padding:7px 13px;border-radius:999px;display:none;box-shadow:0 8px 22px rgba(0,0,0,.4);max-width:86vw}
+#aiHint.show{display:block}
+@media (max-width:520px){
+  #aiPanel{right:6px;left:6px;width:auto;bottom:12px;max-height:76vh}
+  #aiFab{bottom:132px;right:12px;width:46px;height:46px;font-size:22px}
+  #aiHint{top:52px;font-size:12px}
+}`;
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.appendChild(style);
+
+  const fab = document.createElement('div');
+  fab.id = 'aiFab'; fab.textContent = '🤖'; fab.title = '小蛇';
+  const panel = document.createElement('div');
+  panel.id = 'aiPanel'; panel.className = 'hidden';
+  panel.innerHTML =
+    '<div class="ai-head"><b id="aiTitle"></b><span id="aiClose">✕</span></div>' +
+    '<div id="aiLog"></div>' +
+    '<div id="aiChips">' +
+      '<button data-ai="stats">📊 <i id="aiChipStats"></i></button>' +
+      '<button data-ai="review">🔍 <i id="aiChipReview"></i></button>' +
+      '<button data-ai="tips">🧭 <i id="aiChipTips"></i></button>' +
+      '<button data-ai="clear">🧹 <i id="aiChipClear"></i></button>' +
+    '</div>' +
+    '<div class="ai-foot"><input id="aiInput" maxlength="300"><button id="aiSendBtn"></button></div>' +
+    '<label class="ai-cp"><input type="checkbox" id="aiCp"><span id="aiCpLabel"></span><span id="aiCpTip" style="opacity:.6"></span></label>';
+  const hint = document.createElement('div');
+  hint.id = 'aiHint';
+  document.body.appendChild(fab);
+  document.body.appendChild(panel);
+  document.body.appendChild(hint);
+
+  const $ = (id) => document.getElementById(id);
+  function applyLabels() {
+    $('aiTitle').textContent = S('title');
+    $('aiInput').placeholder = S('ph');
+    $('aiSendBtn').textContent = S('send');
+    $('aiChipStats').textContent = S('stats');
+    $('aiChipReview').textContent = S('review');
+    $('aiChipTips').textContent = S('tips');
+    $('aiChipClear').textContent = S('clear');
+    $('aiCpLabel').textContent = S('cp');
+    $('aiCpTip').textContent = S('cpTip');
+  }
+  applyLabels();
+  window.addEventListener('snakelangchange', applyLabels);
+
+  function log(cls, text) {
+    const d = document.createElement('div');
+    d.className = 'ai-msg ' + (cls || '');
+    d.textContent = text;
+    $('aiLog').appendChild(d);
+    $('aiLog').scrollTop = $('aiLog').scrollHeight;
+    return d;
+  }
+  function openPanel() {
+    panel.classList.remove('hidden');
+    if (!$('aiLog').children.length) log('ai-sys', S('empty'));
+    syncCp();
+  }
+  fab.addEventListener('click', () => {
+    if (panel.classList.contains('hidden')) openPanel();
+    else panel.classList.add('hidden');
+  });
+  $('aiClose').addEventListener('click', () => panel.classList.add('hidden'));
+
+  // —— 副驾开关：只在离线单人局有意义 ——
+  function soloOn() {
+    try { return !!localSolo && window.Solo && Solo.isRunning(); } catch (e) { return false; }
+  }
+  function syncCp() {
+    const on = soloOn();
+    const cp = $('aiCp');
+    cp.disabled = !on;
+    document.querySelector('label.ai-cp').style.opacity = on ? '1' : '.45';
+    if (window.Solo && typeof Solo.assist === 'function') cp.checked = !!Solo.assist();
+  }
+  $('aiCp').addEventListener('change', (e) => {
+    if (!window.Solo || typeof Solo.setAssist !== 'function') { e.target.checked = false; return; }
+    Solo.setAssist(e.target.checked && soloOn());
+    log('ai-sys', e.target.checked ? '🛞 副驾已开：要撞的那一步我替你拐' : '🛞 副驾已关');
+  });
+
+  // —— 聊天 ——
+  let busy = false;
+  async function ask(text, quiet) {
+    if (!text || busy) return;
+    busy = true;
+    if (!quiet) log('ai-me', text);
+    const wait = log('ai-sys', S('thinking'));
+    try {
+      const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ text }) });
+      wait.remove();
+      if (r && r.ok) log('', r.reply);
+      else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
+      else if (r && r.key === 'notLoggedIn') log('ai-sys', S('needLogin'));
+      else log('ai-sys', S('err', { m: (r && (r.msg || r.key)) || 'network' }));
+    } catch (e) {
+      wait.remove();
+      log('ai-sys', S('err', { m: (e && e.message) || 'network' }));
+    }
+    busy = false;
+  }
+  function send() {
+    const v = $('aiInput').value.trim();
+    if (!v) return;
+    $('aiInput').value = '';
+    ask(v);
+  }
+  $('aiSendBtn').addEventListener('click', send);
+  $('aiInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+
+  function statLine(st) {
+    if (!st) return '暂无战绩';
+    return '共 ' + st.games + ' 局（单人 ' + st.solo + ' / 联机 ' + st.online + '），平均 ' + st.avg + ' 分\n'
+      + '最高分：简单 ' + st.best.easy + ' · 普通 ' + st.best.normal + ' · 困难 ' + st.best.hard + ' · 噩梦 ' + st.best.nightmare + ' · 联机 ' + st.best.online
+      + (st.topDeath ? '\n最常见死因：' + st.topDeath : '');
+  }
+  async function showStats() {
+    const r = await api('/api/ai/state');
+    if (!r || !r.ok) { log('ai-sys', S('needLogin')); return; }
+    log('ai-sys', statLine(r.stats));
+    const last = (r.games || []).slice(0, 3);
+    for (const g of last) {
+      const d = new Date(g.ts || Date.now());
+      log('ai-sys', '· ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + (g.mode === 'solo' ? '单人·' + g.diff : '联机') + ' ' + g.score + ' 分 · ' + (g.death || ''));
+    }
+  }
+  async function doReview() {
+    const g = lastGame;
+    const body = g ? { mode: g.mode, diff: g.diff, score: g.score, ticks: g.ticks, death: g.death }
+      : { mode: 'solo', diff: 'normal', score: 0, ticks: 0, death: 'review' };
+    log('ai-sys', S('thinking'));
+    const r = await api('/api/ai/review', { method: 'POST', body: JSON.stringify(body) });
+    if (r && r.ok) log('', r.reply);
+    else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
+    else log('ai-sys', S('err', { m: (r && (r.msg || r.key)) || 'network' }));
+  }
+  document.querySelectorAll('#aiChips button').forEach((b) => {
+    b.addEventListener('click', () => {
+      const k = b.dataset.ai;
+      if (k === 'stats') showStats();
+      else if (k === 'review') doReview();
+      else if (k === 'tips') ask('这款贪吃蛇怎么走位最不容易死？给我三条能马上用的规则，简短点。');
+      else if (k === 'clear') { $('aiLog').innerHTML = ''; }
+    });
+  });
+
+  // —— 教练提示（本地规则，不联网） ——
+  let lastHint = '', hintAt = 0;
+  function tickCoach() {
+    if (!inGame()) { hint.classList.remove('show'); return; }
+    const m = me();
+    if (!m || !m.alive) { hint.classList.remove('show'); syncCp(); return; }
+    const bad = collide(m.dir);
+    let text = '';
+    if (bad) {
+      const t = bestTurn();
+      if (t) text = S(bad === 'wall' ? 'wall' : bad === 'body' ? 'body' : 'other', { d: glow[t] + ' ' + t });
+    } else {
+      const foods = (typeof foods !== 'undefined' && foods) || [];
+      const h = m.body[0];
+      let near = null, nd = 1e9, ndir = '';
+      for (const d in DIRS) {
+        if (d === OPP[m.dir]) continue;
+        for (const f of foods) {
+          const dist = Math.abs(f[0] - h[0]) + Math.abs(f[1] - h[1]);
+          if (dist < nd && dist <= 6) {
+            const dirOk = (DIRS[d].x === 0 ? f[0] === h[0] : Math.sign(f[0] - h[0]) === DIRS[d].x)
+              && (DIRS[d].y === 0 ? f[1] === h[1] : Math.sign(f[1] - h[1]) === DIRS[d].y);
+            if (dirOk && !collide(d)) { nd = dist; near = f; ndir = d; }
+          }
+        }
+      }
+      if (near && Math.random() < 0.35) text = S('food', { d: glow[ndir], n: nd });
+    }
+    if (text) {
+      hint.textContent = text;
+      hint.classList.add('show');
+      hintAt = Date.now();
+      lastHint = text;
+    } else if (lastHint && Date.now() - hintAt > 2500) {
+      hint.classList.remove('show');
+      lastHint = '';
+    }
+  }
+
+  // —— 记一局：自己从活到死的那一刻上报 ——
+  let lastGame = null, deadFlag = false, gamesSeen = 0;
+  async function tickRecord() {
+    const m = me();
+    if (!m) { deadFlag = false; return; }
+    if (m.alive) { deadFlag = false; return; }
+    if (deadFlag) return;
+    deadFlag = true;
+    let tick = 0;
+    try { tick = (window.__lastState && window.__lastState.tick) || 0; } catch (e) {}
+    const mode = soloOn() ? 'solo' : 'online';
+    const diff = (function () { try { const s = document.getElementById('soloBot'); return (s && s.value) || 'normal'; } catch (e) { return 'normal'; } })();
+    const why = (function () { try { return t(m.deathReason) || m.deathReason || ''; } catch (e) { return m.deathReason || ''; } })();
+    lastGame = { mode, diff, score: m.score || 0, ticks: tick, death: m.deathReason || '' };
+    gamesSeen++;
+    const r = await api('/api/ai/record', { method: 'POST', body: JSON.stringify(lastGame) });
+    if (r && r.ok) log('ai-sys', S('dielog', { n: lastGame.score, why: why || '-' }));
+  }
+
+  setInterval(tickCoach, 180);
+  setInterval(tickRecord, 400);
+  setInterval(syncCp, 1500);
+
+  window.SnakeAI = { open: openPanel, ask, coach: tickCoach, review: doReview };
+})();

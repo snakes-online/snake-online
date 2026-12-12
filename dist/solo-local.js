@@ -14,6 +14,7 @@
   const COLORS = ['#5b8cff', '#f8b26a', '#4ade80', '#f472b6', '#a78bfa', '#38bdf8'];
 
   let S = null;
+  let assistWanted = false;   // 副驾开关：跨局记住，下次开单人仍然生效
 
   // —— 本地最高分：只存在这台机器的 localStorage，不进服务器排行榜 ——
   const BEST_KEY = 'snakeSoloBest';
@@ -113,6 +114,43 @@
     p.deathReason = '';
   }
 
+  // —— 副驾：只在"这一步必死"的时候替玩家拐一下，平时不插手 ——
+  function fatalAt(p, d) {
+    const v = DIRS[d]; if (!v) return true;
+    const h = p.body[0];
+    const x = h.x + v.x, y = h.y + v.y;
+    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return true;
+    for (const q of S.players) {
+      if (!q.alive || q === p) continue;
+      if (q.body.some((s) => s.x === x && s.y === y)) return true;
+    }
+    return p.body.slice(0, p.body.length - 1).some((s) => s.x === x && s.y === y);
+  }
+  function rescueDir(p) {
+    const opts = ['up', 'down', 'left', 'right'].filter((d) => d !== OPPOSITE[p.dir] && !fatalAt(p, d));
+    if (!opts.length) return null;
+    let best = opts[0], bestScore = 1e9;
+    const h = p.body[0];
+    for (const d of opts) {
+      const v = DIRS[d];
+      const nx = h.x + v.x, ny = h.y + v.y;
+      let near = 1e9;
+      for (const f of S.foods) near = Math.min(near, Math.abs(f.x - nx) + Math.abs(f.y - ny));
+      const edge = Math.min(nx, ny, COLS - 1 - nx, ROWS - 1 - ny);
+      const score = near + (edge < 3 ? 4 : 0);
+      if (score < bestScore) { bestScore = score; best = d; }
+    }
+    return best;
+  }
+  function assistStep(p) {
+    if (!S.assist || p !== S.me || !p.alive) return;
+    if (!fatalAt(p, p.dir)) return;
+    const d = rescueDir(p);
+    if (!d) return;
+    p.queue.length = 0;
+    p.dir = d;
+  }
+
   // 每一步：AI 决策 → 转向 → 算新头 → 判死 → 吃/长 → 补食物 → 出状态
   function step() {
     if (!S) return;
@@ -143,6 +181,8 @@
         if (DIRS[d] && d !== OPPOSITE[p.dir]) { p.dir = d; break; }
       }
     }
+
+    for (const p of S.players) assistStep(p);   // 副驾：必死的一步先兜住
 
     for (const p of S.players) {
       if (!p.alive) continue;
@@ -247,7 +287,7 @@
 
     S = {
       diff, tickMs: Math.max(50, Math.min(500, Number(o.tickMs) || 150)),
-      tick: 0, foods: [], players: [], playerMap: new Map(),
+      tick: 0, foods: [], players: [], playerMap: new Map(), assist: !!assistWanted,
       onState: o.onState || null, onChat: o.onChat || null, timer: null
     };
 
@@ -339,8 +379,11 @@
     if (S.timer) { clearInterval(S.timer); S.timer = setInterval(step, v); }
   }
 
+  function setAssist(on) { if (S) S.assist = !!on; else assistWanted = !!on; }
+
   window.Solo = {
-    start, stop, dir, respawn, chat, setSpeed, useItem,
+    start, stop, dir, respawn, chat, setSpeed, useItem, setAssist,
+    assist: () => !!(S && S.assist),
     inv: () => (S ? Object.assign({}, S.inv) : null),
     best: (d) => bestGet(d || (S && S.diff) || 'normal'),
     isRunning: () => !!S,

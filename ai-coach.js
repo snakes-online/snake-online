@@ -1,0 +1,279 @@
+'use strict';
+/*
+ * AI 助教 / 副驾（服务端部分）
+ *
+ * 干什么：
+ *   - 存每个账号的对局历史（离线单人局 + 在线房间），跟着账号走，换设备也在
+ *   - 存和 AI 的对话，作为"记忆"再喂回模型
+ *   - 把智谱 GLM 包一层：前端只调 /api/ai/chat，key 只存在服务器环境变量里
+ *
+ * 接口：
+ *   GET  /api/ai/state          取历史 + 统计 + 最近对话
+ *   POST /api/ai/record         记一局（mode/diff/score/ticks/death）
+ *   POST /api/ai/chat           聊一句（带上下文与战绩）
+ *   POST /api/ai/review         让 AI 复盘刚结束的一局
+ *
+ * 没配 AI_KEY 时不会报错：聊天接口返回一句"没配模型"的提示，历史和提示照常可用。
+ */
+const fs = require('fs');
+const path = require('path');
+
+const MAX_GAMES = 300;      // 每个账号最多留这么多局
+const MAX_CHATS = 80;       // 对话也留这么多条（user+assistant 合计）
+const CHAT_KEEP_CONTEXT = 10; // 每次喂给模型的历史条数
+
+module.exports = function createAiCoach(ctx) {
+  const { dataDir, sendJSON, readBody, authFromReq, isGuest, atomicWrite } = ctx;
+  const ai = ctx.ai || {};
+  const FILE = path.join(dataDir, 'ai_memory.json');
+
+  let mem = {};
+  try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch { mem = {}; }
+
+  let saveTimer = null;
+  function saveSoon() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      try { atomicWrite(FILE, mem); } catch (e) { console.warn('[ai] 存历史失败', e && e.message); }
+    }, 400);
+  }
+
+  function bucket(user) {
+    if (!mem[user]) mem[user] = { games: [], chats: [], prefs: {}, updated: 0 };
+    const b = mem[user];
+    if (!Array.isArray(b.games)) b.games = [];
+    if (!Array.isArray(b.chats)) b.chats = [];
+    if (!b.prefs || typeof b.prefs !== 'object') b.prefs = {};
+    return b;
+  }
+
+  function stats(user) {
+    const b = bucket(user);
+    const best = { easy: 0, normal: 0, hard: 0, nightmare: 0, online: 0 };
+    let sum = 0, solo = 0, online = 0;
+    const deaths = {};
+    for (const g of b.games) {
+      sum += g.score || 0;
+      if (g.mode === 'solo') {
+        solo++;
+        const d = g.diff || 'normal';
+        if ((g.score || 0) > (best[d] || 0)) best[d] = g.score || 0;
+      } else {
+        online++;
+        if ((g.score || 0) > best.online) best.online = g.score || 0;
+      }
+      if (g.death) deaths[g.death] = (deaths[g.death] || 0) + 1;
+    }
+    const topDeath = Object.keys(deaths).sort((a, c) => deaths[c] - deaths[a])[0] || '';
+    return {
+      games: b.games.length, solo, online, best,
+      avg: b.games.length ? Math.round(sum / b.games.length) : 0,
+      deaths, topDeath
+    };
+  }
+
+  // 近期战绩压成几行短文本，喂给模型当事实依据
+  function gamesBrief(user, n) {
+    const b = bucket(user);
+    const list = b.games.slice(-(n || 8)).reverse();
+    if (!list.length) return '（还没有对局记录）';
+    return list.map(g => {
+      const t = new Date(g.ts || Date.now());
+      const when = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+      const where = g.mode === 'solo' ? ('单人·' + (g.diff || 'normal')) : '联机';
+      return '- ' + when + ' ' + where + '：' + (g.score || 0) + ' 分，' + (g.ticks || 0) + ' 拍，死于 ' + (g.death || '未知');
+    }).join('\n');
+  }
+
+  function systemPrompt(user) {
+    const s = stats(user);
+    const b = bucket(user);
+    const notes = Array.isArray(b.prefs.notes) ? b.prefs.notes.slice(-8) : [];
+    return [
+      '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫小蛇，说话简短、口语化，简体中文。',
+      '规矩：只聊这款游戏（走位、吃食、道具、战绩、心态），别跑题；建议要具体到格子或方向，别讲空话；每次回答尽量 120 字以内。',
+      '你不替玩家操作（单人副驾功能由游戏本地开关控制），只负责提示、复盘、答疑和记住玩家的习惯。',
+      '',
+      '棋盘规则：42 列 × 30 行，一拍 150ms，初始 3 节，撞墙/咬自己/撞对手身体都会死；吃一个果子 +1 分并长一节；尸体每隔一节掉一个果子。',
+      '道具：复活卡（死后原地复活，身体 3 节）、加速卡（下一拍多爬一格）、穿墙卡（下一拍可穿身体）；每种每条命限用一次。',
+      '',
+      '这名玩家的账号：' + user,
+      '总对局 ' + s.games + '（单人 ' + s.solo + '、联机 ' + s.online + '），平均 ' + s.avg + ' 分；',
+      '最高分：简单 ' + s.best.easy + ' / 普通 ' + s.best.normal + ' / 困难 ' + s.best.hard + ' / 噩梦 ' + s.best.nightmare + ' / 联机 ' + s.best.online + '；',
+      '最常见的死因：' + (s.topDeath || '暂无'),
+      '玩家自己说过的偏好（当作事实记住）：' + (notes.length ? notes.join('；') : '（暂无）'),
+      '',
+      '最近对局：',
+      gamesBrief(user, 8)
+    ].join('\n');
+  }
+
+  function remember(user, text) {
+    // 玩家明确说"记住…"时落一条偏好，后续每次都会带上
+    const m = String(text || '').match(/记住[：:，,\s]*(.{2,60})/);
+    if (!m) return false;
+    const b = bucket(user);
+    if (!Array.isArray(b.prefs.notes)) b.prefs.notes = [];
+    b.prefs.notes.push(m[1].trim());
+    while (b.prefs.notes.length > 20) b.prefs.notes.shift();
+    b.updated = Date.now();
+    saveSoon();
+    return true;
+  }
+
+  function pushChat(user, role, content) {
+    const b = bucket(user);
+    b.chats.push({ role, content: String(content || '').slice(0, 900), ts: Date.now() });
+    while (b.chats.length > MAX_CHATS) b.chats.shift();
+    b.updated = Date.now();
+    saveSoon();
+  }
+
+  // —— 限流：每个账号一分钟 8 次、一天 200 次，免费额度别被刷爆 ——
+  const hits = new Map(); // user -> {min, minAt, day, dayN}
+  function allow(user) {
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    let r = hits.get(user);
+    if (!r) { r = { min: 0, minAt: now, day, dayN: 0 }; hits.set(user, r); }
+    if (now - r.minAt > 60000) { r.min = 0; r.minAt = now; }
+    if (r.day !== day) { r.day = day; r.dayN = 0; }
+    if (r.min >= 8) return { ok: false, key: 'aiTooFast', msg: '问得太快了，等一分钟再问' };
+    if (r.dayN >= 200) return { ok: false, key: 'aiDailyCap', msg: '今天的 AI 次数用完了，明天再来' };
+    r.min++; r.dayN++;
+    return { ok: true };
+  }
+
+  async function callModel(messages, maxTokens) {
+    if (!ai.key) return { ok: false, key: 'aiNoKey', msg: '服务器还没配 AI key' };
+    const base = String(ai.base || 'https://open.bigmodel.cn/api/paas/v4').replace(/\/+$/, '');
+    const models = [ai.chatModel, 'glm-4-flash', 'glm-4.6-flash'].filter(Boolean);
+    let lastErr = '';
+    for (const model of models) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 22000);
+      try {
+        const r = await fetch(base + '/chat/completions', {
+          method: 'POST', signal: ctrl.signal,
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ai.key },
+          body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: maxTokens || 420, stream: false })
+        });
+        const j = await r.json().catch(() => null);
+        clearTimeout(timer);
+        if (r.ok && j && j.choices && j.choices[0] && j.choices[0].message) {
+          return { ok: true, reply: String(j.choices[0].message.content || '').trim(), model };
+        }
+        lastErr = (j && (j.error && (j.error.message || j.error.code))) || ('HTTP ' + r.status);
+      } catch (e) {
+        clearTimeout(timer);
+        lastErr = (e && e.name === 'AbortError') ? 'timeout' : (e && e.message) || 'fetch failed';
+      }
+    }
+    return { ok: false, key: 'aiUpstream', msg: '模型没回应（' + lastErr + '）', detail: lastErr };
+  }
+
+  function stateOf(user) {
+    const b = bucket(user);
+    return {
+      ok: true, user, stats: stats(user),
+      games: b.games.slice(-20).reverse(),
+      chats: b.chats.slice(-20),
+      prefs: { notes: (b.prefs.notes || []).slice(-8) },
+      guest: isGuest(user)
+    };
+  }
+
+  async function chat(user, text) {
+    const ask = String(text || '').trim().slice(0, 500);
+    if (!ask) return { ok: false, key: 'badRequest', msg: '说点什么' };
+    const b = bucket(user);
+    const history = b.chats.slice(-CHAT_KEEP_CONTEXT).map(c => ({ role: c.role, content: c.content }));
+    const messages = [{ role: 'system', content: systemPrompt(user) }]
+      .concat(history)
+      .concat([{ role: 'user', content: ask }]);
+    const r = await callModel(messages, 480);
+    pushChat(user, 'user', ask);
+    if (!r.ok) return { ok: false, key: r.key, msg: r.msg, detail: r.detail };
+    remember(user, ask);
+    pushChat(user, 'assistant', r.reply);
+    return { ok: true, reply: r.reply, model: r.model, stats: stats(user) };
+  }
+
+  async function review(user, g) {
+    const game = {
+      mode: g.mode === 'online' ? 'online' : 'solo',
+      diff: ['easy', 'normal', 'hard', 'nightmare'].includes(g.diff) ? g.diff : 'normal',
+      score: Math.max(0, Math.min(9999, Number(g.score) || 0)),
+      ticks: Math.max(0, Math.min(99999, Number(g.ticks) || 0)),
+      death: String(g.death || '').slice(0, 40),
+      ts: Date.now()
+    };
+    bucket(user).games.push(game);
+    while (bucket(user).games.length > MAX_GAMES) bucket(user).games.shift();
+    bucket(user).updated = Date.now();
+    saveSoon();
+
+    const ask = '我刚打完一局：' + (game.mode === 'solo' ? '单人·' + game.diff : '联机')
+      + '，' + game.score + ' 分，坚持了 ' + game.ticks + ' 拍，死因是「' + (game.death || '未知') + '」。'
+      + '用两三句话复盘：这局主要问题在哪，下一局最该改的一个动作是什么。别复述我的数据。';
+    const messages = [{ role: 'system', content: systemPrompt(user) }, { role: 'user', content: ask }];
+    const r = await callModel(messages, 320);
+    pushChat(user, 'user', ask);
+    if (!r.ok) return { ok: false, key: r.key, msg: r.msg, game };
+    pushChat(user, 'assistant', r.reply);
+    return { ok: true, reply: r.reply, game, stats: stats(user) };
+  }
+
+  async function handle(req, res, urlPath) {
+    const user = authFromReq(req);
+    if (!user) return sendJSON(res, 401, { ok: false, msg: '未登录', key: 'notLoggedIn' });
+
+    if (req.method === 'GET' && urlPath === '/api/ai/state') {
+      return sendJSON(res, 200, stateOf(user));
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/ai/record') {
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
+      const g = {
+        mode: body.mode === 'online' ? 'online' : 'solo',
+        diff: ['easy', 'normal', 'hard', 'nightmare'].includes(body.diff) ? body.diff : 'normal',
+        score: Math.max(0, Math.min(9999, Number(body.score) || 0)),
+        ticks: Math.max(0, Math.min(99999, Number(body.ticks) || 0)),
+        death: String(body.death || '').slice(0, 40),
+        ts: Date.now()
+      };
+      const b = bucket(user);
+      b.games.push(g);
+      while (b.games.length > MAX_GAMES) b.games.shift();
+      b.updated = Date.now();
+      saveSoon();
+      return sendJSON(res, 200, { ok: true, game: g, stats: stats(user) });
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/ai/chat') {
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
+      const gate = allow(user);
+      if (!gate.ok) return sendJSON(res, 429, gate);
+      const r = await chat(user, body.text);
+      if (!r.ok) return sendJSON(res, 502, r);
+      return sendJSON(res, 200, r);
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/ai/review') {
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
+      const gate = allow(user);
+      if (!gate.ok) return sendJSON(res, 429, gate);
+      const r = await review(user, body);
+      if (!r.ok) return sendJSON(res, 502, r);
+      return sendJSON(res, 200, r);
+    }
+
+    return sendJSON(res, 404, { ok: false, msg: '接口不存在', key: 'notFound' });
+  }
+
+  return { handle, stats, bucket, systemPrompt, ready: () => !!ai.key };
+};

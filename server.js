@@ -291,6 +291,8 @@ function loadScores(){
 }
 loadUsers(); loadScores(); loadItems(); loadCodes();
 
+const createAiCoach = require('./ai-coach.js');
+
 // 通行密钥：数据文件也放 DATA_DIR，跟账号一套走
 const passkey = createPasskey({
   dataDir: DATA_DIR,
@@ -1587,6 +1589,12 @@ function aiTarget(){
   return null;
 }
 const NSFW_FAIL_CLOSED = String(process.env.NSFW_FAIL_CLOSED || '') === '1';
+// AI 陪玩（小蛇）：复用同一把 AI_KEY，聊天模型单独可配
+const AI_CHAT_MODEL = process.env.AI_CHAT_MODEL || '';
+const aiCoach = createAiCoach({
+  dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
+  ai: { key: AI_KEY, base: AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base, chatModel: AI_CHAT_MODEL }
+});
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
 const BLOCK_LEVELS = new Set(['BLOCK', 'REJECT', 'HIGH']);
 
@@ -1787,6 +1795,9 @@ async function handleApi(req, res, urlPath){
     });
     return res.end();
   }
+  // AI 陪玩（历史 / 聊天 / 复盘）
+  if (urlPath.startsWith('/api/ai/')) return aiCoach.handle(req, res, urlPath);
+
   // 图片验证码：返回 {id, svg}，注册时把 id 和填的字一起提交
   if (req.method === 'GET' && urlPath === '/api/captcha'){
     const c = newCaptcha();

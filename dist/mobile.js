@@ -1405,6 +1405,7 @@ function resizeCanvas(){
 window.addEventListener('resize', () => { if (currentPanel==='game') resizeCanvas(); });
 
 function onState(msg){
+  window.__lastState = msg;   // AI 陪玩拿它算拍数/复盘
   if (msg.tickMs) TICK_MS = msg.tickMs;
   const _an = performance.now();
 if (curAt) { const _dt = _an - curAt; if (_dt > 30 && _dt < 1200) stateGap = stateGap ? stateGap*0.82 + _dt*0.18 : _dt; }
