@@ -1470,7 +1470,7 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
     if (!cells || !cells.length) continue;
     const lerpSeg = (i) => {
       if (i === 0){
-        const d = DIRS_MAP[bend || p.dir] || {x:0,y:0};
+        const d = DIRS_MAP[p.dir] || {x:0,y:0};   // 位置只认已确认的朝向，别用 bend，否则一按键蛇头就横跳
         return [cells[0][0] + d.x*frac, cells[0][1] + d.y*frac];
       }
       const prev = cells[i-1];
