@@ -608,6 +608,7 @@ async function doAuthAction(){
     if (!r.ok){
       $('authErr').textContent = errMsg(r, t('opFailed'));
       hcReset();
+      if (r.key === 'errHcaptcha') ensureCaptcha();   // 票据被拒：立刻补画一张，别让人对着空盒子反复试
       if (authTab === 'register' && mailReady === false) refreshCaptcha();
       return;
     }
