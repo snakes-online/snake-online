@@ -23,7 +23,10 @@
       noKey: '服务器还没配 AI key，先看战绩和提示', thinking: '小蛇正在想…',
       wall: '⚠️ 前面 {n} 格是墙，往 {d} 拐', body: '⚠️ 前面 {n} 格是身体，往 {d} 拐', other: '⚠️ 前面 {n} 格是对手，往 {d} 拐',
       food: '🍎 {d} 方向 {n} 格有果子', dielog: '已记录本局：{n} 分 · {why}',
-      empty: '还没有聊天记录，点上面的按钮开始', err: 'AI 没回应：{m}', needLogin: '登录后可用 AI 聊天（游客也可以先注册）'
+      empty: '还没有聊天记录，点上面的按钮开始',
+      actSolo: '好，单人局开好了（{d}），我来盯着。', actAssistOn: '🛞 副驾开好了，要撞的那一步我替你拐。',
+      actAssistOff: '🛞 副驾关了，方向你自己来。', actRespawn: '好，重开一局。',
+      actLeave: '好，退出房间回大厅了。', actCant: '这个现在做不了：{m}', actNeedSolo: '先开一局单人局，副驾才有用。', err: 'AI 没回应：{m}', needLogin: '登录后可用 AI 聊天（游客也可以先注册）'
     },
     'zh-TW': {
       title: '🤖 小蛇 · AI 助教', ph: '問點什麼，例如「我怎麼老是自己咬自己」', send: '傳送',
@@ -33,7 +36,10 @@
       noKey: '伺服器還沒配 AI key，先看戰績和提示', thinking: '小蛇正在想…',
       wall: '⚠️ 前面 {n} 格是牆，往 {d} 拐', body: '⚠️ 前面 {n} 格是身體，往 {d} 拐', other: '⚠️ 前面 {n} 格是對手，往 {d} 拐',
       food: '🍎 {d} 方向 {n} 格有果子', dielog: '已記錄本局：{n} 分 · {why}',
-      empty: '還沒有聊天記錄，點上面的按鈕開始', err: 'AI 沒回應：{m}', needLogin: '登入後可用 AI 聊天（遊客也可以先註冊）'
+      empty: '還沒有聊天記錄，點上面的按鈕開始',
+      actSolo: '好，單人局開好了（{d}），我來盯著。', actAssistOn: '🛞 副駕開好了，要撞的那一步我替你拐。',
+      actAssistOff: '🛞 副駕關了，方向你自己來。', actRespawn: '好，重開一局。',
+      actLeave: '好，退出房間回大廳了。', actCant: '這個現在做不了：{m}', actNeedSolo: '先開一局單人局，副駕才有用。', err: 'AI 沒回應：{m}', needLogin: '登入後可用 AI 聊天（遊客也可以先註冊）'
     },
     en: {
       title: '🤖 Xiao She · AI coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
@@ -43,7 +49,10 @@
       noKey: 'No AI key on the server yet; stats and hints still work', thinking: 'Thinking…',
       wall: '⚠️ Wall in {n} cells — turn {d}', body: '⚠️ Your body in {n} — turn {d}', other: '⚠️ Opponent in {n} — turn {d}',
       food: '🍎 food {n} cells to the {d}', dielog: 'Game recorded: {n} pts · {why}',
-      empty: 'No messages yet — tap a button above', err: 'AI did not answer: {m}', needLogin: 'Sign in to chat with the AI'
+      empty: 'No messages yet — tap a button above',
+      actSolo: 'Solo mode is open ({d}) — I will keep an eye on it.', actAssistOn: '🛞 Co-pilot on: I will steer on the step that would kill you.',
+      actAssistOff: '🛞 Co-pilot off — steering is yours.', actRespawn: 'Restarting a run.',
+      actLeave: 'Left the room, back to the lobby.', actCant: 'Cannot do that right now: {m}', actNeedSolo: 'Open a solo run first — co-pilot only works there.', err: 'AI did not answer: {m}', needLogin: 'Sign in to chat with the AI'
     },
     ja: {
       title: '🤖 小蛇 · AI コーチ', ph: '例：「なぜ自分の体にぶつかるの？」', send: '送信',
@@ -81,6 +90,101 @@
     if (vars) for (const key in vars) s = s.split('{' + key + '}').join(vars[key]);
     return s;
   };
+  // 动作类文案：ja/ko 没写就回落英文，别把 key 直接甩给玩家
+  const SA = (k, vars) => {
+    let s = L()[k] || DICT.en[k] || k;
+    if (vars) for (const key in vars) s = String(s).split('{' + key + '}').join(vars[key]);
+    return s;
+  };
+
+  // —— 小蛇能真的动手：开单人局、开/关副驾、复活、退出 ——
+  const DIFF_NAME = { easy: '简单', normal: '普通', hard: '困难', nightmare: '噩梦' };
+  function soloDiff() {
+    const sel = document.getElementById('soloBot');
+    return (sel && sel.value) || 'normal';
+  }
+  function pickDiff(text) {
+    const t = String(text || '');
+    if (/nightmare|噩梦|地狱/i.test(t)) return 'nightmare';
+    if (/hard|困难/i.test(t)) return 'hard';
+    if (/easy|简单/i.test(t)) return 'easy';
+    return soloDiff();
+  }
+  function doAct(name, arg) {
+    const fail = (m) => ({ ok: false, msg: SA('actCant', { m: m }) });
+    try {
+      if (name === 'solo') {
+        const d = pickDiff(arg);
+        if (!window.startSolo) return fail('页面没提供单人入口');
+        try { if (typeof currentPanel !== 'undefined' && currentPanel === 'game' && !localSolo) { const b = document.getElementById('leaveBtn'); if (b) b.click(); } } catch (e) {}
+        try { const sel = document.getElementById('soloBot'); if (sel) sel.value = d; } catch (e) {}
+        setTimeout(() => { try { window.startSolo(d); } catch (e) {} }, 80);
+        return { ok: true, msg: SA('actSolo', { d: DIFF_NAME[d] || d }) };
+      }
+      if (name === 'assist_on') {
+        if (!window.Solo) return fail('这一页没有本地单人引擎');
+        if (!soloOn()) {
+          if (!window.startSolo) return fail('页面没提供单人入口');
+          window.startSolo();
+          setTimeout(() => { try { Solo.setAssist(true); } catch (e) {} }, 420);
+        } else {
+          Solo.setAssist(true);
+        }
+        syncCp();
+        return { ok: true, msg: SA('actAssistOn') };
+      }
+      if (name === 'assist_off') {
+        if (window.Solo && soloOn()) { Solo.setAssist(false); syncCp(); }
+        return { ok: true, msg: SA('actAssistOff') };
+      }
+      if (name === 'respawn') {
+        const btn = document.getElementById('respawnBtn');
+        if (localSolo && window.Solo) { Solo.respawn(); const d = document.getElementById('dead'); if (d) d.classList.add('hidden'); }
+        else if (btn) btn.click();
+        else return fail('现在不在对局里');
+        return { ok: true, msg: SA('actRespawn') };
+      }
+      if (name === 'leave') {
+        if (localSolo && typeof leaveLocalSolo === 'function') leaveLocalSolo();
+        else { const b = document.getElementById('leaveBtn'); if (b) b.click(); else return fail('现在没在房间里'); }
+        return { ok: true, msg: SA('actLeave') };
+      }
+      return fail('不认识这个动作：' + name);
+    } catch (e) {
+      return fail((e && e.message) || 'error');
+    }
+  }
+  // 明显是"让你做事"的中文/英文说法，本地直接执行，不烧模型额度
+  function localAct(text) {
+    const t = String(text || '').trim();
+    if (!t) return null;
+    const asking = /怎么|为什么|为啥|能不能|可不可以|吗|？|\?/i.test(t) && !/帮我|替我|给我|你去|直接/i.test(t);
+    if (asking) return null;
+    if (/(退出|离开|回大厅|leave|quit)/i.test(t)) return { name: 'leave' };
+    if (/(复活|重生|再来一局|重开|respawn|restart)/i.test(t)) return { name: 'respawn' };
+    if (/(副驾|assist|co-?pilot)/i.test(t)) {
+      if (/(关|关闭|别管|停|off)/i.test(t)) return { name: 'assist_off' };
+      if (/(开|打开|启用|on|帮我拐|救)/i.test(t)) return { name: 'assist_on' };
+    }
+    if (/(单人|solo)/i.test(t) && /(打开|开|进入|开始|来|玩|start|open|play)/i.test(t)) return { name: 'solo', arg: t };
+    if (/^(开始|开一局|来一局|玩一局)/.test(t)) return { name: 'solo', arg: t };
+    return null;
+  }
+  // 模型回复里的 [[act:xxx]]：先剥掉标记显示正文，再本地执行
+  function splitMarks(reply) {
+    const marks = [];
+    const re = /\[\[act:([a-z_]+)(?::([^\]\s]{0,12}))?\]\]/g;
+    let m;
+    while ((m = re.exec(String(reply || '')))) marks.push({ name: m[1], arg: m[2] || '' });
+    const text = String(reply || '').replace(re, '').replace(/\n{3,}/g, '\n\n').trim();
+    return { text, marks };
+  }
+  function runMarks(reply) {
+    const r = splitMarks(reply);
+    if (r.text) log('', r.text);
+    for (const mk of r.marks) log('ai-sys', doAct(mk.name, mk.arg).msg);
+    return r.text;
+  }
 
   // —— 页面状态小工具（都是页面里的全局，读不到就当没有） ——
   function me() {
@@ -266,11 +370,18 @@
     if (!text || busy) return;
     busy = true;
     if (!quiet) log('ai-me', text);
+    const act = localAct(text);          // 明显的动作请求：本地直接做，不等模型
+    if (act) {
+      const r = doAct(act.name, act.arg);
+      log('ai-sys', r.msg);
+      busy = false;
+      return;
+    }
     const wait = log('ai-sys', S('thinking'));
     try {
       const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ text }) });
       wait.remove();
-      if (r && r.ok) log('', r.reply);
+      if (r && r.ok) runMarks(r.reply);
       else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
       else if (r && r.key === 'notLoggedIn') log('ai-sys', S('needLogin'));
       else log('ai-sys', S('err', { m: (r && (r.msg || r.key)) || 'network' }));
@@ -314,7 +425,7 @@
     try {
       const r = await api('/api/ai/review', { method: 'POST', body: JSON.stringify(body) });
       wait.remove();
-      if (r && r.ok) log('', r.reply);
+      if (r && r.ok) runMarks(r.reply);
       else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
       else log('ai-sys', S('err', { m: (r && (r.msg || r.key)) || 'network' }));
     } catch (e) {
@@ -395,6 +506,6 @@
   setInterval(tickRecord, 400);
   setInterval(syncCp, 1500);
 
-  window.SnakeAI = { open: openPanel, ask, coach: tickCoach, review: doReview,
+  window.SnakeAI = { open: openPanel, ask, coach: tickCoach, review: doReview, act: doAct,
     debug: () => { const m = me(); return { panel: (typeof currentPanel!=='undefined'?currentPanel:''), me: m ? { alive: m.alive, dir: m.dir, head: m.body[0], score: m.score } : null, look: m ? scan(m.dir, 4) : null, safe: safeDirs() }; } };
 })();
