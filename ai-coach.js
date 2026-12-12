@@ -117,6 +117,28 @@ module.exports = function createAiCoach(ctx) {
     ].join('\n');
   }
 
+  // 单人最高分：跟着账号存，换设备登录也能接上（不进排行榜）
+  const DIFFS = ['easy', 'normal', 'hard', 'nightmare'];
+  function bestOf(user) {
+    const b = bucket(user);
+    if (!b.prefs.best || typeof b.prefs.best !== 'object') b.prefs.best = {};
+    const out = {};
+    for (const d of DIFFS) out[d] = Number(b.prefs.best[d] || 0);
+    return out;
+  }
+  function mergeBest(user, diff, score) {
+    if (!DIFFS.includes(String(diff))) return bestOf(user);
+    const b = bucket(user);
+    const n = Math.max(0, Math.min(99999, Math.floor(Number(score) || 0)));
+    if (!b.prefs.best || typeof b.prefs.best !== 'object') b.prefs.best = {};
+    if (n > Number(b.prefs.best[diff] || 0)) {
+      b.prefs.best[diff] = n;
+      b.updated = Date.now();
+      saveSoon();
+    }
+    return bestOf(user);
+  }
+
   function remember(user, text) {
     // 玩家明确说"记住…"时落一条偏好，后续每次都会带上
     const m = String(text || '').match(/记住[：:，,\s]*(.{2,60})/);
@@ -270,6 +292,15 @@ module.exports = function createAiCoach(ctx) {
       const r = await chat(user, body.text);
       if (!r.ok) return sendJSON(res, 502, r);
       return sendJSON(res, 200, r);
+    }
+
+    if (urlPath === '/api/ai/best') {
+      if (req.method === 'GET') return sendJSON(res, 200, { ok: true, best: bestOf(user) });
+      if (req.method === 'POST') {
+        const body = await readBody(req);
+        if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
+        return sendJSON(res, 200, { ok: true, best: mergeBest(user, body.diff, body.score) });
+      }
     }
 
     if (req.method === 'POST' && urlPath === '/api/ai/review') {

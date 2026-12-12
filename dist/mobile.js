@@ -1184,7 +1184,7 @@ function startSolo(diff){
     name: authUser || '我',
     onJoined: (msg) => { onJoinedRoom(msg); $('menu').classList.add('hidden'); updateHUD(); },
     onState: (msg) => onState(msg),
-    onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }
+    onChat: (msg) => { if (currentPanel === 'game') appendRoomChat(msg); }   // 手机版函数叫 appendRoomChat，之前写错名，start 直接抛错、单人局根本不走拍
   });
   renderSoloItems(); updateSoloBest();
 }

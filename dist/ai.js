@@ -97,6 +97,29 @@
     return s;
   };
 
+  // —— 单人最高分跨设备：登录后拿服务端的，取两边大的 ——
+  async function syncBest() {
+    if (!token()) return;
+    try {
+      const r = await api('/api/ai/best');
+      if (!r || !r.ok || !r.best) return;
+      let a = {};
+      try { a = JSON.parse(localStorage.getItem('snakeSoloBest') || '{}') || {}; } catch (e) { a = {}; }
+      let changed = false;
+      const push = [];
+      for (const k in r.best) {
+        const v = Number(r.best[k]) || 0;
+        if (v > (Number(a[k]) || 0)) { a[k] = v; changed = true; }
+        else if ((Number(a[k]) || 0) > v) push.push(k);
+      }
+      if (changed) {
+        try { localStorage.setItem('snakeSoloBest', JSON.stringify(a)); } catch (e) {}
+        try { if (window.updateSoloBest) window.updateSoloBest(); } catch (e) {}
+      }
+      for (const k of push) api('/api/ai/best', { method: 'POST', body: JSON.stringify({ diff: k, score: a[k] }) });
+    } catch (e) {}
+  }
+
   // —— 小蛇能真的动手：开单人局、开/关副驾、复活、退出 ——
   const DIFF_NAME = { easy: '简单', normal: '普通', hard: '困难', nightmare: '噩梦' };
   function soloDiff() {
@@ -340,6 +363,7 @@
     panel.classList.remove('hidden');
     if (!$('aiLog').children.length) log('ai-sys', S('empty'));
     syncCp();
+    syncBest();          // 面板一开就对一次最高分
   }
   fab.addEventListener('click', () => {
     if (panel.classList.contains('hidden')) openPanel();
@@ -500,8 +524,15 @@
     gamesSeen++;
     const r = await api('/api/ai/record', { method: 'POST', body: JSON.stringify(lastGame) });
     if (r && r.ok) log('ai-sys', S('dielog', { n: lastGame.score, why: why || '-' }));
+    if (mode === 'solo') {   // 本地最高分顺手推到账号上，换设备能接上
+      try {
+        const b = window.Solo ? Solo.best(lastGame.diff) : 0;
+        if (b > 0) api('/api/ai/best', { method: 'POST', body: JSON.stringify({ diff: lastGame.diff, score: b }) });
+      } catch (e) {}
+    }
   }
 
+  setTimeout(() => { try { if (typeof authUser !== 'undefined' && authUser) syncBest(); } catch (e) {} }, 1800);
   setInterval(tickCoach, 180);
   setInterval(tickRecord, 400);
   setInterval(syncCp, 1500);
