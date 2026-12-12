@@ -123,6 +123,9 @@
     for (const q of S.players) {
       if (!q.alive || q === p) continue;
       if (q.body.some((s) => s.x === x && s.y === y)) return true;
+      // 头碰头：对方这一拍也要进这格，两边同归于尽
+      const qv = DIRS[q.dir] || { x: 0, y: 0 };
+      if (q.body[0].x + qv.x === x && q.body[0].y + qv.y === y) return true;
     }
     return p.body.slice(0, p.body.length - 1).some((s) => s.x === x && s.y === y);
   }

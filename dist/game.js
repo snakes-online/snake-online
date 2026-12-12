@@ -1955,13 +1955,6 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
   for (const p of players.values()){
     const color = p.alive ? p.color : 'rgba(107,114,128,.45)';
     const skinId = p.skin || 'classic';
-    // 本地预测：自己的蛇头朝 pendingTurns[0] 弯
-    let bend = null;
-    // 本地预测只在低延迟时启用，避免高延迟下服务器状态到达时回弹（蛇头抽搐）
-    // halfRtt > 80ms 时关闭预测，直接信任服务器
-    if (p.id === wsPlayerId && p.alive && pendingTurns.length && frac > 0 && halfRtt < 80){
-      bend = pendingTurns[0].dir;
-    }
     const cells = p.body;
     if (!cells || !cells.length) continue;
     // 外推位置
@@ -1995,7 +1988,7 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
     if (p.alive){
       const h = lerpSeg(0);
       const hx = h[0]*cw + cw/2, hy = h[1]*ch + ch/2;
-      const d = DIRS[bend || p.dir] || {x:0,y:0};
+      const d = DIRS[p.dir] || {x:0,y:0};   // 眼睛跟着已确认朝向，否则头还没转眼睛先瞟，看着像头在摆
       const px = -d.y, py = d.x;             // 垂直于朝向
       const eo = cell*0.16, fo = cell*0.14;  // 左右间距 / 前向偏移
       ctx.fillStyle = '#fff';
