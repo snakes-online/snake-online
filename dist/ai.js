@@ -178,7 +178,9 @@
   color:#ffd479;font-size:13px;padding:7px 13px;border-radius:999px;display:none;box-shadow:0 8px 22px rgba(0,0,0,.4);max-width:86vw}
 #aiHint.show{display:block}
 @media (max-width:520px){
-  #aiPanel{right:6px;left:6px;width:auto;bottom:12px;max-height:76vh}
+  #aiPanel{right:6px;left:6px;width:auto;bottom:78px;max-height:68vh;background:#101420}
+  #aiLog{min-height:88px}
+  #aiChips button{padding:5px 9px;font-size:12px}
   #aiFab{bottom:132px;right:12px;width:46px;height:46px;font-size:22px}
   #aiHint{top:52px;font-size:12px}
 }`;
