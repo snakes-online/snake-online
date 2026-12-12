@@ -21,7 +21,7 @@
       cp: '副驾（仅单人局）', cpTip: '开启后，要撞墙/咬自己的那一步替你打方向',
       guest: '游客也能用，历史记在这个游客账号上；注册后换设备也还在',
       noKey: '服务器还没配 AI key，先看战绩和提示', thinking: '小蛇正在想…',
-      wall: '前面是墙，建议往 {d} 拐', body: '前面是自己的身体，往 {d} 拐更稳', other: '前面是对手，往 {d} 拐',
+      wall: '⚠️ 前面 {n} 格是墙，往 {d} 拐', body: '⚠️ 前面 {n} 格是身体，往 {d} 拐', other: '⚠️ 前面 {n} 格是对手，往 {d} 拐',
       food: '🍎 {d} 方向 {n} 格有果子', dielog: '已记录本局：{n} 分 · {why}',
       empty: '还没有聊天记录，点上面的按钮开始', err: 'AI 没回应：{m}', needLogin: '登录后可用 AI 聊天（游客也可以先注册）'
     },
@@ -31,7 +31,7 @@
       cp: '副駕（僅單人局）', cpTip: '開啟後，要撞牆/咬自己的那一步替你打方向',
       guest: '遊客也能用，歷史記在這個遊客帳號上；註冊後換裝置也還在',
       noKey: '伺服器還沒配 AI key，先看戰績和提示', thinking: '小蛇正在想…',
-      wall: '前面是牆，建議往 {d} 拐', body: '前面是自己的身體，往 {d} 拐更穩', other: '前面是對手，往 {d} 拐',
+      wall: '⚠️ 前面 {n} 格是牆，往 {d} 拐', body: '⚠️ 前面 {n} 格是身體，往 {d} 拐', other: '⚠️ 前面 {n} 格是對手，往 {d} 拐',
       food: '🍎 {d} 方向 {n} 格有果子', dielog: '已記錄本局：{n} 分 · {why}',
       empty: '還沒有聊天記錄，點上面的按鈕開始', err: 'AI 沒回應：{m}', needLogin: '登入後可用 AI 聊天（遊客也可以先註冊）'
     },
@@ -41,7 +41,7 @@
       cp: 'Co-pilot (solo only)', cpTip: 'When on, it takes the wheel for a fatal step',
       guest: 'Works as a guest — history stays on this guest account; register to carry it across devices',
       noKey: 'No AI key on the server yet; stats and hints still work', thinking: 'Thinking…',
-      wall: 'Wall ahead — turn {d}', body: 'Your own body ahead — turn {d}', other: 'Opponent ahead — turn {d}',
+      wall: '⚠️ Wall in {n} cells — turn {d}', body: '⚠️ Your body in {n} — turn {d}', other: '⚠️ Opponent in {n} — turn {d}',
       food: '🍎 food {n} cells to the {d}', dielog: 'Game recorded: {n} pts · {why}',
       empty: 'No messages yet — tap a button above', err: 'AI did not answer: {m}', needLogin: 'Sign in to chat with the AI'
     },
@@ -51,7 +51,7 @@
       cp: '副操縦（ソロのみ）', cpTip: 'ONにすると死ぬ一手だけ代わりに曲がります',
       guest: 'ゲストでも使えます。履歴はこのゲストに保存（登録すれば端末をまたげます）',
       noKey: 'サーバーに AI キー未設定。戦績とヒントは使えます', thinking: '考え中…',
-      wall: '前に壁。{d} へ曲がる', body: '自分の体が前にある。{d} へ', other: '相手が前にある。{d} へ',
+      wall: '⚠️ {n}マス先が壁。{d} へ', body: '⚠️ {n}マス先が自分の体。{d} へ', other: '⚠️ {n}マス先が相手。{d} へ',
       food: '🍎 {d} 方向 {n} マスに餌', dielog: '記録しました：{n} 点 · {why}',
       empty: 'まだ会話がありません', err: 'AI 応答なし：{m}', needLogin: 'チャットにはログインが必要です'
     },
@@ -61,7 +61,7 @@
       cp: '부조종 (솔로 전용)', cpTip: '켜면 죽을 한 수만 대신 꺾어 줍니다',
       guest: '게스트도 사용 가능. 기록은 이 게스트 계정에 남습니다',
       noKey: '서버에 AI 키가 없습니다. 전적과 힌트는 동작합니다', thinking: '생각 중…',
-      wall: '앞이 벽. {d}로 꺾으세요', body: '앞이 내 몸. {d}로', other: '앞이 상대. {d}로',
+      wall: '⚠️ {n}칸 앞이 벽. {d}로', body: '⚠️ {n}칸 앞이 내 몸. {d}로', other: '⚠️ {n}칸 앞이 상대. {d}로',
       food: '🍎 {d} 방향 {n}칸에 먹이', dielog: '기록됨: {n}점 · {why}',
       empty: '대화가 없습니다', err: 'AI 응답 없음: {m}', needLogin: '채팅은 로그인이 필요합니다'
     }
@@ -103,21 +103,26 @@
     return fetch(path, o).then((r) => r.json().catch(() => ({ ok: false, msg: 'bad json' })));
   }
 
-  // —— 危险判定：下一格是不是墙 / 自己 / 对手 ——
-  function collide(dir) {
+  // —— 危险判定：沿着某个方向往前看几步，撞到墙/自己/对手就报类型和距离 ——
+  function scan(dir, steps) {
     const m = me();
-    if (!m || !m.body || !m.body.length) return '';
+    if (!m || !m.body || !m.body.length) return { type: '', dist: 99 };
     const d = DIRS[dir], { c, r } = boardSize();
     const h = m.body[0];
-    const x = h[0] + d.x, y = h[1] + d.y;
-    if (x < 0 || y < 0 || x >= c || y >= r) return 'wall';
-    for (const p of players.values()) {
-      if (!p.alive) continue;
-      const body = p.id === m.id ? p.body.slice(0, p.body.length - 1) : p.body;
-      for (const s of body) if (s[0] === x && s[1] === y) return p.id === m.id ? 'body' : 'other';
+    for (let i = 1; i <= (steps || 1); i++) {
+      const x = h[0] + d.x * i, y = h[1] + d.y * i;
+      if (x < 0 || y < 0 || x >= c || y >= r) return { type: 'wall', dist: i };
+      const isTail = (p) => p.id === m.id && p.body.length > 1 ? p.body.slice(0, p.body.length - 1) : p.body;
+      for (const p of players.values()) {
+        if (!p.alive) continue;
+        for (const s of isTail(p)) {
+          if (s[0] === x && s[1] === y) return { type: p.id === m.id ? 'body' : 'other', dist: i };
+        }
+      }
     }
-    return '';
+    return { type: '', dist: 99 };
   }
+  function collide(dir) { return scan(dir, 1).type; }
   function safeDirs() {
     return ['up', 'down', 'left', 'right'].filter((d) => {
       const m = me();
@@ -131,14 +136,14 @@
     const opts = safeDirs().filter((d) => d !== m.dir);
     if (!opts.length) return null;
     const { c, r } = boardSize();
-    const foods = (typeof foods !== 'undefined' && foods) || [];
+    const fd = (typeof foods !== 'undefined' && foods) || [];   // 别跟页面里的 foods 重名（TDZ）
     const d2 = DIRS;
     let best = null, bestScore = 1e9;
     for (const d of opts) {
       const h = m.body[0];
       const nx = h[0] + d2[d].x, ny = h[1] + d2[d].y;
       let near = 1e9;
-      for (const f of foods) near = Math.min(near, Math.abs(f[0] - nx) + Math.abs(f[1] - ny));
+      for (const f of fd) near = Math.min(near, Math.abs(f[0] - nx) + Math.abs(f[1] - ny));
       const edge = Math.min(nx, ny, c - 1 - nx, r - 1 - ny);
       const score = near + (edge < 3 ? 4 : 0);
       if (score < bestScore) { bestScore = score; best = d; }
@@ -166,7 +171,9 @@
 .ai-foot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #232a42}
 #aiInput{flex:1;background:#141a2a;border:1px solid #2b3350;border-radius:10px;color:#e7ecff;padding:8px 10px;font-size:13px;outline:none}
 #aiSendBtn{background:#5b8cff;border:0;color:#fff;border-radius:10px;padding:0 14px;font-size:13px;cursor:pointer}
-.ai-cp{display:flex;align-items:center;gap:7px;padding:0 12px 10px;font-size:12px;color:#8b96b8}
+.ai-cp{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:0 12px 10px;font-size:12px;color:#8b96b8}
+#aiCpLabel{white-space:nowrap}
+#aiCpTip{flex-basis:100%;font-size:11px;padding-left:22px;line-height:1.4;opacity:.65}
 #aiHint{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:110;background:rgba(24,30,48,.94);border:1px solid #3a4670;
   color:#ffd479;font-size:13px;padding:7px 13px;border-radius:999px;display:none;box-shadow:0 8px 22px rgba(0,0,0,.4);max-width:86vw}
 #aiHint.show{display:block}
@@ -322,18 +329,18 @@
     if (!inGame()) { hint.classList.remove('show'); return; }
     const m = me();
     if (!m || !m.alive) { hint.classList.remove('show'); syncCp(); return; }
-    const bad = collide(m.dir);
+    const look = scan(m.dir, 4);
     let text = '';
-    if (bad) {
+    if (look.type && look.dist <= 3) {
       const t = bestTurn();
-      if (t) text = S(bad === 'wall' ? 'wall' : bad === 'body' ? 'body' : 'other', { d: glow[t] + ' ' + t });
+      if (t) text = S(look.type === 'wall' ? 'wall' : look.type === 'body' ? 'body' : 'other', { d: glow[t], n: look.dist });
     } else {
-      const foods = (typeof foods !== 'undefined' && foods) || [];
+      const fd = (typeof foods !== 'undefined' && foods) || [];   // 别跟页面里的 foods 重名（TDZ）
       const h = m.body[0];
       let near = null, nd = 1e9, ndir = '';
       for (const d in DIRS) {
         if (d === OPP[m.dir]) continue;
-        for (const f of foods) {
+        for (const f of fd) {
           const dist = Math.abs(f[0] - h[0]) + Math.abs(f[1] - h[1]);
           if (dist < nd && dist <= 6) {
             const dirOk = (DIRS[d].x === 0 ? f[0] === h[0] : Math.sign(f[0] - h[0]) === DIRS[d].x)
@@ -368,7 +375,8 @@
     const mode = soloOn() ? 'solo' : 'online';
     const diff = (function () { try { const s = document.getElementById('soloBot'); return (s && s.value) || 'normal'; } catch (e) { return 'normal'; } })();
     const why = (function () { try { return t(m.deathReason) || m.deathReason || ''; } catch (e) { return m.deathReason || ''; } })();
-    lastGame = { mode, diff, score: m.score || 0, ticks: tick, death: m.deathReason || '' };
+    const DEATH_CN = { deadWall: '撞墙了', deadSelf: '咬到自己了', deadOther: '撞到对手了' };
+    lastGame = { mode, diff, score: m.score || 0, ticks: tick, death: DEATH_CN[m.deathReason] || m.deathReason || '' };
     gamesSeen++;
     const r = await api('/api/ai/record', { method: 'POST', body: JSON.stringify(lastGame) });
     if (r && r.ok) log('ai-sys', S('dielog', { n: lastGame.score, why: why || '-' }));
@@ -378,5 +386,6 @@
   setInterval(tickRecord, 400);
   setInterval(syncCp, 1500);
 
-  window.SnakeAI = { open: openPanel, ask, coach: tickCoach, review: doReview };
+  window.SnakeAI = { open: openPanel, ask, coach: tickCoach, review: doReview,
+    debug: () => { const m = me(); return { panel: (typeof currentPanel!=='undefined'?currentPanel:''), me: m ? { alive: m.alive, dir: m.dir, head: m.body[0], score: m.score } : null, look: m ? scan(m.dir, 4) : null, safe: safeDirs() }; } };
 })();
