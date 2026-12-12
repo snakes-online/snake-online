@@ -24,7 +24,8 @@
       extHEdge: 'Same engine as Chrome; load it in edge://extensions',
       extHOpera: 'Load it unpacked in opera://extensions',
       extHFirefox: 'Load it temporarily via about:debugging, or sign it on AMO',
-      extHSafari: 'Needs Xcode; sign once with your Apple ID',
+      extHSafari: 'Local dev only: signed in Xcode, expires every 7 days',
+      extSafariWarn: 'Others cannot install this — share the Chrome build instead',
 
       extS1Lead: 'Download the zip → unzip it into a folder you keep → open your extensions page:',
       extS1Tail: '→ turn on Developer mode at the top right → “Load unpacked” → pick that folder. Do not delete the folder, the extension disappears with it.',
@@ -58,7 +59,8 @@
       extHEdge: '和 Chrome 同源，edge://extensions 里加载',
       extHOpera: 'opera://extensions 里加载已解压的扩展',
       extHFirefox: 'about:debugging 临时载入，或上架 AMO 签名',
-      extHSafari: '需要 Xcode，用 Apple ID 签一次名',
+      extHSafari: '仅本机开发用：Xcode 签名，7 天到期要重签',
+      extSafariWarn: '别人装不了，要分享请用 Chrome 版',
 
       extS1Lead: '下载 zip → 解压到一个固定文件夹 → 打开扩展管理页：',
       extS1Tail: '→ 打开右上角「开发者模式」→「加载已解压的扩展程序」→ 选那个文件夹。文件夹别删，删了扩展就没了。',
@@ -92,7 +94,8 @@
       extHEdge: '和 Chrome 同源，edge://extensions 裡載入',
       extHOpera: 'opera://extensions 裡載入已解壓縮的擴充功能',
       extHFirefox: 'about:debugging 臨時載入，或上架 AMO 簽章',
-      extHSafari: '需要 Xcode，用 Apple ID 簽一次名',
+      extHSafari: '僅本機開發用：Xcode 簽名，7 天到期要重簽',
+      extSafariWarn: '別人裝不了，要分享請用 Chrome 版',
 
       extS1Lead: '下載 zip → 解壓縮到一個固定資料夾 → 開啟擴充功能管理頁：',
       extS1Tail: '→ 開啟右上角「開發人員模式」→「載入未封裝項目」→ 選那個資料夾。資料夾別刪，刪了擴充功能就沒了。',
@@ -126,7 +129,8 @@
       extHEdge: 'Chrome と同じエンジン。edge://extensions で読み込み',
       extHOpera: 'opera://extensions で展開済み拡張を読み込み',
       extHFirefox: 'about:debugging で一時的に読み込むか、AMO で署名',
-      extHSafari: 'Xcode が必要。Apple ID で一度署名',
+      extHSafari: '自分の Mac 専用：Xcode で署名、7 日で失効',
+      extSafariWarn: '他の人はインストールできません。配布は Chrome 版で',
 
       extS1Lead: 'zip をダウンロード → 消さないフォルダに解凍 → 拡張機能の管理ページを開く：',
       extS1Tail: '→ 右上の「デベロッパーモード」を入 → 「パッケージ化されていない拡張機能を読み込む」→ そのフォルダを選ぶ。フォルダを消すと拡張も消えます。',
@@ -160,7 +164,8 @@
       extHEdge: 'Chrome과 같은 엔진, edge://extensions 에서 로드',
       extHOpera: 'opera://extensions 에서 압축 해제된 확장 로드',
       extHFirefox: 'about:debugging 으로 임시 로드하거나 AMO 서명',
-      extHSafari: 'Xcode 필요, Apple ID로 한 번 서명',
+      extHSafari: '내 Mac 전용: Xcode 서명, 7일 후 만료',
+      extSafariWarn: '다른 사람은 설치할 수 없습니다. 공유는 Chrome 버전으로',
 
       extS1Lead: 'zip 다운로드 → 지우지 않을 폴더에 압축 해제 → 확장 관리 페이지 열기:',
       extS1Tail: '→ 오른쪽 위 "개발자 모드" 켜기 → "압축 해제된 확장 프로그램을 로드" → 그 폴더 선택. 폴더를 지우면 확장도 사라집니다.',
