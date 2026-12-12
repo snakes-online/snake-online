@@ -291,6 +291,7 @@
         <div class="name" data-i18n="dlSb3Name">🎮 Scratch 3 工程文件</div>
         <div class="meta" data-i18n="dlSb3Meta">.sb3 · 导入 TurboWarp 点绿旗即玩 · 全屏打开最新网页版，永不落伍</div>
         <div class="fname" data-fname="sb3">SnakeOnline.sb3</div>
+        <div class="fname" id="extUrl" title="TurboWarp → 添加扩展 → 自定义扩展 → 粘贴此地址（勾选「在沙盒外运行」）">https://snake-online.us.ci/snake-ext.js</div>
         <a data-key="sb3" href="/SnakeOnline.sb3?v=20261116a"><span data-i18n="dlDownload">下载</span> SB3</a>
         <a href="snake-ext.js" class="ghost" target="_blank" data-i18n="dlExt">查看扩展</a>
       </div>
@@ -472,6 +473,20 @@
       el.classList.remove('is-busy');
     }, BUSY_MS);
   }, true);
+})();
+</script>
+<script>
+(function(){
+  var el=document.getElementById('extUrl'); if(!el) return;
+  var txt=el.textContent.trim();
+  el.style.cursor='pointer';
+  el.addEventListener('click',function(){
+    var done=function(){ var o=el.textContent; el.textContent='✓ '+txt; el.style.color='#22c55e';
+      setTimeout(function(){ el.textContent=o; el.style.color=''; },1200); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){});
+    else { var t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select();
+      try{document.execCommand('copy');}catch(e){} t.remove(); done(); }
+  });
 })();
 </script>
 </body>

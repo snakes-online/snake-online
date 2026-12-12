@@ -1425,6 +1425,24 @@ function leaveLocalSolo(){
 }
 window.startSolo = startSolo;
 
+// 外部入口（Scratch 扩展 / 链接分享）：/play/home?solo=hard 直接开单人局
+(function soloFromQuery(){
+  let want = '';
+  try { want = new URLSearchParams(location.search).get('solo') || ''; } catch (e) { return; }
+  if (!want) return;
+  const diff = ['easy', 'normal', 'hard', 'nightmare'].indexOf(want) >= 0 ? want : 'normal';
+  const go = () => {
+    try {
+      const sel = $('soloBot');
+      if (sel) sel.value = diff;
+      startSolo(diff);
+      history.replaceState(null, '', location.pathname);
+    } catch (e) {}
+  };
+  if (document.readyState === 'complete') setTimeout(go, 500);
+  else window.addEventListener('load', () => setTimeout(go, 500));
+})();
+
 // —— 单人离线局：本地道具条 + 本地最高分（都在本机，不经过服务器） ——
 function renderSoloItems(){
   const bar = $('soloItems'); if (!bar) return;
