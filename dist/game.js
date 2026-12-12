@@ -1419,7 +1419,8 @@ function leaveLocalSolo(){
   $('dead').classList.add('hidden');
   window.startSolo && (document.body.dataset.solo = '');
   showPanel('lobby');
-  if (window.Router) Router.panel && Router.panel('lobby');
+  // 地址栏也要跟着回大厅：之前调的是不存在的 Router.panel，本地单人局退出后一直停在 /play/room/onlyme
+  if (window.Router){ if (Router.left) Router.left(); else if (Router.panel) Router.panel('lobby'); }
   updateSoloBest();
 }
 window.startSolo = startSolo;
