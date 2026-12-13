@@ -14,6 +14,9 @@
 (function (Scratch) {
   'use strict';
 
+  // TurboWarp 的沙盒是没有 DOM 的 iframe，开不了全屏窗口，
+  // 所以这个扩展必须在「沙盒外」加载：工程文件里加载时会弹勾选框，勾上即可
+
   const PROD_ORIGIN = 'https://snake-online.us.ci';
 
   function siteOrigin() {
@@ -66,7 +69,10 @@
 
   function open(page) {
     if (overlay) return;
-    if (typeof document === 'undefined' || !document.body) return;
+    // 沙盒里没有 document：直接报清楚，别让积木静默无反应
+    if (typeof document === 'undefined' || !document.body) {
+      throw new Error('这个扩展要开全屏窗口，必须在沙盒外运行：添加扩展时勾选「在不安全/沙盒外模式下运行」，或用工程文件打开后允许');
+    }
 
     const root = document.createElement('div');
     root.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#0f172a;';
