@@ -1202,6 +1202,30 @@ function leaveLocalSolo(){
 }
 window.startSolo = startSolo;
 
+// 外部入口（Scratch 扩展 / 链接分享）：/mobile/home?solo=hard 直接开手机版单人局
+(function soloFromQuery(){
+  let want = '';
+  try { want = new URLSearchParams(location.search).get('solo') || ''; } catch (e) { return; }
+  if (!want) return;
+  const diff = ['easy', 'normal', 'hard', 'nightmare'].indexOf(want) >= 0 ? want : 'normal';
+  let tries = 0, done = false;
+  const go = () => {
+    if (done) return;
+    const sel = $('soloBot');
+    if (!window.startSolo || !sel) return false;
+    done = true;
+    try { sel.value = diff; window.startSolo(diff); history.replaceState(null, '', location.pathname); } catch (e) {}
+    setTimeout(() => {
+      if (!document.body.classList.contains('solo-local')) {
+        try { window.startSolo(diff); history.replaceState(null, '', location.pathname); } catch (e) {}
+      }
+    }, 1200);
+    return true;
+  };
+  const tick = () => { if (go()) return; if (++tries < 60) setTimeout(tick, 300); };
+  setTimeout(tick, 300);
+})();
+
 // —— 单人离线局：本地道具条 + 本地最高分（都在本机，不经过服务器） ——
 function renderSoloItems(){
   const bar = $('soloItems'); if (!bar) return;

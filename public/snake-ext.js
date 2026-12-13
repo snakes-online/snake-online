@@ -8,8 +8,8 @@
  * 积木只负责把网页版全屏打开，登录、房间、排行榜、AI 陪玩全在网页版里，
  * 网页版更新了这里不用改，积木永远不会过时。
  *
- * 页面默认 https://snake-online.us.ci/play/home；
- * 扩展本身跑在 snak 站上（本地调试 / 自建部署）时自动用当前站点。
+ * 电脑 / 手机自动分流：电脑开 /play/home，手机开 /mobile/home。
+ * 扩展跑在 snak 站上（本地调试 / 自建部署）时自动用当前站点。
  */
 (function (Scratch) {
   'use strict';
@@ -24,17 +24,44 @@
     return '';
   }
 
-  // TurboWarp 里 location.origin 是 turbowarp.org，不能无脑拿来用
-  const DEFAULT_PAGE = (siteOrigin() || PROD_ORIGIN) + '/play/home';
+  // 手机/平板判定：TurboWarp 在手机上 UA 带 Mobile/Android/iPhone，
+  // iPadOS 会伪装成 Mac，但 maxTouchPoints 是 5，靠触摸点数兜住
+  function isMobile() {
+    try {
+      const ua = String(navigator.userAgent || '');
+      if (/Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(ua)) return true;
+      if ((navigator.maxTouchPoints || 0) > 1) return true;
+      if (window.matchMedia && matchMedia('(pointer: coarse)').matches) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  const ORIGIN = siteOrigin() || PROD_ORIGIN;
+  const PAGE_DESKTOP = ORIGIN + '/play/login';
+  const PAGE_MOBILE = ORIGIN + '/mobile/home';
 
   let overlay = null;
 
-  function normalizePage(raw) {
+  // UI 参数：auto / desktop / mobile
+  function pageFor(ui) {
+    if (ui === 'desktop') return PAGE_DESKTOP;
+    if (ui === 'mobile') return PAGE_MOBILE;
+    return isMobile() ? PAGE_MOBILE : PAGE_DESKTOP;
+  }
+
+  function normalizePage(raw, ui) {
     let page = String(raw == null ? '' : raw).trim();
-    if (!page || !/^https?:\/\//i.test(page)) page = DEFAULT_PAGE;
-    // 老工程里存的是 /play/login，现在入口叫 /play/home
-    page = page.replace(/\/play\/login(\?|#|$)/, '/play/home$1');
+    if (!page || !/^https?:\/\//i.test(page)) page = pageFor(ui);
+    // 老工程里存的是 /mobile/login
+    page = page.replace(/\/mobile\/login(\?|#|$)/, '/mobile/home$1');
     return page;
+  }
+
+  function withSolo(page, diff) {
+    const hash = page.indexOf('#');
+    const head = hash >= 0 ? page.slice(0, hash) : page;
+    const tail = hash >= 0 ? page.slice(hash) : '';
+    return head + (head.indexOf('?') >= 0 ? '&' : '?') + 'solo=' + diff + tail;
   }
 
   function open(page) {
@@ -92,6 +119,9 @@
     overlay = null;
   }
 
+  const DIFFS = ['easy', 'normal', 'hard', 'nightmare'];
+  const UIS = ['auto', 'desktop', 'mobile'];
+
   class SnakeNet {
     getInfo() {
       return {
@@ -106,15 +136,25 @@
             opcode: 'startGame',
             text: '全屏打开贪吃蛇 页面 [URL]',
             arguments: {
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_PAGE }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: pageFor('auto') }
+            }
+          },
+          {
+            blockType: Scratch.BlockType.COMMAND,
+            opcode: 'startGameAs',
+            text: '全屏打开贪吃蛇 界面 [UI] 页面 [URL]',
+            arguments: {
+              UI: { type: Scratch.ArgumentType.STRING, menu: 'uis', defaultValue: 'auto' },
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: '' }
             }
           },
           {
             blockType: Scratch.BlockType.COMMAND,
             opcode: 'startSolo',
-            text: '全屏打开单人局 难度 [DIFF]',
+            text: '全屏打开单人局 难度 [DIFF] 界面 [UI]',
             arguments: {
-              DIFF: { type: Scratch.ArgumentType.STRING, menu: 'diffs', defaultValue: 'normal' }
+              DIFF: { type: Scratch.ArgumentType.STRING, menu: 'diffs', defaultValue: 'normal' },
+              UI: { type: Scratch.ArgumentType.STRING, menu: 'uis', defaultValue: 'auto' }
             }
           },
           {
@@ -126,6 +166,11 @@
             blockType: Scratch.BlockType.BOOLEAN,
             opcode: 'isOpen',
             text: '游戏窗口开着吗'
+          },
+          {
+            blockType: Scratch.BlockType.BOOLEAN,
+            opcode: 'isMobileDevice',
+            text: '现在是手机界面吗'
           }
         ],
         menus: {
@@ -137,20 +182,35 @@
               { text: '困难', value: 'hard' },
               { text: '噩梦', value: 'nightmare' }
             ]
+          },
+          uis: {
+            acceptReporters: false,
+            items: [
+              { text: '自动', value: 'auto' },
+              { text: '电脑', value: 'desktop' },
+              { text: '手机', value: 'mobile' }
+            ]
           }
         }
       };
     }
 
     startGame(args) {
-      open(normalizePage(args && args.URL));
+      open(normalizePage(args && args.URL, 'auto'));
+    }
+
+    startGameAs(args) {
+      const rawUi = String((args && args.UI) || 'auto');
+      const ui = UIS.indexOf(rawUi) >= 0 ? rawUi : 'auto';
+      open(normalizePage(args && args.URL, ui));
     }
 
     startSolo(args) {
-      const raw = String((args && args.DIFF) || 'normal');
-      const diff = ['easy', 'normal', 'hard', 'nightmare'].indexOf(raw) >= 0 ? raw : 'normal';
-      const base = normalizePage('');
-      open(base + (base.indexOf('?') >= 0 ? '&' : '?') + 'solo=' + diff);
+      const rawDiff = String((args && args.DIFF) || 'normal');
+      const diff = DIFFS.indexOf(rawDiff) >= 0 ? rawDiff : 'normal';
+      const rawUi = String((args && args.UI) || 'auto');
+      const ui = UIS.indexOf(rawUi) >= 0 ? rawUi : 'auto';
+      open(withSolo(normalizePage('', ui), diff));
     }
 
     closeGame() {
@@ -159,6 +219,10 @@
 
     isOpen() {
       return !!overlay;
+    }
+
+    isMobileDevice() {
+      return isMobile();
     }
   }
 
