@@ -1611,7 +1611,9 @@
     forumUpType:     { 'zh-CN':'只支持 png / jpg / gif / webp 图片和 mp4 / webm 视频', 'zh-TW':'只支援 png / jpg / gif / webp 圖片和 mp4 / webm 影片', 'en':'Only png / jpg / gif / webp images and mp4 / webm videos' },
     forumUpBig:      { 'zh-CN':'文件太大了（图 ≤4 MB，视频 ≤12 MB）', 'zh-TW':'檔案太大了（圖 ≤4 MB，影片 ≤12 MB）', 'en':'File too large (image ≤4 MB, video ≤12 MB)' },
     forumUpFail:     { 'zh-CN':'上传失败，再试一次', 'zh-TW':'上傳失敗，再試一次', 'en':'Upload failed, try again' },
-    forumUpDone:     { 'zh-CN':'传好了', 'zh-TW':'傳好了', 'en':'Uploaded' }
+    forumUpDone:     { 'zh-CN':'传好了', 'zh-TW':'傳好了', 'en':'Uploaded' },
+    forumServerBusy: { 'zh-CN':'服务器在重启，稍等一下再刷新', 'zh-TW':'伺服器在重啟，稍等一下再重新整理', 'en':'Server is restarting — refresh in a moment' },
+    forumRetry:      { 'zh-CN':'重试', 'zh-TW':'重試', 'en':'Retry' }
   };
   (function () {
     for (var fk in FORUM_PATCH) {

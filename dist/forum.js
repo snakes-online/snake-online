@@ -11,7 +11,11 @@
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
   let ME = { user: '', guest: true, muteLeft: 0 };
-  let BOARDS = [];
+  // 接口连不上时也有版块可点（名字走 i18n，接口回来会覆盖）
+  const FALLBACK_BOARDS = [
+    { id: 'chat' }, { id: 'help' }, { id: 'score' }, { id: 'bug' }, { id: 'team' }
+  ];
+  let BOARDS = FALLBACK_BOARDS.slice();
   let LIST = { threads: [], page: 1, pages: 1, total: 0 };
   let CUR = null;          // 当前打开的帖子
 
@@ -24,14 +28,26 @@
     toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
   }
 
-  async function api(path, body) {
+  function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+  async function api(path, body, retry) {
     const opt = body
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
       : {};
-    let r, data;
+    let r, data, bad = null;
     try { r = await fetch(path, Object.assign({ credentials: 'same-origin' }, opt)); }
-    catch (e) { throw { msg: T('forumNetFail') || '网络没连上' }; }
-    try { data = await r.json(); } catch (e) { data = { ok: false, msg: '服务器回了奇怪的东西' }; }
+    catch (e) { bad = { msg: T('forumNetFail') }; }
+    if (!bad) {
+      try { data = await r.json(); }
+      catch (e) {
+        // 部署重启的那一两分钟里，网关会回一页 HTML，不是 JSON
+        bad = { msg: T('forumServerBusy'), gateway: true };
+      }
+    }
+    if (bad) {
+      if (retry !== false) { await sleep(1200); return api(path, body, false); }
+      throw bad;
+    }
     if (!r.ok || !data.ok) throw data;
     return data;
   }
@@ -53,7 +69,7 @@
     const v = T(k);
     if (v && v !== k) return v;
     const b = BOARDS.find((x) => x.id === id);
-    return b ? b.name : id;
+    return (b && b.name) || id;
   };
 
   function name(u) {
@@ -198,7 +214,12 @@
     if (o.q) qs.set('q', o.q);
     let d;
     try { d = await api('/api/forum/list?' + qs.toString()); }
-    catch (e) { $('#threads').innerHTML = '<div class="f-empty">' + esc(e.msg || '加载失败') + '</div>'; return; }
+    catch (e) {
+      renderBoards(o.board, {});
+      $('#threads').innerHTML = '<div class="f-empty">' + esc(e.msg || T('forumNetFail')) +
+        '<br><br><button class="f-btn" id="fRetry">' + esc(T('forumRetry')) + '</button></div>';
+      return;
+    }
     BOARDS = d.boards || [];
     LIST = d;
     renderBoards(o.board, d.counts || {});
@@ -369,6 +390,10 @@
     const r = parseRoute();
     if (history.length > 1) history.back(); else go('/forum');
   });
+  $('#threads').addEventListener('click', (e) => {
+    if (e.target.id === 'fRetry') route();
+  });
+
   $('#newBtn').addEventListener('click', () => openComposer());
 
   $('#likeBtn').addEventListener('click', async () => {
@@ -483,6 +508,7 @@
 
   // ---------- 启动 ----------
   async function boot() {
+    renderBoards(parseRoute().board || '', {});
     // 语言下拉：i18n.js 只会同步 value，选项得页面自己填
     const sel = $('#langSel');
     if (sel && window.LANG_LIST && !sel.options.length) {
