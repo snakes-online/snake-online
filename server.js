@@ -451,7 +451,7 @@ function cloudBackup(){
   if (!GH_TOKEN) return;
   clearTimeout(backupTimer);
   backupTimer = setTimeout(async () => {
-    if (!BACKUP_KEY){ await pushSeedPlain(); return; }
+    if (!BACKUP_KEY){ await pushSeedPlain(); scheduleJsonSnapshot(); return; }
     try {
       const plain = JSON.stringify({
         users: fs.existsSync(USERS_FILE) ? fs.readFileSync(USERS_FILE, 'utf8') : '[]',
@@ -473,6 +473,7 @@ function cloudBackup(){
       const put = await fetch(api, { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
       if (!put.ok) console.log('云备份推送失败：HTTP ' + put.status);
     } catch {}
+    scheduleJsonSnapshot();
   }, 5000);
 }
 
@@ -625,6 +626,64 @@ function loadGroups(){
 }
 loadGroups();
 function saveGroups(){ atomicWrite(GROUPS_FILE, groups); cloudBackup(); }
+
+// ============================================================
+//  明文 JSON 快照：把论坛、群、账号等原样推到私有数据仓库，
+//  GitHub 上直接能看 forum.json / groups.json，也能手工捞回来
+// ============================================================
+const JSON_SYNC_GAP = 30000;      // 至少隔 30 秒推一次，别把 GitHub 打爆
+let jsonSyncTimer = null, jsonSyncLast = 0, jsonSyncRunning = false;
+const jsonSnapCache = new Map();
+
+function jsonSnapFiles(){
+  return [
+    ['users.json', USERS_FILE],
+    ['scores.json', SCORES_FILE],
+    ['friends.json', FRIENDS_FILE],
+    ['groups.json', GROUPS_FILE],
+    ['forum.json', path.join(DATA_DIR, 'forum.json')]
+  ];
+}
+
+async function putRepoFile(name, text){
+  const api = `https://api.github.com/repos/${SEED_REPO}/contents/${name}`;
+  const cur = await fetch(api, { headers: ghHeaders() });
+  let sha = null;
+  if (cur.ok){ try { sha = (await cur.json()).sha; } catch (e) {} }
+  const body = { message: 'snapshot ' + name + ' ' + new Date().toISOString(), content: Buffer.from(text, 'utf8').toString('base64') };
+  if (sha) body.sha = sha;
+  const put = await fetch(api, { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+  if (!put.ok) console.log('[snapshot] 写入失败 ' + name + '：HTTP ' + put.status);
+  return put.ok;
+}
+
+async function syncJsonSnapshot(){
+  if (!SEED_REPO || !GH_TOKEN || jsonSyncRunning) return;
+  jsonSyncRunning = true;
+  try {
+    for (const [name, src] of jsonSnapFiles()){
+      try {
+        if (!fs.existsSync(src)) continue;
+        const text = fs.readFileSync(src, 'utf8');
+        if (!text.trim()) continue;
+        const sig = crypto.createHash('sha1').update(text).digest('hex');
+        if (jsonSnapCache.get(name) === sig) continue;
+        if (await putRepoFile(name, text)) jsonSnapCache.set(name, sig);
+      } catch (e) { console.log('[snapshot] 出错 ' + name + '：' + e.message); }
+    }
+  } finally { jsonSyncRunning = false; }
+}
+
+function scheduleJsonSnapshot(){
+  if (!SEED_REPO || !GH_TOKEN) return;
+  if (jsonSyncTimer) return;
+  const wait = Math.max(1000, JSON_SYNC_GAP - (Date.now() - jsonSyncLast));
+  jsonSyncTimer = setTimeout(function(){
+    jsonSyncTimer = null;
+    jsonSyncLast = Date.now();
+    syncJsonSnapshot();
+  }, wait);
+}
 const GROUP_MAX_OWNED = 5;
 const GROUP_MSG_KEEP = 200;
 function groupsOwnedBy(u){ return Object.values(groups).filter(g => g.owner === u); }
@@ -3404,7 +3463,7 @@ function lanIPs(){
 }
 
 // 先从云备份恢复账号数据，空库再从私有仓库自举，最后开始监听
-cloudRestore().then(seedFromRepo).finally(() => {
+cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).finally(() => {
   ensureOfficialScore();   // 官方号不参与排行榜
   applyCleanupList();      // 一次性清掉早期测试账号（不拉黑）
   server.listen(PORT, () => {
