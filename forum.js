@@ -148,7 +148,8 @@ module.exports = function createForum(ctx) {
       png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
       mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime'
     }[ext] || 'application/octet-stream';
-    fs.readFile(path.join(uploads, name), (err, data) => {
+    const file = path.join(uploads, name);
+    const send = (err, data) => {
       if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404'); }
       const range = req.headers && req.headers.range;
       // 视频要支持 Range，否则 iOS/Safari 不让播
@@ -178,6 +179,14 @@ module.exports = function createForum(ctx) {
         'X-Content-Type-Options': 'nosniff'
       });
       res.end(data);
+    };
+    fs.readFile(file, (err, data) => {
+      if (!err) return send(null, data);
+      // 容器重建后本地文件没了：从数据仓库拉一次再发
+      if (typeof ctx.getUpload !== 'function') return send(err, null);
+      Promise.resolve(ctx.getUpload(name))
+        .then((ok) => { if (!ok) return send(err, null); fs.readFile(file, send); })
+        .catch(() => send(err, null));
     });
   }
 
@@ -407,6 +416,7 @@ module.exports = function createForum(ctx) {
       try {
         name = crypto.randomBytes(9).toString('hex') + '.' + ext;
         fs.writeFileSync(path.join(uploads, name), buf);
+        if (typeof ctx.onUpload === 'function') { try { ctx.onUpload(name); } catch (e) {} }
       } catch (e) {
         return sendJSON(res, 500, { ok: false, key: 'upFail', msg: '存不下，服务器磁盘出问题了' });
       }

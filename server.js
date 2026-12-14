@@ -313,7 +313,8 @@ function atomicWrite(file, data){
 //  GitHub 加密云备份（存到仓库 save-data 分支，AES 加密，重启不丢账号；
 //  需要环境变量 GH_TOKEN + BACKUP_KEY，本地不设则不启用）
 // ============================================================
-const GH_TOKEN = process.env.GH_TOKEN || '';
+// GH_TOKEN_WRITE 优先：原来的 GH_TOKEN 是只读的细粒度令牌，推备份一直 403
+const GH_TOKEN = process.env.GH_TOKEN_WRITE || process.env.GH_TOKEN || '';
 const BACKUP_KEY = process.env.BACKUP_KEY || '';
 const GH_REPO = process.env.GH_REPO || 's2ys9jgn4d-star/snake-online';
 const BACKUP_BRANCH = 'save-data';
@@ -402,6 +403,46 @@ async function pushSeedPlain(){
       if (!put.ok) console.log('数据同步失败 ' + name + '：HTTP ' + put.status);
     } catch (e) { console.log('数据同步出错 ' + name + '：' + e.message); }
   }
+}
+
+// ============================================================
+//  论坛图片/视频镜像：附件单独推到数据仓库（每条一个文件），
+//  容器重建后本地文件没了，第一次被访问时按需拉回来
+// ============================================================
+const UPLOAD_DIR = path.join(DATA_DIR, 'forum-uploads');
+const UP_REPO = process.env.UPLOAD_REPO || GH_REPO;
+const UP_BRANCH = 'save-data';
+const UP_MIRROR_MAX = 900 * 1024;   // GitHub contents 接口单文件上限约 1 MB，留点余量
+
+async function mirrorUpload(name){
+  if (!GH_TOKEN || !/^[a-f0-9]{18}\.(png|jpg|gif|webp|mp4|webm|mov)$/.test(name)) return;
+  try {
+    const p = path.join(UPLOAD_DIR, name);
+    const buf = fs.readFileSync(p);
+    if (buf.length > UP_MIRROR_MAX) { console.log('[upload] ' + name + ' 太大（' + Math.round(buf.length/1024) + ' KB），不镜像'); return; }
+    const api = `https://api.github.com/repos/${UP_REPO}/contents/forum-uploads/${name}`;
+    const put = await fetch(api, {
+      method: 'PUT', headers: ghHeaders(),
+      body: JSON.stringify({ message: 'upload ' + name, content: buf.toString('base64'), branch: UP_BRANCH })
+    });
+    if (!put.ok) console.log('[upload] 镜像失败 ' + name + ' HTTP ' + put.status);
+  } catch (e) { console.log('[upload] 镜像出错 ' + e.message); }
+}
+
+async function fetchUpload(name){
+  if (!GH_TOKEN || !/^[a-f0-9]{18}\.(png|jpg|gif|webp|mp4|webm|mov)$/.test(name)) return false;
+  try {
+    const api = `https://api.github.com/repos/${UP_REPO}/contents/forum-uploads/${name}?ref=${UP_BRANCH}`;
+    const r = await fetch(api, { headers: ghHeaders() });
+    if (!r.ok) return false;
+    const j = await r.json();
+    const buf = Buffer.from(String(j.content || ''), 'base64');
+    if (!buf.length) return false;
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
+    console.log('[upload] 已从数据仓库取回 ' + name + '（' + Math.round(buf.length/1024) + ' KB）');
+    return true;
+  } catch (e) { return false; }
 }
 
 // 每次保存后 5 秒防抖：有 BACKUP_KEY 走加密备份，否则推私有仓库
@@ -1605,7 +1646,9 @@ const aiCoach = createAiCoach({
 const forum = require('./forum.js')({
   dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
   hasBannedWord, muteLeftOf, isOfficial, isAdmin,
-  onSave: () => cloudBackup()
+  onSave: () => cloudBackup(),
+  onUpload: (name) => { mirrorUpload(name); },
+  getUpload: (name) => fetchUpload(name)
 });
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
 const BLOCK_LEVELS = new Set(['BLOCK', 'REJECT', 'HIGH']);

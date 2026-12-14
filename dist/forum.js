@@ -105,7 +105,46 @@
     });
   }
 
+  // 大图先在本地压一下：截图动辄 2–4 MB，压到几百 KB 才传得稳
+  function loadBitmap(file) {
+    return new Promise((rs, rj) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); rs(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); rj(new Error('img')); };
+      img.src = url;
+    });
+  }
+
+  async function shrinkImg(file) {
+    if (!/^image\/(png|jpeg)$/i.test(String(file.type || ''))) return file;
+    if (file.size <= 260 * 1024) return file;
+    let img;
+    try { img = await loadBitmap(file); } catch (e) { return file; }
+    if (!img.naturalWidth || !img.naturalHeight) return file;
+    let w = img.naturalWidth, h = img.naturalHeight;
+    const MAXW = 1440;
+    if (w > MAXW) { h = Math.max(1, Math.round(h * MAXW / w)); w = MAXW; }
+    let q = 0.86, out = null;
+    for (let i = 0; i < 5; i++) {
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, w, h);
+      g.drawImage(img, 0, 0, w, h);
+      out = await new Promise((rs) => { try { cv.toBlob(rs, 'image/jpeg', q); } catch (e) { rs(null); } });
+      if (!out) return file;
+      if (out.size <= 420 * 1024) break;
+      if (q > 0.62) q -= 0.12;
+      else { w = Math.max(160, Math.round(w * 0.8)); h = Math.max(90, Math.round(h * 0.8)); }
+    }
+    if (!out || out.size >= file.size) return file;
+    return new File([out], 'photo.jpg', { type: 'image/jpeg' });
+  }
+
   async function uploadOne(file) {
+    file = await shrinkImg(file);
     const type = String(file.type || '');
     const isVid = type.indexOf('video/') === 0;
     if (!UP_OK_IMG.test(type) && !UP_OK_VID.test(type)) throw { msg: T('forumUpType') };
@@ -148,9 +187,19 @@
     ta.addEventListener('paste', (e) => {
       const items = (e.clipboardData && e.clipboardData.files) || [];
       const files = Array.prototype.slice.call(items);
-      if (!files.length) return;
+      if (files.length) { e.preventDefault(); intake(files, ta); return; }
+      // 有些情况下浏览器把图变成一段 data URL 文本粘进来，这里也接住
+      const txt = String((e.clipboardData && e.clipboardData.getData('text/plain')) || '').trim();
+      const m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(txt);
+      if (!m) return;
       e.preventDefault();
-      intake(files, ta);
+      try {
+        const bin = atob(m[2].replace(/\s/g, ''));
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const blob = new Blob([arr], { type: m[1].toLowerCase() });
+        intake([new File([blob], 'paste.' + (m[1].split('/')[1] || 'png'), { type: m[1].toLowerCase() })], ta);
+      } catch (err) { toast(T('forumUpFail')); }
     });
     ta.addEventListener('dragover', (e) => { e.preventDefault(); });
     ta.addEventListener('drop', (e) => {
