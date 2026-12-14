@@ -49,7 +49,7 @@ const BOARDS = [
 const BOARD_IDS = new Set(BOARDS.map((b) => b.id));
 
 module.exports = function createForum(ctx) {
-  const { dataDir, sendJSON, readBody, authFromReq, isGuest, atomicWrite, hasBannedWord, muteLeftOf, isOfficial } = ctx;
+  const { dataDir, sendJSON, readBody, authFromReq, isGuest, atomicWrite, hasBannedWord, muteLeftOf, isOfficial, onSave } = ctx;
   const FILE = path.join(dataDir, 'forum.json');
 
   const uploads = path.join(dataDir, UP_DIR);
@@ -71,6 +71,7 @@ module.exports = function createForum(ctx) {
           ? atomicWrite
           : (f, d) => { const t = f + '.new'; fs.writeFileSync(t, JSON.stringify(d)); fs.renameSync(t, f); };
         fn(FILE, db);
+        if (typeof onSave === 'function') { try { onSave(); } catch (e) {} }
       } catch (e) { console.warn('[forum] 存盘失败', e && e.message); }
     }, 400);
     if (saveTimer.unref) saveTimer.unref();
@@ -416,5 +417,22 @@ module.exports = function createForum(ctx) {
     return sendJSON(res, 404, { ok: false, key: 'noRoute', msg: '没有这个接口' });
   }
 
-  return { handle, serveUpload, BOARDS };
+  // —— 给云备份用：导出 / 导入（导入只在本地是空库或 force 时才生效） ——
+  function dump() { return JSON.stringify(db); }
+  function load(raw, force) {
+    try {
+      const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!j || !Array.isArray(j.threads)) return 0;
+      if (!force && db.threads.length) return 0;
+      db = { seq: Number(j.seq) || 0, threads: j.threads };
+      const fn = typeof atomicWrite === 'function'
+        ? atomicWrite
+        : (f, d) => { const t = f + '.new'; fs.writeFileSync(t, JSON.stringify(d)); fs.renameSync(t, f); };
+      fn(FILE, db);
+      console.log('[forum] 已从云备份恢复 ' + db.threads.length + ' 个帖子');
+      return db.threads.length;
+    } catch (e) { console.warn('[forum] 恢复失败', e && e.message); return 0; }
+  }
+
+  return { handle, serveUpload, BOARDS, dump, load };
 };

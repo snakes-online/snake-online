@@ -354,6 +354,8 @@ async function cloudRestore(){
     if (plain.scores && (leaderboard.length === 0 || force)){ fs.writeFileSync(SCORES_FILE, plain.scores); loadScores(); }
     if (plain.friends && (!fs.existsSync(FRIENDS_FILE) || force)){ fs.writeFileSync(FRIENDS_FILE, plain.friends); loadSocial(); }
     if (plain.banned && (!fs.existsSync(BANNED_FILE) || force)){ fs.writeFileSync(BANNED_FILE, plain.banned); loadBanned(); }
+    if (plain.forum && typeof forum.load === 'function'){ forum.load(plain.forum, force); }
+    if (plain.groups && (!fs.existsSync(GROUPS_FILE) || force)){ fs.writeFileSync(GROUPS_FILE, plain.groups); loadGroups(); }
     console.log('云备份恢复完成：' + accounts.size + ' 个账号，' + leaderboard.length + ' 条分数' + (force ? '（强制恢复）' : ''));
   } catch (e) { console.log('云备份恢复出错：' + e.message); }
 }
@@ -414,9 +416,13 @@ function cloudBackup(){
         users: fs.existsSync(USERS_FILE) ? fs.readFileSync(USERS_FILE, 'utf8') : '[]',
         scores: fs.existsSync(SCORES_FILE) ? fs.readFileSync(SCORES_FILE, 'utf8') : '[]',
         friends: fs.existsSync(FRIENDS_FILE) ? fs.readFileSync(FRIENDS_FILE, 'utf8') : null,
-        banned: fs.existsSync(BANNED_FILE) ? fs.readFileSync(BANNED_FILE, 'utf8') : null
-      });
+        banned: fs.existsSync(BANNED_FILE) ? fs.readFileSync(BANNED_FILE, 'utf8') : null,
+        forum: (typeof forum !== 'undefined' && forum.dump) ? forum.dump() : null,
+        groups: fs.existsSync(GROUPS_FILE) ? fs.readFileSync(GROUPS_FILE, 'utf8') : null
+      }, null, 0);
       const content = Buffer.from(JSON.stringify({ v: 1, data: encryptBackup(plain) })).toString('base64');
+      const kb = Math.round(content.length / 1024);
+      if (kb > 900) console.warn('云备份体积 ' + kb + ' KB，快到 GitHub 单文件上限了');
       const api = `https://api.github.com/repos/${GH_REPO}/contents/${BACKUP_FILE}`;
       let sha;
       const cur = await fetch(api + '?ref=' + BACKUP_BRANCH, { headers: ghHeaders() });
@@ -508,7 +514,7 @@ function loadSocial(){
   } catch { social = { friends:{}, reqs:{}, msgs:{} }; }
 }
 loadSocial();
-function saveSocial(){ atomicWrite(FRIENDS_FILE, social); }
+function saveSocial(){ atomicWrite(FRIENDS_FILE, social); cloudBackup(); }
 function pairKey(a, b){ return [a, b].sort().join('|'); }
 
 // —— 消息 id 与撤回 ——
@@ -577,7 +583,7 @@ function loadGroups(){
   try { groups = JSON.parse(fs.readFileSync(GROUPS_FILE, 'utf8')) || {}; } catch { groups = {}; }
 }
 loadGroups();
-function saveGroups(){ atomicWrite(GROUPS_FILE, groups); }
+function saveGroups(){ atomicWrite(GROUPS_FILE, groups); cloudBackup(); }
 const GROUP_MAX_OWNED = 5;
 const GROUP_MSG_KEEP = 200;
 function groupsOwnedBy(u){ return Object.values(groups).filter(g => g.owner === u); }
@@ -1598,7 +1604,8 @@ const aiCoach = createAiCoach({
 // 论坛：版块 / 帖子 / 回复 / 点赞，数据存 data/forum.json
 const forum = require('./forum.js')({
   dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
-  hasBannedWord, muteLeftOf, isOfficial, isAdmin
+  hasBannedWord, muteLeftOf, isOfficial, isAdmin,
+  onSave: () => cloudBackup()
 });
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
 const BLOCK_LEVELS = new Set(['BLOCK', 'REJECT', 'HIGH']);
