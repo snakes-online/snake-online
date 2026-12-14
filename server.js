@@ -3269,6 +3269,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (urlPath.startsWith('/api/')) return handleApi(req, res, urlPath);
 
+  // 论坛上传的图片 / 视频（存在 data/forum-uploads）
+  if (urlPath.startsWith('/u/')) return forum.serveUpload(req, res, urlPath);
+
   if (urlPath === '/') urlPath = '/index.html';
   // 旧的单页入口已废弃：/play.html、/mobile.html 一律跳到路径式地址
   // 注意要放在下面的 rewrite 之前，否则 /play/login → /play.html 会被自己 301 成死循环

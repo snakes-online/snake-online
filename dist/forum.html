@@ -79,6 +79,9 @@ try {
   .f-dialog .row { display:flex; gap:10px; align-items:center; margin-top:4px }
   .f-dialog .row .sp { flex:1 }
   .f-err { color:var(--danger); font-size:12.5px; margin-top:8px; min-height:16px }
+  .f-hint { color:var(--muted); font-size:12px; margin-top:6px }
+  .f-img { display:block; max-width:100%; max-height:520px; margin:10px 0; border-radius:10px; border:1px solid var(--line) }
+  .f-vid { display:block; width:100%; max-height:520px; margin:10px 0; border-radius:10px; background:#000; border:1px solid var(--line) }
   .f-toast { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); background:rgba(20,26,46,.96);
     border:1px solid var(--line); color:var(--text); padding:9px 16px; border-radius:99px; font-size:13px;
     z-index:300; opacity:0; transition:opacity .2s; pointer-events:none }
@@ -89,7 +92,7 @@ try {
 <body>
 <div id="forum">
   <div class="f-top">
-    <a href="/play" class="f-btn" data-i18n="forumBack">← 回大厅</a>
+    <a href="/play" id="fBack" class="f-btn" data-i18n="forumBack">← 回大厅</a>
     <div class="brand">🐍 <span data-i18n="forumTitle">论坛</span></div>
     <div class="sp"></div>
     <select id="langSel" class="lang-sel" aria-label="Language"></select>
@@ -128,6 +131,7 @@ try {
       <textarea id="replyInput" maxlength="1000" data-i18n-ph="forumReplyPh" placeholder="写回复…"></textarea>
       <div class="bar">
         <span id="replyTip" data-i18n="forumLoginTip">登录后才能发言</span>
+        <span class="f-hint" data-i18n="forumHint">可以直接粘贴或拖入图片 / 视频</span>
         <div class="sp"></div>
         <span id="replyLen">0/1000</span>
         <button id="replyBtn" class="f-btn primary" data-i18n="forumReplyBtn">回复</button>
@@ -143,6 +147,7 @@ try {
     <select id="npBoard"></select>
     <input id="npTitle" maxlength="40" placeholder="标题（2–40 字）" data-i18n-ph="forumNewTitle">
     <textarea id="npBody" maxlength="2000" placeholder="想说什么就写吧，最多 2000 字" data-i18n-ph="forumNewBody"></textarea>
+    <div class="f-hint" data-i18n="forumHint">可以直接粘贴或拖入图片 / 视频</div>
     <div class="row">
       <span id="npLen" style="color:var(--muted);font-size:12px">0/2000</span>
       <div class="sp"></div>

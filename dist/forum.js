@@ -60,6 +60,91 @@
     try { return window.dispName ? window.dispName(u) : u; } catch (e) { return u; }
   }
 
+  // 正文渲染：先整体转义，再只放行自己上传的 /u/ 地址，正文里塞不进别的标签
+  const IMG_RE = /!\[[^\]]*\]\(\/u\/[a-f0-9]{18}\.(?:png|jpg|gif|webp)\)/gi;
+  const VID_RE = /\[video\]\(\/u\/[a-f0-9]{18}\.(?:mp4|webm|mov)\)/gi;
+  function rich(text) {
+    return esc(text)
+      .replace(IMG_RE, (m) => {
+        const u = m.slice(m.indexOf('(/u/') + 1, -1);
+        return '<img class="f-img" src="' + u + '" alt="" loading="lazy">';
+      })
+      .replace(VID_RE, (m) => {
+        const u = m.slice(m.indexOf('(/u/') + 1, -1);
+        return '<video class="f-vid" src="' + u + '" controls preload="metadata" playsinline></video>';
+      });
+  }
+
+  // ---------- 传图 / 传视频 ----------
+  const UP_OK_IMG = /^image\/(png|jpeg|gif|webp)$/i;
+  const UP_OK_VID = /^video\/(mp4|webm|quicktime)$/i;
+  let uploading = 0;
+
+  function readAsDataURL(f) {
+    return new Promise((rs, rj) => {
+      const r = new FileReader();
+      r.onload = () => rs(String(r.result));
+      r.onerror = () => rj(new Error('read'));
+      r.readAsDataURL(f);
+    });
+  }
+
+  async function uploadOne(file) {
+    const type = String(file.type || '');
+    const isVid = type.indexOf('video/') === 0;
+    if (!UP_OK_IMG.test(type) && !UP_OK_VID.test(type)) throw { msg: T('forumUpType') };
+    const cap = isVid ? 12 * 1024 * 1024 : 4 * 1024 * 1024;
+    if (file.size > cap) throw { msg: T('forumUpBig') };
+    const data = await readAsDataURL(file);
+    const d = await api('/api/forum/upload', { type, data });
+    return isVid ? '[video](' + d.url + ')' : '![](' + d.url + ')';
+  }
+
+  function insertAt(ta, text) {
+    const a = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+    const b = ta.selectionEnd == null ? a : ta.selectionEnd;
+    ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
+    const pos = a + text.length;
+    try { ta.setSelectionRange(pos, pos); } catch (e) {}
+    ta.dispatchEvent(new Event('input'));
+  }
+
+  async function intake(files, ta) {
+    if (!files || !files.length) return;
+    if (!ME.user || ME.guest) { toast(T('forumLoginTip')); return; }
+    uploading += files.length;
+    toast(T('forumUploading'));
+    for (const f of files) {
+      try {
+        const token = await uploadOne(f);
+        insertAt(ta, (ta.value && !/\n$/.test(ta.value) ? '\n' : '') + token + '\n');
+      } catch (e) {
+        toast((e && e.msg) || T('forumUpFail'));
+      } finally {
+        uploading--;
+      }
+    }
+    if (!uploading) toast(T('forumUpDone'));
+  }
+
+  function bindDrop(ta) {
+    if (!ta) return;
+    ta.addEventListener('paste', (e) => {
+      const items = (e.clipboardData && e.clipboardData.files) || [];
+      const files = Array.prototype.slice.call(items);
+      if (!files.length) return;
+      e.preventDefault();
+      intake(files, ta);
+    });
+    ta.addEventListener('dragover', (e) => { e.preventDefault(); });
+    ta.addEventListener('drop', (e) => {
+      const files = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+      if (!files.length) return;
+      e.preventDefault();
+      intake(files, ta);
+    });
+  }
+
   // ---------- 路由 ----------
   function parseRoute() {
     const p = location.pathname.replace(/\/+$/, '');
@@ -193,7 +278,7 @@
       '<span>' + esc(ago(t.at)) + '</span>' +
       '<span>' + esc(T('forumViews', { n: t.views || 0 })) + '</span>' +
       (t.locked ? '<span>🔒' + esc(T('forumLocked')) + '</span>' : '');
-    $('#tBody').textContent = t.body;
+    $('#tBody').innerHTML = rich(t.body);
     $('#likeN').textContent = t.likes;
     $('#likeBtn').classList.toggle('primary', !!t.liked);
     $('#delBtn').classList.toggle('hidden', !t.mine);
@@ -210,7 +295,7 @@
             '<span>' + esc(T('forumFloor', { n: r.floor })) + '</span>' +
             '<span>' + esc(ago(r.at)) + '</span>' +
           '</div>' +
-          '<div class="body">' + esc(r.body) + '</div>' +
+          '<div class="body">' + rich(r.body) + '</div>' +
           '<div class="acts">' +
             '<span class="lk' + (r.liked ? ' on' : '') + '" data-act="like">👍 ' + r.likes + '</span>' +
             (r.mine ? '<span data-act="del">' + esc(T('forumDelBtn')) + '</span>' : '') +
@@ -267,6 +352,19 @@
     go(listUrl({ board: r.board, sort: e.target.value, q: r.q }));
   });
 
+  $('#fBack').addEventListener('click', (e) => {
+    // 只在本站内回退：来源是本站的 /play 就按历史返回，否则直接去本域 /play
+    try {
+      const ref = document.referrer ? new URL(document.referrer) : null;
+      if (ref && ref.origin === location.origin && ref.pathname.indexOf('/play') === 0 && history.length > 1) {
+        e.preventDefault();
+        history.back();
+        return;
+      }
+    } catch (err) {}
+    // 走到这里就用 a 自己的 href（相对地址，不会有跨域跳转）
+  });
+
   $('#backBtn').addEventListener('click', () => {
     const r = parseRoute();
     if (history.length > 1) history.back(); else go('/forum');
@@ -314,6 +412,9 @@
       } catch (err) { toast(err.msg || '失败'); }
     }
   });
+
+  bindDrop($('#replyInput'));
+  bindDrop($('#npBody'));
 
   $('#replyInput').addEventListener('input', (e) => {
     $('#replyLen').textContent = e.target.value.length + '/1000';

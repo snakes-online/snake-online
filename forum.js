@@ -14,9 +14,12 @@
  *   POST /api/forum/reply   {id,body}              回帖
  *   POST /api/forum/like    {id,rid}               点赞/取消（rid 为空就是赞主帖）
  *   POST /api/forum/del     {id,rid}               删帖 / 删楼
+ *   POST /api/forum/upload  {type,data}            传图 / 传视频，返回 /u/xxx 地址
+ *   GET  /u/<文件名>                               取上传的图片 / 视频
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const MAX_THREADS = 3000;      // 总帖子数上限，超了从最老的开始扔
 const MAX_REPLIES = 500;       // 单帖回复上限
@@ -24,6 +27,17 @@ const PAGE_SIZE = 20;
 const TITLE_MIN = 2, TITLE_MAX = 40;
 const BODY_MAX = 2000, REPLY_MAX = 1000;
 const PREVIEW = 90;
+
+// —— 上传：图片和短视频存在 dataDir/forum-uploads ——
+const UP_DIR = 'forum-uploads';
+const UP_MIME = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp',
+  'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov'
+};
+const UP_IMG_MAX = 4 * 1024 * 1024;    // 图片 4 MB
+const UP_VID_MAX = 12 * 1024 * 1024;   // 视频 12 MB
+const UP_TOTAL_MAX = 300 * 1024 * 1024; // 整个目录最多 300 MB，超了先删最旧的
+const UP_PER_HOUR = 40;                 // 每人每小时最多传这么多个
 
 const BOARDS = [
   { id: 'chat',  name: '综合讨论' },
@@ -37,6 +51,9 @@ const BOARD_IDS = new Set(BOARDS.map((b) => b.id));
 module.exports = function createForum(ctx) {
   const { dataDir, sendJSON, readBody, authFromReq, isGuest, atomicWrite, hasBannedWord, muteLeftOf, isOfficial } = ctx;
   const FILE = path.join(dataDir, 'forum.json');
+
+  const uploads = path.join(dataDir, UP_DIR);
+  try { fs.mkdirSync(uploads, { recursive: true }); } catch (e) {}
 
   let db = { seq: 0, threads: [] };
   try {
@@ -78,6 +95,90 @@ module.exports = function createForum(ctx) {
   function findThread(id) { return db.threads.find((t) => t.id === Number(id)) || null; }
   function replyCount(t) { return t.replies.length; }
   function likeCount(arr) { return Array.isArray(arr) ? arr.length : 0; }
+
+  // —— 上传频率 ——
+  const upHits = new Map(); // user -> [ts]
+  function upCheck(u) {
+    const nw = Date.now();
+    const arr = (upHits.get(u) || []).filter((t) => nw - t < 3600000);
+    if (arr.length >= UP_PER_HOUR) { upHits.set(u, arr); return { ok: false, msg: '一小时最多传 ' + UP_PER_HOUR + ' 个，先歇会儿' }; }
+    arr.push(nw); upHits.set(u, arr);
+    if (upHits.size > 5000) upHits.clear();
+    return { ok: true };
+  }
+
+  // 看文件头，防止把网页/脚本改名成 .png 传上来
+  function sniff(buf, mime) {
+    const b = buf;
+    const hex = (i, n) => b.slice(i, i + n).toString('hex');
+    if (mime === 'image/png') return hex(0, 4) === '89504e47';
+    if (mime === 'image/jpeg') return hex(0, 3) === 'ffd8ff';
+    if (mime === 'image/gif') return b.slice(0, 4).toString('latin1') === 'GIF8';
+    if (mime === 'image/webp') return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    if (mime === 'video/mp4' || mime === 'video/quicktime') return b.slice(4, 8).toString('latin1') === 'ftyp';
+    if (mime === 'video/webm') return hex(0, 4) === '1a45dfa3';
+    return false;
+  }
+
+  // 目录总大小超了就从最旧的删起
+  function pruneUploads() {
+    let files;
+    try { files = fs.readdirSync(uploads); } catch (e) { return; }
+    const list = files.map((f) => {
+      const p = path.join(uploads, f);
+      try { const st = fs.statSync(p); return { p, t: st.mtimeMs, s: st.size }; } catch (e) { return null; }
+    }).filter(Boolean).sort((a, b) => a.t - b.t);
+    let total = list.reduce((n, x) => n + x.s, 0);
+    for (const x of list) {
+      if (total <= UP_TOTAL_MAX) break;
+      try { fs.unlinkSync(x.p); total -= x.s; } catch (e) {}
+    }
+  }
+
+  // GET /u/<文件名>：把上传的图/视频发出去
+  function serveUpload(req, res, urlPath) {
+    const name = String(urlPath).replace(/^\/u\//, '');
+    if (!/^[a-f0-9]{18}\.(png|jpg|gif|webp|mp4|webm|mov)$/i.test(name)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('404');
+    }
+    const ext = name.split('.').pop().toLowerCase();
+    const mime = {
+      png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+      mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime'
+    }[ext] || 'application/octet-stream';
+    fs.readFile(path.join(uploads, name), (err, data) => {
+      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404'); }
+      const range = req.headers && req.headers.range;
+      // 视频要支持 Range，否则 iOS/Safari 不让播
+      if (range && mime.indexOf('video/') === 0) {
+        const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+        const start = m[1] ? Number(m[1]) : 0;
+        const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+        if (start > end || start >= data.length) {
+          res.writeHead(416, { 'Content-Range': 'bytes */' + data.length });
+          return res.end();
+        }
+        res.writeHead(206, {
+          'Content-Type': mime,
+          'Content-Range': 'bytes ' + start + '-' + end + '/' + data.length,
+          'Content-Length': end - start + 1,
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        return res.end(data.slice(start, end + 1));
+      }
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': data.length,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(data);
+    });
+  }
 
   function brief(t) {
     return {
@@ -273,8 +374,47 @@ module.exports = function createForum(ctx) {
       return sendJSON(res, 200, { ok: true });
     }
 
+    if (method === 'POST' && sub === '/upload') {
+      const u = requireAccount(req, res);
+      if (!u) return;
+      const up = upCheck(u);
+      if (!up.ok) return sendJSON(res, 429, { ok: false, key: 'tooFast', msg: up.msg });
+
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, key: 'badBody', msg: '格式不对' });
+      const mime = String(body.type || '').toLowerCase();
+      const ext = UP_MIME[mime];
+      if (!ext) return sendJSON(res, 400, { ok: false, key: 'upType', msg: '只支持 png/jpg/gif/webp 图片和 mp4/webm 视频' });
+
+      const raw = String(body.data || '');
+      const b64 = raw.indexOf(',') >= 0 ? raw.slice(raw.indexOf(',') + 1) : raw;
+      let buf;
+      try { buf = Buffer.from(b64, 'base64'); } catch (e) { buf = null; }
+      if (!buf || !buf.length) return sendJSON(res, 400, { ok: false, key: 'upEmpty', msg: '文件是空的' });
+
+      const isVid = mime.indexOf('video/') === 0;
+      const cap = isVid ? UP_VID_MAX : UP_IMG_MAX;
+      if (buf.length > cap) {
+        return sendJSON(res, 413, {
+          ok: false, key: 'upBig',
+          msg: (isVid ? '视频最大 12 MB' : '图片最大 4 MB') + '，这个有 ' + (buf.length / 1048576).toFixed(1) + ' MB'
+        });
+      }
+      if (!sniff(buf, mime)) return sendJSON(res, 400, { ok: false, key: 'upType', msg: '文件内容不像 ' + ext + '，换个试试' });
+
+      let name;
+      try {
+        name = crypto.randomBytes(9).toString('hex') + '.' + ext;
+        fs.writeFileSync(path.join(uploads, name), buf);
+      } catch (e) {
+        return sendJSON(res, 500, { ok: false, key: 'upFail', msg: '存不下，服务器磁盘出问题了' });
+      }
+      pruneUploads();
+      return sendJSON(res, 200, { ok: true, url: '/u/' + name, size: buf.length, kind: isVid ? 'video' : 'image' });
+    }
+
     return sendJSON(res, 404, { ok: false, key: 'noRoute', msg: '没有这个接口' });
   }
 
-  return { handle, BOARDS };
+  return { handle, serveUpload, BOARDS };
 };

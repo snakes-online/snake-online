@@ -1605,7 +1605,13 @@
     forumBoardHelp:  { 'zh-CN':'玩法求助', 'zh-TW':'玩法求助', 'en':'Help' },
     forumBoardScore: { 'zh-CN':'晒分数', 'zh-TW':'曬分數', 'en':'Scores' },
     forumBoardBug:   { 'zh-CN':'Bug 反馈', 'zh-TW':'Bug 回報', 'en':'Bug reports' },
-    forumBoardTeam:  { 'zh-CN':'组队开黑', 'zh-TW':'組隊開黑', 'en':'Team up' }
+    forumBoardTeam:  { 'zh-CN':'组队开黑', 'zh-TW':'組隊開黑', 'en':'Team up' },
+    forumHint:       { 'zh-CN':'可以直接粘贴或拖入图片 / 视频（图 ≤4 MB，视频 ≤12 MB）', 'zh-TW':'可以直接貼上或拖入圖片 / 影片（圖 ≤4 MB，影片 ≤12 MB）', 'en':'Paste or drop images / videos here (image ≤4 MB, video ≤12 MB)' },
+    forumUploading:  { 'zh-CN':'上传中…', 'zh-TW':'上傳中…', 'en':'Uploading…' },
+    forumUpType:     { 'zh-CN':'只支持 png / jpg / gif / webp 图片和 mp4 / webm 视频', 'zh-TW':'只支援 png / jpg / gif / webp 圖片和 mp4 / webm 影片', 'en':'Only png / jpg / gif / webp images and mp4 / webm videos' },
+    forumUpBig:      { 'zh-CN':'文件太大了（图 ≤4 MB，视频 ≤12 MB）', 'zh-TW':'檔案太大了（圖 ≤4 MB，影片 ≤12 MB）', 'en':'File too large (image ≤4 MB, video ≤12 MB)' },
+    forumUpFail:     { 'zh-CN':'上传失败，再试一次', 'zh-TW':'上傳失敗，再試一次', 'en':'Upload failed, try again' },
+    forumUpDone:     { 'zh-CN':'传好了', 'zh-TW':'傳好了', 'en':'Uploaded' }
   };
   (function () {
     for (var fk in FORUM_PATCH) {
