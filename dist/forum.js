@@ -373,22 +373,17 @@
     go(listUrl({ board: r.board, sort: e.target.value, q: r.q }));
   });
 
-  $('#fBack').addEventListener('click', (e) => {
-    // 只在本站内回退：来源是本站的 /play 就按历史返回，否则直接去本域 /play
+  // 回大厅只用相对地址 /play/home，不碰 history.back：
+  // 历史里可能留着别的域名的旧页面，退回去就跳站了
+  $('#backBtn').addEventListener('click', () => {
     try {
       const ref = document.referrer ? new URL(document.referrer) : null;
-      if (ref && ref.origin === location.origin && ref.pathname.indexOf('/play') === 0 && history.length > 1) {
-        e.preventDefault();
+      if (ref && ref.origin === location.origin && ref.pathname.indexOf('/forum') === 0 && history.length > 1) {
         history.back();
         return;
       }
-    } catch (err) {}
-    // 走到这里就用 a 自己的 href（相对地址，不会有跨域跳转）
-  });
-
-  $('#backBtn').addEventListener('click', () => {
-    const r = parseRoute();
-    if (history.length > 1) history.back(); else go('/forum');
+    } catch (e) {}
+    go('/forum');
   });
   $('#threads').addEventListener('click', (e) => {
     if (e.target.id === 'fRetry') route();
