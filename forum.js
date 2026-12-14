@@ -1,0 +1,280 @@
+'use strict';
+/*
+ * 论坛（服务端部分）
+ *
+ * 干什么：
+ *   - 版块 + 帖子 + 回复 + 点赞，数据存在 DATA_DIR/forum.json，跟账号一起走
+ *   - 发帖/回复要登录账号（游客只能看），有违禁词过滤和发帖频率限制
+ *   - 自己的帖子自己能删，管理员谁都能删
+ *
+ * 接口：
+ *   GET  /api/forum/list?board=&q=&sort=&page=     帖子列表（分页）
+ *   GET  /api/forum/thread?id=                     帖子详情 + 全部回复
+ *   POST /api/forum/new     {board,title,body}     发帖
+ *   POST /api/forum/reply   {id,body}              回帖
+ *   POST /api/forum/like    {id,rid}               点赞/取消（rid 为空就是赞主帖）
+ *   POST /api/forum/del     {id,rid}               删帖 / 删楼
+ */
+const fs = require('fs');
+const path = require('path');
+
+const MAX_THREADS = 3000;      // 总帖子数上限，超了从最老的开始扔
+const MAX_REPLIES = 500;       // 单帖回复上限
+const PAGE_SIZE = 20;
+const TITLE_MIN = 2, TITLE_MAX = 40;
+const BODY_MAX = 2000, REPLY_MAX = 1000;
+const PREVIEW = 90;
+
+const BOARDS = [
+  { id: 'chat',  name: '综合讨论' },
+  { id: 'help',  name: '玩法求助' },
+  { id: 'score', name: '晒分数' },
+  { id: 'bug',   name: 'Bug 反馈' },
+  { id: 'team',  name: '组队开黑' }
+];
+const BOARD_IDS = new Set(BOARDS.map((b) => b.id));
+
+module.exports = function createForum(ctx) {
+  const { dataDir, sendJSON, readBody, authFromReq, isGuest, atomicWrite, hasBannedWord, muteLeftOf, isOfficial } = ctx;
+  const FILE = path.join(dataDir, 'forum.json');
+
+  let db = { seq: 0, threads: [] };
+  try {
+    const raw = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+    if (raw && Array.isArray(raw.threads)) db = { seq: Number(raw.seq) || 0, threads: raw.threads };
+  } catch (e) { db = { seq: 0, threads: [] }; }
+
+  let saveTimer = null;
+  function saveSoon() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      try {
+        const fn = typeof atomicWrite === 'function'
+          ? atomicWrite
+          : (f, d) => { const t = f + '.new'; fs.writeFileSync(t, JSON.stringify(d)); fs.renameSync(t, f); };
+        fn(FILE, db);
+      } catch (e) { console.warn('[forum] 存盘失败', e && e.message); }
+    }, 400);
+    if (saveTimer.unref) saveTimer.unref();
+  }
+
+  // —— 发帖频率：内存记一下最近的动作，重启清零不打紧 ——
+  const hits = new Map(); // user -> {post:[ts], reply:[ts]}
+  function tooFast(u, kind) {
+    const now = Date.now();
+    const cap = kind === 'post' ? 6 : 30;
+    const win = 10 * 60 * 1000;
+    const rec = hits.get(u) || { post: [], reply: [] };
+    const arr = (rec[kind] || []).filter((t) => now - t < win);
+    if (arr.length >= cap) { rec[kind] = arr; hits.set(u, rec); return true; }
+    arr.push(now); rec[kind] = arr; hits.set(u, rec);
+    if (hits.size > 5000) hits.clear();
+    return false;
+  }
+
+  const now = () => Date.now();
+  const clip = (s, n) => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim().slice(0, n);
+  function findThread(id) { return db.threads.find((t) => t.id === Number(id)) || null; }
+  function replyCount(t) { return t.replies.length; }
+  function likeCount(arr) { return Array.isArray(arr) ? arr.length : 0; }
+
+  function brief(t) {
+    return {
+      id: t.id,
+      board: t.board,
+      title: t.title,
+      u: t.u,
+      at: t.at,
+      lastAt: t.lastAt || t.at,
+      lastU: t.lastU || t.u,
+      replies: replyCount(t),
+      likes: likeCount(t.likes),
+      pinned: !!t.pinned,
+      locked: !!t.locked,
+      preview: clip(String(t.body || '').replace(/\n+/g, ' '), PREVIEW)
+    };
+  }
+
+  function requireAccount(req, res) {
+    const u = authFromReq(req);
+    if (!u) { sendJSON(res, 401, { ok: false, key: 'needLogin', msg: '先登录才能发帖，游客只能看' }); return null; }
+    if (isGuest && isGuest(u)) { sendJSON(res, 403, { ok: false, key: 'guestRead', msg: '游客只能看，注册一个账号就能发帖了' }); return null; }
+    let left = 0;
+    try { left = muteLeftOf ? muteLeftOf(u) : 0; } catch (e) { left = 0; }
+    if (left > 0) {
+      const mins = Math.ceil(left / 60000);
+      sendJSON(res, 403, { ok: false, key: 'muted', msg: '你还在禁言中，剩 ' + mins + ' 分钟' });
+      return null;
+    }
+    return u;
+  }
+
+  async function handle(req, res, urlPath) {
+    const sub = urlPath.slice('/api/forum'.length);
+    const method = req.method;
+
+    if (method === 'GET' && sub === '/list') {
+      const qs = new URL(req.url, 'http://x').searchParams;
+      const board = BOARD_IDS.has(qs.get('board')) ? qs.get('board') : '';
+      const q = clip(qs.get('q'), 40).toLowerCase();
+      const sort = qs.get('sort') || 'last';
+      let page = Math.max(1, Math.floor(Number(qs.get('page')) || 1));
+
+      let list = db.threads.slice();
+      if (board) list = list.filter((t) => t.board === board);
+      if (q) list = list.filter((t) => (t.title + '\n' + t.body).toLowerCase().includes(q));
+
+      const weight = (t) => likeCount(t.likes) + replyCount(t) * 2;
+      list.sort((a, b) => {
+        if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+        if (sort === 'hot') return weight(b) - weight(a) || (b.lastAt || b.at) - (a.lastAt || a.at);
+        if (sort === 'new') return b.at - a.at;
+        return (b.lastAt || b.at) - (a.lastAt || a.at);
+      });
+
+      const total = list.length;
+      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (page > pages) page = pages;
+      const slice = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+      const counts = {};
+      for (const b of BOARDS) counts[b.id] = 0;
+      for (const t of db.threads) if (counts[t.board] != null) counts[t.board]++;
+
+      return sendJSON(res, 200, {
+        ok: true, boards: BOARDS, counts,
+        threads: slice.map(brief),
+        total, page, pages, pageSize: PAGE_SIZE
+      });
+    }
+
+    if (method === 'GET' && sub === '/thread') {
+      const id = Number(new URL(req.url, 'http://x').searchParams.get('id'));
+      const t = findThread(id);
+      if (!t) return sendJSON(res, 404, { ok: false, key: 'notFound', msg: '这帖不在了' });
+      t.views = (t.views || 0) + 1;
+      saveSoon();
+      const u = authFromReq(req);
+      return sendJSON(res, 200, {
+        ok: true,
+        thread: {
+          id: t.id, board: t.board, title: t.title, body: t.body, u: t.u, at: t.at,
+          lastAt: t.lastAt || t.at, pinned: !!t.pinned, locked: !!t.locked,
+          views: t.views || 0, likes: likeCount(t.likes),
+          liked: !!u && Array.isArray(t.likes) && t.likes.indexOf(u) >= 0,
+          mine: !!u && t.u === u,
+          replies: (t.replies || []).map((r, i) => ({
+            id: r.id, u: r.u, at: r.at, body: r.body, floor: i + 1,
+            likes: likeCount(r.likes),
+            liked: !!u && Array.isArray(r.likes) && r.likes.indexOf(u) >= 0,
+            mine: !!u && r.u === u
+          }))
+        }
+      });
+    }
+
+    if (method === 'POST' && sub === '/new') {
+      const u = requireAccount(req, res);
+      if (!u) return;
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, key: 'badBody', msg: '格式不对' });
+      const board = BOARD_IDS.has(body.board) ? body.board : 'chat';
+      const title = clip(body.title, TITLE_MAX + 1);
+      const text = clip(body.body, BODY_MAX + 1);
+      if (title.length < TITLE_MIN) return sendJSON(res, 400, { ok: false, key: 'titleShort', msg: '标题至少 2 个字' });
+      if (title.length > TITLE_MAX) return sendJSON(res, 400, { ok: false, key: 'titleLong', msg: '标题最多 40 个字' });
+      if (!text) return sendJSON(res, 400, { ok: false, key: 'bodyEmpty', msg: '写点内容再发' });
+      if (text.length > BODY_MAX) return sendJSON(res, 400, { ok: false, key: 'bodyLong', msg: '正文最多 2000 个字' });
+      if (hasBannedWord && hasBannedWord(title + ' ' + text) && !(isOfficial && isOfficial(u))) {
+        return sendJSON(res, 400, { ok: false, key: 'banned', msg: '内容里有不合适的话，改一下' });
+      }
+      if (tooFast(u, 'post')) return sendJSON(res, 429, { ok: false, key: 'tooFast', msg: '发得太快了，歇十分钟再发' });
+
+      const t = {
+        id: ++db.seq, board, title, body: text, u,
+        at: now(), lastAt: now(), lastU: u,
+        pinned: false, locked: false, views: 0, likes: [], replies: []
+      };
+      db.threads.push(t);
+      if (db.threads.length > MAX_THREADS) {
+        // 先扔最老的、没置顶的
+        const idx = db.threads.findIndex((x) => !x.pinned);
+        db.threads.splice(idx >= 0 ? idx : 0, 1);
+      }
+      saveSoon();
+      return sendJSON(res, 200, { ok: true, id: t.id });
+    }
+
+    if (method === 'POST' && sub === '/reply') {
+      const u = requireAccount(req, res);
+      if (!u) return;
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, key: 'badBody', msg: '格式不对' });
+      const t = findThread(body.id);
+      if (!t) return sendJSON(res, 404, { ok: false, key: 'notFound', msg: '这帖不在了' });
+      if (t.locked) return sendJSON(res, 403, { ok: false, key: 'locked', msg: '这帖已锁定，不能再回' });
+      const text = clip(body.body, REPLY_MAX + 1);
+      if (!text) return sendJSON(res, 400, { ok: false, key: 'bodyEmpty', msg: '写点内容再回' });
+      if (text.length > REPLY_MAX) return sendJSON(res, 400, { ok: false, key: 'bodyLong', msg: '回复最多 1000 个字' });
+      if (hasBannedWord && hasBannedWord(text) && !(isOfficial && isOfficial(u))) {
+        return sendJSON(res, 400, { ok: false, key: 'banned', msg: '内容里有不合适的话，改一下' });
+      }
+      if (tooFast(u, 'reply')) return sendJSON(res, 429, { ok: false, key: 'tooFast', msg: '回得太快了，歇一会儿' });
+      if (!Array.isArray(t.replies)) t.replies = [];
+      if (t.replies.length >= MAX_REPLIES) return sendJSON(res, 403, { ok: false, key: 'full', msg: '这帖回复满了，另开一帖吧' });
+
+      const r = { id: (t.replies.length ? t.replies[t.replies.length - 1].id : 0) + 1, u, at: now(), body: text, likes: [] };
+      t.replies.push(r);
+      t.lastAt = r.at; t.lastU = u;
+      saveSoon();
+      return sendJSON(res, 200, { ok: true, rid: r.id });
+    }
+
+    if (method === 'POST' && sub === '/like') {
+      const u = authFromReq(req);
+      if (!u) return sendJSON(res, 401, { ok: false, key: 'needLogin', msg: '登录后才能点赞' });
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, key: 'badBody', msg: '格式不对' });
+      const t = findThread(body.id);
+      if (!t) return sendJSON(res, 404, { ok: false, key: 'notFound', msg: '这帖不在了' });
+      let target = t;
+      if (body.rid) {
+        target = (t.replies || []).find((r) => r.id === Number(body.rid));
+        if (!target) return sendJSON(res, 404, { ok: false, key: 'notFound', msg: '这楼不在了' });
+      }
+      if (!Array.isArray(target.likes)) target.likes = [];
+      const i = target.likes.indexOf(u);
+      if (i >= 0) target.likes.splice(i, 1); else target.likes.push(u);
+      saveSoon();
+      return sendJSON(res, 200, { ok: true, liked: i < 0, likes: target.likes.length });
+    }
+
+    if (method === 'POST' && sub === '/del') {
+      const u = authFromReq(req);
+      if (!u) return sendJSON(res, 401, { ok: false, key: 'needLogin', msg: '登录后才能删' });
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, key: 'badBody', msg: '格式不对' });
+      const t = findThread(body.id);
+      if (!t) return sendJSON(res, 404, { ok: false, key: 'notFound', msg: '这帖不在了' });
+      const admin = !!(ctx.isAdmin && ctx.isAdmin(req));
+      if (body.rid) {
+        const idx = (t.replies || []).findIndex((r) => r.id === Number(body.rid));
+        if (idx < 0) return sendJSON(res, 404, { ok: false, key: 'notFound', msg: '这楼不在了' });
+        if (!admin && t.replies[idx].u !== u) return sendJSON(res, 403, { ok: false, key: 'notMine', msg: '只能删自己的回复' });
+        t.replies.splice(idx, 1);
+        saveSoon();
+        return sendJSON(res, 200, { ok: true });
+      }
+      if (!admin && t.u !== u) return sendJSON(res, 403, { ok: false, key: 'notMine', msg: '只能删自己的帖子' });
+      const i = db.threads.indexOf(t);
+      if (i >= 0) db.threads.splice(i, 1);
+      saveSoon();
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    return sendJSON(res, 404, { ok: false, key: 'noRoute', msg: '没有这个接口' });
+  }
+
+  return { handle, BOARDS };
+};

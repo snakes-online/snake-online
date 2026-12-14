@@ -1595,6 +1595,11 @@ const aiCoach = createAiCoach({
   dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
   ai: { key: AI_KEY, base: AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base, chatModel: AI_CHAT_MODEL }
 });
+// 论坛：版块 / 帖子 / 回复 / 点赞，数据存 data/forum.json
+const forum = require('./forum.js')({
+  dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
+  hasBannedWord, muteLeftOf, isOfficial, isAdmin
+});
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
 const BLOCK_LEVELS = new Set(['BLOCK', 'REJECT', 'HIGH']);
 
@@ -1797,6 +1802,8 @@ async function handleApi(req, res, urlPath){
   }
   // AI 陪玩（历史 / 聊天 / 复盘）
   if (urlPath.startsWith('/api/ai/')) return aiCoach.handle(req, res, urlPath);
+  // 论坛
+  if (urlPath.startsWith('/api/forum/')) return forum.handle(req, res, urlPath);
 
   // 图片验证码：返回 {id, svg}，注册时把 id 和填的字一起提交
   if (req.method === 'GET' && urlPath === '/api/captcha'){
@@ -3274,6 +3281,7 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === '/ext' || urlPath === '/ext.html') urlPath = '/ext.html';
   else if (urlPath === '/play' || urlPath.indexOf('/play/') === 0) urlPath = '/play.html';
   else if (urlPath === '/mobile' || urlPath.indexOf('/mobile/') === 0) urlPath = '/mobile.html';
+  else if (urlPath === '/forum' || urlPath.indexOf('/forum/') === 0) urlPath = '/forum.html';
   // 只有显式配置了 RELEASES_URL 才把安装包甩给外部，否则按普通静态文件从 dist/ 发
   const reqName = path.basename(urlPath);
   const asset = RELEASE_ASSET[reqName];

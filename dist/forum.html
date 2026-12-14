@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script>if(location.protocol!=="file:"){var b=document.createElement("base");b.href="/";document.head.appendChild(b);}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="forumTitle">论坛</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="style.css?v=20261209d">
+<script>
+try {
+  var _s = JSON.parse(localStorage.getItem('snakeSettings') || '{}');
+  if (_s.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+} catch (e) {}
+</script>
+<style>
+  body { background: var(--bg); color: var(--text); }
+  #forum { max-width: 880px; margin: 0 auto; padding: 18px 16px 60px; }
+  .f-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .f-top .brand { font-weight:800; font-size:18px; letter-spacing:.5px; }
+  .f-top .sp { flex:1 }
+  .f-btn { border:1px solid var(--line); background:rgba(12,17,34,.75); color:var(--text);
+    border-radius:10px; padding:7px 13px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .f-btn:hover { border-color:var(--accent); background:rgba(91,140,255,.14); color:#fff; }
+  .f-btn.primary { background:linear-gradient(135deg,var(--accent),#7c5bff); border:none; color:#fff; font-weight:700; }
+  .f-btn:disabled { opacity:.5; cursor:not-allowed }
+  .f-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px }
+  .f-tab { border:1px solid var(--line); background:rgba(18,24,44,.7); color:var(--muted);
+    border-radius:99px; padding:6px 14px; font-size:13px; cursor:pointer; }
+  .f-tab.on { color:#fff; border-color:var(--accent); background:rgba(91,140,255,.2) }
+  .f-tab b { font-weight:600; opacity:.7; margin-left:4px; font-size:12px }
+  .f-tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px }
+  .f-tools input, .f-tools select { border:1px solid var(--line); background:rgba(12,17,34,.75);
+    color:var(--text); border-radius:10px; padding:8px 11px; font-size:13px; font-family:inherit; outline:none }
+  .f-tools input { flex:1; min-width:160px }
+  .f-row { display:flex; gap:12px; align-items:flex-start; padding:13px 14px; border:1px solid var(--line);
+    background:var(--panel); border-radius:12px; margin-bottom:9px; cursor:pointer; }
+  .f-row:hover { border-color:var(--accent); }
+  .f-row .main { flex:1; min-width:0 }
+  .f-row .ttl { font-weight:700; font-size:15px; margin-bottom:4px; word-break:break-word }
+  .f-row .ttl .pin { color:var(--gold); font-size:12px; margin-right:5px }
+  .f-row .pv { color:var(--muted); font-size:12.5px; line-height:1.5; overflow:hidden;
+    display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical }
+  .f-row .meta { color:var(--muted); font-size:12px; margin-top:6px; display:flex; gap:10px; flex-wrap:wrap }
+  .f-row .cnt { text-align:right; color:var(--muted); font-size:12px; white-space:nowrap; line-height:1.7 }
+  .f-row .cnt b { color:var(--text); font-size:14px; display:block }
+  .f-empty { text-align:center; color:var(--muted); padding:50px 0; font-size:14px }
+  .f-pager { display:flex; gap:10px; align-items:center; justify-content:center; margin-top:16px; color:var(--muted); font-size:13px }
+  .f-post { border:1px solid var(--line); background:var(--panel-solid); border-radius:14px; padding:20px 20px 16px }
+  .f-post h1 { font-size:20px; margin:0 0 10px; line-height:1.4; word-break:break-word }
+  .f-post .by { color:var(--muted); font-size:12.5px; margin-bottom:16px; display:flex; gap:12px; flex-wrap:wrap }
+  .f-post .body { font-size:15px; line-height:1.85; white-space:pre-wrap; word-break:break-word }
+  .f-post .acts { display:flex; gap:10px; margin-top:18px; padding-top:14px; border-top:1px solid var(--line) }
+  .f-rep { border:1px solid var(--line); background:rgba(18,24,44,.6); border-radius:12px; padding:13px 15px; margin-top:10px }
+  .f-rep .by { color:var(--muted); font-size:12px; margin-bottom:7px; display:flex; gap:10px; flex-wrap:wrap; align-items:center }
+  .f-rep .by .n { color:var(--text); font-weight:700; font-size:13px }
+  .f-rep .body { font-size:14px; line-height:1.8; white-space:pre-wrap; word-break:break-word }
+  .f-rep .acts { display:flex; gap:12px; margin-top:8px; font-size:12px; color:var(--muted) }
+  .f-rep .acts span { cursor:pointer }
+  .f-rep .acts span:hover { color:var(--accent) }
+  .f-rep .acts .on { color:var(--accent-2) }
+  .f-write { margin-top:18px }
+  .f-write textarea { width:100%; box-sizing:border-box; min-height:96px; resize:vertical;
+    border:1px solid var(--line); background:rgba(12,17,34,.75); color:var(--text);
+    border-radius:12px; padding:12px; font-size:14px; line-height:1.7; font-family:inherit; outline:none }
+  .f-write textarea:focus { border-color:var(--accent); box-shadow:var(--glow) }
+  .f-write .bar { display:flex; gap:10px; align-items:center; margin-top:8px; color:var(--muted); font-size:12px }
+  .f-write .bar .sp { flex:1 }
+  .f-mask { position:fixed; inset:0; background:rgba(4,7,16,.72); backdrop-filter:blur(3px);
+    display:flex; align-items:center; justify-content:center; padding:16px; z-index:200 }
+  .f-mask.hidden { display:none }
+  .f-dialog { width:100%; max-width:560px; background:var(--panel-solid); border:1px solid var(--line);
+    border-radius:16px; padding:20px; box-shadow:var(--shadow) }
+  .f-dialog h3 { margin:0 0 14px; font-size:16px }
+  .f-dialog input, .f-dialog select, .f-dialog textarea { width:100%; box-sizing:border-box; margin-bottom:10px;
+    border:1px solid var(--line); background:rgba(12,17,34,.75); color:var(--text);
+    border-radius:10px; padding:10px 12px; font-size:14px; font-family:inherit; outline:none }
+  .f-dialog textarea { min-height:150px; resize:vertical; line-height:1.7 }
+  .f-dialog .row { display:flex; gap:10px; align-items:center; margin-top:4px }
+  .f-dialog .row .sp { flex:1 }
+  .f-err { color:var(--danger); font-size:12.5px; margin-top:8px; min-height:16px }
+  .f-toast { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); background:rgba(20,26,46,.96);
+    border:1px solid var(--line); color:var(--text); padding:9px 16px; border-radius:99px; font-size:13px;
+    z-index:300; opacity:0; transition:opacity .2s; pointer-events:none }
+  .f-toast.on { opacity:1 }
+  .hidden { display:none !important }
+</style>
+</head>
+<body>
+<div id="forum">
+  <div class="f-top">
+    <a href="/play" class="f-btn" data-i18n="forumBack">← 回大厅</a>
+    <div class="brand">🐍 <span data-i18n="forumTitle">论坛</span></div>
+    <div class="sp"></div>
+    <select id="langSel" class="lang-sel" aria-label="Language"></select>
+  </div>
+
+  <!-- 列表 -->
+  <section id="viewList">
+    <div class="f-tabs" id="boards"></div>
+    <div class="f-tools">
+      <input id="q" type="search" maxlength="40" data-i18n-ph="forumSearchPh" placeholder="搜标题或内容…">
+      <select id="sort">
+        <option value="last" data-i18n="forumSortLast">最新回复</option>
+        <option value="hot" data-i18n="forumSortHot">最热</option>
+        <option value="new" data-i18n="forumSortNew">最新发布</option>
+      </select>
+      <button id="newBtn" class="f-btn primary" data-i18n="forumNewBtn">✍️ 发帖</button>
+    </div>
+    <div id="threads"></div>
+    <div class="f-pager" id="pager"></div>
+  </section>
+
+  <!-- 帖子详情 -->
+  <section id="viewThread" class="hidden">
+    <button id="backBtn" class="f-btn" style="margin-bottom:12px" data-i18n="forumBackList">← 回列表</button>
+    <div class="f-post">
+      <h1 id="tTitle"></h1>
+      <div class="by" id="tBy"></div>
+      <div class="body" id="tBody"></div>
+      <div class="acts">
+        <button id="likeBtn" class="f-btn">👍 <span data-i18n="forumLikeBtn">赞</span> <b id="likeN">0</b></button>
+        <button id="delBtn" class="f-btn hidden" data-i18n="forumDelBtn">删除</button>
+      </div>
+    </div>
+    <div id="replies"></div>
+    <div class="f-write" id="writeBox">
+      <textarea id="replyInput" maxlength="1000" data-i18n-ph="forumReplyPh" placeholder="写回复…"></textarea>
+      <div class="bar">
+        <span id="replyTip" data-i18n="forumLoginTip">登录后才能发言</span>
+        <div class="sp"></div>
+        <span id="replyLen">0/1000</span>
+        <button id="replyBtn" class="f-btn primary" data-i18n="forumReplyBtn">回复</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 发帖弹层 -->
+<div class="f-mask hidden" id="mask">
+  <div class="f-dialog">
+    <h3 data-i18n="forumNewBtn">✍️ 发帖</h3>
+    <select id="npBoard"></select>
+    <input id="npTitle" maxlength="40" placeholder="标题（2–40 字）" data-i18n-ph="forumNewTitle">
+    <textarea id="npBody" maxlength="2000" placeholder="想说什么就写吧，最多 2000 字" data-i18n-ph="forumNewBody"></textarea>
+    <div class="row">
+      <span id="npLen" style="color:var(--muted);font-size:12px">0/2000</span>
+      <div class="sp"></div>
+      <button id="npCancel" class="f-btn" data-i18n="forumCancel">取消</button>
+      <button id="npSend" class="f-btn primary" data-i18n="forumPublish">发布</button>
+    </div>
+    <div class="f-err" id="npErr"></div>
+  </div>
+</div>
+<div class="f-toast" id="toast"></div>
+
+<script src="i18n.js?v=20261209d"></script>
+<script src="forum.js?v=1"></script>
+</body>
+</html>

@@ -1558,6 +1558,65 @@
     }
   })();
 
+  // 补丁 1.9：论坛（其他语种一律回落英文）
+  var FORUM_PATCH = {
+    forumTitle:      { 'zh-CN':'论坛', 'zh-TW':'論壇', 'en':'Forum' },
+    forumBack:       { 'zh-CN':'← 回大厅', 'zh-TW':'← 回大廳', 'en':'← Lobby' },
+    forumSearchPh:   { 'zh-CN':'搜标题或内容…', 'zh-TW':'搜標題或內容…', 'en':'Search titles and posts…' },
+    forumSortLast:   { 'zh-CN':'最新回复', 'zh-TW':'最新回覆', 'en':'Latest reply' },
+    forumSortHot:    { 'zh-CN':'最热', 'zh-TW':'最熱', 'en':'Hottest' },
+    forumSortNew:    { 'zh-CN':'最新发布', 'zh-TW':'最新發布', 'en':'Newest' },
+    forumNewBtn:     { 'zh-CN':'✍️ 发帖', 'zh-TW':'✍️ 發文', 'en':'✍️ New post' },
+    forumEmpty:      { 'zh-CN':'这里还没有帖子，来发第一个吧', 'zh-TW':'這裡還沒有文章，來發第一篇吧', 'en':'No posts yet — write the first one' },
+    forumPinned:     { 'zh-CN':'置顶', 'zh-TW':'置頂', 'en':'Pinned' },
+    forumLocked:     { 'zh-CN':'已锁定', 'zh-TW':'已鎖定', 'en':'Locked' },
+    forumLikeBtn:    { 'zh-CN':'赞', 'zh-TW':'讚', 'en':'Like' },
+    forumDelBtn:     { 'zh-CN':'删除', 'zh-TW':'刪除', 'en':'Delete' },
+    forumDelAsk:     { 'zh-CN':'确定删除？删了就找不回来了', 'zh-TW':'確定刪除？刪了就找不回來了', 'en':'Delete it? This cannot be undone.' },
+    forumDeleted:    { 'zh-CN':'删掉了', 'zh-TW':'刪掉了', 'en':'Deleted' },
+    forumPosted:     { 'zh-CN':'发出去了', 'zh-TW':'發出去了', 'en':'Posted' },
+    forumReplyPh:    { 'zh-CN':'写回复…', 'zh-TW':'寫回覆…', 'en':'Write a reply…' },
+    forumReplyBtn:   { 'zh-CN':'回复', 'zh-TW':'回覆', 'en':'Reply' },
+    forumLoginTip:   { 'zh-CN':'登录后才能发言，游客只能看', 'zh-TW':'登入後才能發言，遊客只能看', 'en':'Log in to post — guests can only read' },
+    forumGuestTip:   { 'zh-CN':'游客只能看，注册一个账号就能发帖', 'zh-TW':'遊客只能看，註冊一個帳號就能發文', 'en':'Guests can only read. Register an account to post.' },
+    forumMuted:      { 'zh-CN':'你正在禁言中，暂时不能发言', 'zh-TW':'你正在禁言中，暫時不能發言', 'en':'You are muted right now' },
+    forumNewTitle:   { 'zh-CN':'标题（2–40 字）', 'zh-TW':'標題（2–40 字）', 'en':'Title (2–40 characters)' },
+    forumNewBody:    { 'zh-CN':'想说什么就写吧，最多 2000 字', 'zh-TW':'想說什麼就寫吧，最多 2000 字', 'en':'Say what you want — up to 2000 characters' },
+    forumCancel:     { 'zh-CN':'取消', 'zh-TW':'取消', 'en':'Cancel' },
+    forumPublish:    { 'zh-CN':'发布', 'zh-TW':'發布', 'en':'Publish' },
+    forumTitleShort: { 'zh-CN':'标题至少 2 个字', 'zh-TW':'標題至少 2 個字', 'en':'Title needs at least 2 characters' },
+    forumBodyEmpty:  { 'zh-CN':'写点内容再发', 'zh-TW':'寫點內容再發', 'en':'Write something first' },
+    forumRepliesUnit:{ 'zh-CN':' 回复', 'zh-TW':' 回覆', 'en':' replies' },
+    forumLikesUnit:  { 'zh-CN':' 赞', 'zh-TW':' 讚', 'en':' likes' },
+    forumViews:      { 'zh-CN':'{n} 看过', 'zh-TW':'{n} 看過', 'en':'{n} views' },
+    forumFloor:      { 'zh-CN':'{n} 楼', 'zh-TW':'{n} 樓', 'en':'#{n}' },
+    forumOP:         { 'zh-CN':'楼主', 'zh-TW':'樓主', 'en':'OP' },
+    forumNoReply:    { 'zh-CN':'还没人回，来抢第一个', 'zh-TW':'還沒人回，來搶第一個', 'en':'No replies yet — be the first' },
+    forumTotal:      { 'zh-CN':'共 {n} 帖', 'zh-TW':'共 {n} 篇', 'en':'{n} posts' },
+    forumPrev:       { 'zh-CN':'上一页', 'zh-TW':'上一頁', 'en':'Prev' },
+    forumNext:       { 'zh-CN':'下一页', 'zh-TW':'下一頁', 'en':'Next' },
+    forumAll:        { 'zh-CN':'全部', 'zh-TW':'全部', 'en':'All' },
+    forumJustNow:    { 'zh-CN':'刚刚', 'zh-TW':'剛剛', 'en':'just now' },
+    forumMinAgo:     { 'zh-CN':'{n} 分钟前', 'zh-TW':'{n} 分鐘前', 'en':'{n} min ago' },
+    forumHourAgo:    { 'zh-CN':'{n} 小时前', 'zh-TW':'{n} 小時前', 'en':'{n} h ago' },
+    forumDayAgo:     { 'zh-CN':'{n} 天前', 'zh-TW':'{n} 天前', 'en':'{n} d ago' },
+    forumNetFail:    { 'zh-CN':'网络没连上，再试一次', 'zh-TW':'網路沒連上，再試一次', 'en':'Network error, try again' },
+    forumBoardChat:  { 'zh-CN':'综合讨论', 'zh-TW':'綜合討論', 'en':'General' },
+    forumBoardHelp:  { 'zh-CN':'玩法求助', 'zh-TW':'玩法求助', 'en':'Help' },
+    forumBoardScore: { 'zh-CN':'晒分数', 'zh-TW':'曬分數', 'en':'Scores' },
+    forumBoardBug:   { 'zh-CN':'Bug 反馈', 'zh-TW':'Bug 回報', 'en':'Bug reports' },
+    forumBoardTeam:  { 'zh-CN':'组队开黑', 'zh-TW':'組隊開黑', 'en':'Team up' }
+  };
+  (function () {
+    for (var fk in FORUM_PATCH) {
+      if (!Object.prototype.hasOwnProperty.call(FORUM_PATCH, fk)) continue;
+      for (var fl in TRANSLATIONS) {
+        if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, fl)) continue;
+        TRANSLATIONS[fl][fk] = FORUM_PATCH[fk][fl] || FORUM_PATCH[fk].en;
+      }
+    }
+  })();
+
   // 补丁 1.7：人机验证的几句话（以前只写死了中文，英文界面里会漏出中文）
   var HC_PATCH = {
     hcLoadFail: {
