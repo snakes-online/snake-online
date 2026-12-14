@@ -2881,7 +2881,7 @@ async function handleApi(req, res, urlPath){
     const g = groups[String(body.id||'')];
     if (!g) return sendJSON(res, 404, {ok:false,msg:'群不存在', key:'groupNotFound'});
     if (!(g.members||[]).includes(me)) return sendJSON(res, 403, {ok:false,msg:'你还不是这个群的成员', key:'groupNotMember'});
-    const text = String(body.text||'').trim().slice(0, 200);
+    const text = String(body.text||'').trim().slice(0, 1000);
     if (!text) return sendJSON(res, 400, {ok:false,msg:'不能发空消息', key:'emptyMsg'});
     const item = { id: nextMid(), from: me, text, ts: Date.now() };
     g.msgs = g.msgs || [];

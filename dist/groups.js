@@ -14,7 +14,8 @@
       kicked:'你被移出群聊', dissolved:'群已解散', reqArrived:'{name} 申请加入「{group}」',
       emptyChat:'还没有人说话，打个招呼吧', notFound:'没搜到群', confirmDissolve:'确定解散「{name}」？解散后记录都会消失',
       confirmLeave:'确定退出「{name}」？', maxTip:'每人最多创建 5 个群，请先删除几个群', youAreOwner:'你是群主',
-      recall:'撤回', recalled:'撤回了一条消息', recallFail:'撤回失败'
+      recall:'撤回', recalled:'撤回了一条消息', recallFail:'撤回失败',
+      imgOnly:'只能贴图片', imgBig:'图片超过 4 MB', imgUp:'图片上传中…', imgFail:'图片上传失败'
     },
     'zh-TW': {
       group:'群組', create:'建立群組', createPh:'輸入群組名稱（1-16 字）',
@@ -27,7 +28,8 @@
       kicked:'你被移出群組', dissolved:'群組已解散', reqArrived:'{name} 申請加入「{group}」',
       emptyChat:'還沒有人說話，打個招呼吧', notFound:'沒搜到群組', confirmDissolve:'確定解散「{name}」？解散後記錄都會消失',
       confirmLeave:'確定退出「{name}」？', maxTip:'每人最多建立 5 個群組，請先刪除幾個群組', youAreOwner:'你是群主',
-      recall:'收回', recalled:'收回了一則訊息', recallFail:'收回失敗'
+      recall:'收回', recalled:'收回了一則訊息', recallFail:'收回失敗',
+      imgOnly:'只能貼圖片', imgBig:'圖片超過 4 MB', imgUp:'圖片上傳中…', imgFail:'圖片上傳失敗'
     },
     'en': {
       group:'Groups', create:'Create', createPh:'Group name (1-16 chars)',
@@ -41,7 +43,8 @@
       reqArrived:'{name} wants to join "{group}"', emptyChat:'No messages yet, say hi!',
       notFound:'No group found', confirmDissolve:'Delete "{name}"? All messages will be lost',
       confirmLeave:'Leave "{name}"?', maxTip:'You can own at most 5 groups, please delete some first', youAreOwner:'You are the owner',
-      recall:'Recall', recalled:'recalled a message', recallFail:'Recall failed'
+      recall:'Recall', recalled:'recalled a message', recallFail:'Recall failed',
+      imgOnly:'Only images can be pasted', imgBig:'Image is larger than 4 MB', imgUp:'Uploading image…', imgFail:'Image upload failed'
     }
   };
 
@@ -129,6 +132,7 @@
     + '.grp-recall{margin-left:8px;border:0;background:transparent;color:inherit;opacity:.5;font-size:11px;cursor:pointer;padding:0;text-decoration:underline;}'
     + '.grp-recall:hover{opacity:.9;}'
     + '.grp-msg.recalled{opacity:.6;font-style:italic;background:transparent;border:1px dashed #3a4a6b;}'
+    + '.grp-img{display:block;max-width:100%;max-height:320px;border-radius:8px;margin:2px 0;cursor:zoom-in;}'
     + 'html[data-theme="light"] .grp-msg.recalled{background:transparent;border-color:#c9d7ee;}'
     + '.grp-msg .rt .katex-display{overflow-x:auto;overflow-y:hidden;margin:4px 0;}'
     + '.grp-msg .rt pre.rt-code{margin:4px 0;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.28);overflow-x:auto;font-size:12px;}'
@@ -251,6 +255,132 @@
     });
   }
 
+  // ---------- 聊天里的图片 ----------
+  var IMG_TOKEN = /!\[[^\]]*\]\((\/u\/[A-Za-z0-9]+\.[A-Za-z0-9]{2,5})\)/g;
+
+  function mountText(el, t){
+    if (window.RichText) window.RichText.mount(el, t);
+    else el.textContent = t;
+  }
+
+  function renderBody(body, raw){
+    raw = String(raw == null ? '' : raw);
+    if (raw.indexOf('(/u/') < 0){ mountText(body, raw); return; }
+    var re = new RegExp(IMG_TOKEN.source, 'g'), m, last = 0, hit = false;
+    while ((m = re.exec(raw))){
+      hit = true;
+      var pre = raw.slice(last, m.index);
+      if (pre.trim()){
+        var p = document.createElement('div');
+        p.className = 'tb';
+        body.appendChild(p);
+        mountText(p, pre);
+      }
+      var img = document.createElement('img');
+      img.className = 'grp-img';
+      img.loading = 'lazy';
+      img.alt = '';
+      img.src = m[1];
+      img.onclick = function(){ window.open(this.src, '_blank'); };
+      body.appendChild(img);
+      last = m.index + m[0].length;
+    }
+    if (!hit){ mountText(body, raw); return; }
+    var rest = raw.slice(last);
+    if (rest.trim()){
+      var r2 = document.createElement('div');
+      r2.className = 'tb';
+      body.appendChild(r2);
+      mountText(r2, rest);
+    }
+  }
+
+  function readDataURL(f){
+    return new Promise(function(rs, rj){
+      var r = new FileReader();
+      r.onload = function(){ rs(String(r.result)); };
+      r.onerror = function(){ rj(new Error('read')); };
+      r.readAsDataURL(f);
+    });
+  }
+
+  async function shrinkPic(f){
+    if (!/^image\/(png|jpeg)$/i.test(String(f.type || '')) || f.size <= 300 * 1024) return f;
+    var img;
+    try {
+      img = await new Promise(function(rs, rj){
+        var i = new Image(), u = URL.createObjectURL(f);
+        i.onload = function(){ URL.revokeObjectURL(u); rs(i); };
+        i.onerror = function(){ URL.revokeObjectURL(u); rj(new Error('img')); };
+        i.src = u;
+      });
+    } catch (e){ return f; }
+    var w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return f;
+    if (w > 1280){ h = Math.max(1, Math.round(h * 1280 / w)); w = 1280; }
+    var q = 0.85, out = null;
+    for (var i = 0; i < 4; i++){
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var g = cv.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, w, h);
+      g.drawImage(img, 0, 0, w, h);
+      out = await new Promise(function(rs){ try { cv.toBlob(rs, 'image/jpeg', q); } catch (e){ rs(null); } });
+      if (!out) return f;
+      if (out.size <= 400 * 1024) break;
+      if (q > 0.6) q -= 0.12;
+      else { w = Math.max(160, Math.round(w * 0.8)); h = Math.max(90, Math.round(h * 0.8)); }
+    }
+    if (!out || out.size >= f.size) return f;
+    return new File([out], 'pic.jpg', { type: 'image/jpeg' });
+  }
+
+  async function upPic(file, input){
+    var t = String(file.type || '');
+    if (!/^image\/(png|jpeg|gif|webp)$/i.test(t)) return toast(T('imgOnly'));
+    try { file = await shrinkPic(file); } catch (e){}
+    if (file.size > 4 * 1024 * 1024) return toast(T('imgBig'));
+    toast(T('imgUp'));
+    var d = null;
+    try { d = await api('/api/forum/upload', { type: String(file.type || t), data: await readDataURL(file) }); } catch (e){}
+    if (!d || !d.url) return toast(T('imgFail'));
+    var tk = '![](' + d.url + ')';
+    var v = input.value || '';
+    input.value = (v && !/\s$/.test(v) ? v + ' ' : v) + tk + ' ';
+    input.focus();
+  }
+
+  function bindPaste(input){
+    if (!input) return;
+    input.addEventListener('paste', function(e){
+      var files = Array.prototype.slice.call((e.clipboardData && e.clipboardData.files) || []);
+      if (files.length){
+        e.preventDefault();
+        upPic(files[0], input);
+        return;
+      }
+      var txt = String((e.clipboardData && e.clipboardData.getData('text/plain')) || '').trim();
+      var m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(txt);
+      if (!m) return;
+      e.preventDefault();
+      try {
+        var bin = atob(m[2].replace(/\s/g, ''));
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var blob = new Blob([arr], { type: m[1].toLowerCase() });
+        upPic(new File([blob], 'paste.' + (m[1].split('/')[1] || 'png'), { type: m[1].toLowerCase() }), input);
+      } catch (err){ toast(T('imgFail')); }
+    });
+    input.addEventListener('dragover', function(e){ e.preventDefault(); });
+    input.addEventListener('drop', function(e){
+      var files = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+      if (!files.length) return;
+      e.preventDefault();
+      upPic(files[0], input);
+    });
+  }
+
   function renderMsg(m){
     var mine = m.from === meName();
     var div = document.createElement('div');
@@ -267,11 +397,10 @@
       who.textContent = m.from;
       div.appendChild(who);
     }
-    var body = document.createElement('span');
+    var body = document.createElement('div');
     body.className = 'tb';
     div.appendChild(body);
-    if (window.RichText) window.RichText.mount(body, m.text);
-    else body.textContent = m.text;
+    renderBody(body, m.text);
     if (mine && m.id){
       var rc = document.createElement('button');
       rc.type = 'button';
@@ -340,7 +469,7 @@
         + (isOwner ? ' · ' + esc(T('youAreOwner')) : '') + '</span>'
         + '<button class="grp-btn" data-role="manage">' + esc(T('manage')) + '</button></div>'
       + '<div class="grp-msgs" data-role="msgs"></div>'
-      + '<div class="grp-send"><input data-role="text" maxlength="200" placeholder="' + esc(T('sendPh')) + '">'
+      + '<div class="grp-send"><input data-role="text" maxlength="1000" placeholder="' + esc(T('sendPh')) + '">'
       + '<button class="grp-btn primary" data-role="send">' + esc(T('send')) + '</button></div>';
 
     var msgs = body.querySelector('[data-role="msgs"]');
@@ -368,6 +497,7 @@
     }
     body.querySelector('[data-role="send"]').onclick = send;
     input.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); });
+    bindPaste(input);
     if (!keepScroll) setTimeout(function(){ input.focus(); }, 50);
   }
 
