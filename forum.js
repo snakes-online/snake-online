@@ -24,8 +24,8 @@ const crypto = require('crypto');
 const MAX_THREADS = 3000;      // 总帖子数上限，超了从最老的开始扔
 const MAX_REPLIES = 500;       // 单帖回复上限
 const PAGE_SIZE = 20;
-const TITLE_MIN = 2, TITLE_MAX = 40;
-const BODY_MAX = 2000, REPLY_MAX = 1000;
+const TITLE_MIN = 1, TITLE_MAX = 80;   // 标题别卡太死，1 个字也收，最长 80
+const BODY_MAX = 5000, REPLY_MAX = 2000;
 const PREVIEW = 90;
 
 // —— 上传：图片和短视频存在 dataDir/forum-uploads ——
@@ -283,10 +283,10 @@ module.exports = function createForum(ctx) {
       const board = BOARD_IDS.has(body.board) ? body.board : 'chat';
       const title = clip(body.title, TITLE_MAX + 1);
       const text = clip(body.body, BODY_MAX + 1);
-      if (title.length < TITLE_MIN) return sendJSON(res, 400, { ok: false, key: 'titleShort', msg: '标题至少 2 个字' });
-      if (title.length > TITLE_MAX) return sendJSON(res, 400, { ok: false, key: 'titleLong', msg: '标题最多 40 个字' });
+      if (title.length < TITLE_MIN) return sendJSON(res, 400, { ok: false, key: 'titleShort', msg: '标题不能是空的' });
+      if (title.length > TITLE_MAX) return sendJSON(res, 400, { ok: false, key: 'titleLong', msg: '标题最多 80 个字' });
       if (!text) return sendJSON(res, 400, { ok: false, key: 'bodyEmpty', msg: '写点内容再发' });
-      if (text.length > BODY_MAX) return sendJSON(res, 400, { ok: false, key: 'bodyLong', msg: '正文最多 2000 个字' });
+      if (text.length > BODY_MAX) return sendJSON(res, 400, { ok: false, key: 'bodyLong', msg: '正文最多 5000 个字' });
       if (hasBannedWord && hasBannedWord(title + ' ' + text) && !(isOfficial && isOfficial(u))) {
         return sendJSON(res, 400, { ok: false, key: 'banned', msg: '内容里有不合适的话，改一下' });
       }
@@ -317,7 +317,7 @@ module.exports = function createForum(ctx) {
       if (t.locked) return sendJSON(res, 403, { ok: false, key: 'locked', msg: '这帖已锁定，不能再回' });
       const text = clip(body.body, REPLY_MAX + 1);
       if (!text) return sendJSON(res, 400, { ok: false, key: 'bodyEmpty', msg: '写点内容再回' });
-      if (text.length > REPLY_MAX) return sendJSON(res, 400, { ok: false, key: 'bodyLong', msg: '回复最多 1000 个字' });
+      if (text.length > REPLY_MAX) return sendJSON(res, 400, { ok: false, key: 'bodyLong', msg: '回复最多 2000 个字' });
       if (hasBannedWord && hasBannedWord(text) && !(isOfficial && isOfficial(u))) {
         return sendJSON(res, 400, { ok: false, key: 'banned', msg: '内容里有不合适的话，改一下' });
       }

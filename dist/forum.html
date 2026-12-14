@@ -37,7 +37,8 @@ try {
     background:var(--panel); border-radius:12px; margin-bottom:9px; cursor:pointer; }
   .f-row:hover { border-color:var(--accent); }
   .f-row .main { flex:1; min-width:0 }
-  .f-row .ttl { font-weight:700; font-size:15px; margin-bottom:4px; word-break:break-word }
+  .f-row .ttl { font-weight:700; font-size:15px; margin-bottom:4px; word-break:break-word;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
   .f-row .ttl .pin { color:var(--gold); font-size:12px; margin-right:5px }
   .f-row .pv { color:var(--muted); font-size:12.5px; line-height:1.5; overflow:hidden;
     display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical }
@@ -128,12 +129,12 @@ try {
     </div>
     <div id="replies"></div>
     <div class="f-write" id="writeBox">
-      <textarea id="replyInput" maxlength="1000" data-i18n-ph="forumReplyPh" placeholder="写回复…"></textarea>
+      <textarea id="replyInput" maxlength="2000" data-i18n-ph="forumReplyPh" placeholder="写回复…"></textarea>
       <div class="bar">
         <span id="replyTip" data-i18n="forumLoginTip">登录后才能发言</span>
         <span class="f-hint" data-i18n="forumHint">可以直接粘贴或拖入图片 / 视频</span>
         <div class="sp"></div>
-        <span id="replyLen">0/1000</span>
+        <span id="replyLen">0/2000</span>
         <button id="replyBtn" class="f-btn primary" data-i18n="forumReplyBtn">回复</button>
       </div>
     </div>
@@ -145,11 +146,11 @@ try {
   <div class="f-dialog">
     <h3 data-i18n="forumNewBtn">✍️ 发帖</h3>
     <select id="npBoard"></select>
-    <input id="npTitle" maxlength="40" placeholder="标题（2–40 字）" data-i18n-ph="forumNewTitle">
-    <textarea id="npBody" maxlength="2000" placeholder="想说什么就写吧，最多 2000 字" data-i18n-ph="forumNewBody"></textarea>
+    <input id="npTitle" maxlength="80" placeholder="标题（最多 80 字）" data-i18n-ph="forumNewTitle">
+    <textarea id="npBody" maxlength="5000" placeholder="想说什么就写吧，最多 5000 字" data-i18n-ph="forumNewBody"></textarea>
     <div class="f-hint" data-i18n="forumHint">可以直接粘贴或拖入图片 / 视频</div>
     <div class="row">
-      <span id="npLen" style="color:var(--muted);font-size:12px">0/2000</span>
+      <span id="npLen" style="color:var(--muted);font-size:12px">0/5000</span>
       <div class="sp"></div>
       <button id="npCancel" class="f-btn" data-i18n="forumCancel">取消</button>
       <button id="npSend" class="f-btn primary" data-i18n="forumPublish">发布</button>

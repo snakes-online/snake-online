@@ -437,7 +437,7 @@
   bindDrop($('#npBody'));
 
   $('#replyInput').addEventListener('input', (e) => {
-    $('#replyLen').textContent = e.target.value.length + '/1000';
+    $('#replyLen').textContent = e.target.value.length + '/2000';
   });
 
   $('#replyBtn').addEventListener('click', async () => {
@@ -447,7 +447,7 @@
     try {
       await api('/api/forum/reply', { id: CUR.id, body });
       $('#replyInput').value = '';
-      $('#replyLen').textContent = '0/1000';
+      $('#replyLen').textContent = '0/2000';
       await openThread(CUR.id);
     } catch (e) {
       toast(e.msg || '失败');
@@ -467,7 +467,7 @@
     if (r.board) sel.value = r.board;
     $('#npTitle').value = '';
     $('#npBody').value = '';
-    $('#npLen').textContent = '0/2000';
+    $('#npLen').textContent = '0/5000';
     $('#npErr').textContent = '';
     $('#mask').classList.remove('hidden');
     setTimeout(() => $('#npTitle').focus(), 30);
@@ -478,7 +478,7 @@
   $('#mask').addEventListener('click', (e) => { if (e.target.id === 'mask') closeComposer(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeComposer(); });
   $('#npBody').addEventListener('input', (e) => {
-    $('#npLen').textContent = e.target.value.length + '/2000';
+    $('#npLen').textContent = e.target.value.length + '/5000';
   });
 
   $('#npSend').addEventListener('click', async () => {
@@ -486,7 +486,7 @@
     const body = $('#npBody').value.trim();
     const board = $('#npBoard').value;
     const err = (m) => { $('#npErr').textContent = m; };
-    if (title.length < 2) return err(T('forumTitleShort'));
+    if (!title) return err(T('forumTitleShort'));
     if (!body) return err(T('forumBodyEmpty'));
     $('#npSend').disabled = true;
     try {
