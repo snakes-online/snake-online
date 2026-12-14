@@ -18,7 +18,7 @@
   // ---------- 小工具 ----------
   let toastTimer = null;
   function toast(msg) {
-    const el = $('#toast'); if (!el) return;
+    const el = $('#fToast'); if (!el) return;
     el.textContent = msg; el.classList.add('on');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
