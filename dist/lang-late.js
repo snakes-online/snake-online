@@ -971,3 +971,18 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
 })();
+
+/* 英式英语：i18n.js 的补丁表在它之后还会被本文件补上，
+ * 所以在最后按「英文 + 英式替换」重建一次 en-GB，避免漏 key 回落到中文 */
+(function(){
+  'use strict';
+  var T = window.TRANSLATIONS;
+  if (!T || !T.en) return;
+  var uk = {};
+  for (var k in T.en){
+    if (!Object.prototype.hasOwnProperty.call(T.en, k)) continue;
+    var v = T.en[k];
+    uk[k] = (typeof v === 'string' && typeof window.britishize === 'function') ? window.britishize(v) : v;
+  }
+  T['en-GB'] = uk;
+})();

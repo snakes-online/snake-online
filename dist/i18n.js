@@ -2289,6 +2289,7 @@
   global.getLang = getLang;
   global.t = (typeof t2 === 'function') ? t2 : t;
   global.applyI18n = applyI18n;
+  global.britishize = britishize;
 
   // 站内链接自动带上语言前缀：/play/home → /zh-CN/play/home
   // 用点击拦截而不是改 href，动态渲染出来的链接也能覆盖
