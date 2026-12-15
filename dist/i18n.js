@@ -9,6 +9,7 @@
 (function(global){
   var LANG_LIST = [
     { code:'en',    name:'English' },
+    { code:'en-GB', name:'English (UK)' },
     { code:'uk',    name:'Українська' },
     { code:'cs',    name:'Čeština' },
     { code:'zh-CN', name:'简体中文' },
@@ -1479,6 +1480,8 @@
       var seg = String((location.pathname.match(/^\/([^\/]+)(?:\/|$)/) || [])[1] || '');
       if (seg){
         var low = seg.toLowerCase();
+        if (low === 'en-gb' || low === 'en-uk') return 'en-GB';
+        if (low.indexOf('en-') === 0 && low !== 'en-gb') return 'en';
         for (var k = 0; k < LANG_LIST.length; k++){
           if (LANG_LIST[k].code.toLowerCase() === low) return LANG_LIST[k].code;
         }
@@ -1519,7 +1522,26 @@
   function syncSelect(){
     // 一个页面可能有多个语言下拉（登录页一个、设置里一个），全部同步
     var list = document.querySelectorAll('select.lang-sel');
-    for (var i = 0; i < list.length; i++) if (list[i].value !== CURRENT) list[i].value = CURRENT;
+    for (var i = 0; i < list.length; i++){
+      if (list[i].value === CURRENT) continue;
+      var has = false;
+      for (var j = 0; j < list[i].options.length; j++){
+        if (list[i].options[j].value === CURRENT){ has = true; break; }
+      }
+      // 页面把选项写死时可能缺某些语言（比如 English (UK)），补一个
+      if (!has){
+        var o = document.createElement('option');
+        o.value = CURRENT;
+        o.textContent = nameOf(CURRENT);
+        list[i].appendChild(o);
+      }
+      list[i].value = CURRENT;
+    }
+  }
+
+  function nameOf(code){
+    for (var i = 0; i < LANG_LIST.length; i++) if (LANG_LIST[i].code === code) return LANG_LIST[i].name;
+    return code;
   }
 
   function setLang(code){
@@ -1798,6 +1820,50 @@
     document.documentElement.dir = RTL[CURRENT.split('-')[0]] ? 'rtl' : 'ltr';
     syncSelect();
   }
+
+  // —— 英式英语：从英文派生，把美式拼写和用词换成英式 ——
+  var UK_WORDS = {
+    color:'colour', colors:'colours', colored:'coloured', coloring:'colouring',
+    center:'centre', centers:'centres', centered:'centred',
+    organize:'organise', organized:'organised', organizing:'organising', organization:'organisation',
+    realize:'realise', realized:'realised', recognize:'recognise', recognized:'recognised',
+    favorite:'favourite', favorites:'favourites', favor:'favour', favorable:'favourable',
+    behavior:'behaviour', behaviors:'behaviours',
+    defense:'defence', offense:'offence',
+    analyze:'analyse', analyzed:'analysed', apologize:'apologise',
+    customize:'customise', customized:'customised', optimize:'optimise',
+    traveling:'travelling', traveled:'travelled', traveler:'traveller',
+    canceled:'cancelled', canceling:'cancelling', modeling:'modelling',
+    labeled:'labelled', signaling:'signalling',
+    meter:'metre', meters:'metres', liter:'litre', liters:'litres', fiber:'fibre',
+    gray:'grey', soccer:'football', elevator:'lift', apartment:'flat',
+    garbage:'rubbish', vacation:'holiday', math:'maths', mom:'mum',
+    pajamas:'pyjamas', mustache:'moustache', tire:'tyre'
+  };
+  var UK_RE = new RegExp('\\b(' + Object.keys(UK_WORDS).join('|') + ')\\b', 'gi');
+  function ukCase(src, dst){
+    if (src.length > 1 && src === src.toUpperCase()) return dst.toUpperCase();
+    if (src.charAt(0) === src.charAt(0).toUpperCase()) return dst.charAt(0).toUpperCase() + dst.slice(1);
+    return dst;
+  }
+  function britishize(src){
+    return String(src).replace(UK_RE, function(m){
+      var to = UK_WORDS[m.toLowerCase()];
+      return to ? ukCase(m, to) : m;
+    });
+  }
+  (function buildUK(){
+    var base = TRANSLATIONS.en || {}, out = {};
+    for (var k in base){ if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = typeof base[k] === 'string' ? britishize(base[k]) : base[k]; }
+    TRANSLATIONS['en-GB'] = out;
+  })();
+
+  // 日期按地区习惯走：英式 15/12/2026，美式 12/15/2026
+  global.uiLocale = function(){
+    if (CURRENT === 'en-GB') return 'en-GB';
+    if (CURRENT === 'en') return 'en-US';
+    return CURRENT;
+  };
 
   // 初始化：自动识别语言
   setLang(detect());

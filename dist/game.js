@@ -683,7 +683,7 @@ async function passkeyRegister(){
         clientDataJSON: b64u(att.clientDataJSON),
         attestationObject: b64u(att.attestationObject),
         transports: att.getTransports ? att.getTransports() : [],
-        name: t('pkDefault') + ' · ' + new Date().toLocaleDateString()
+        name: t('pkDefault') + ' · ' + new Date().toLocaleDateString(window.uiLocale ? window.uiLocale() : undefined)
       })
     });
     say(fin.ok ? t('pkAdded') : (t('pkFail') + errMsg(fin, '')));
@@ -749,7 +749,7 @@ async function loadPasskeyList(){
     if (!r.ok){ box.innerHTML = '<p class="set-tip">' + escHtml(errMsg(r, t('pkReadFail'))) + '</p>'; return; }
     if (!r.items.length){ box.innerHTML = '<p class="set-tip">' + escHtml(t('pkNone')) + '</p>'; return; }
     box.innerHTML = r.items.map(it => {
-      const d = it.created ? new Date(it.created).toLocaleDateString() : '';
+      const d = it.created ? new Date(it.created).toLocaleDateString(window.uiLocale ? window.uiLocale() : undefined) : '';
       return '<div class="pk-row"><span>' + escHtml(it.name || t('pkDefault')) + '<em>' + d + '</em></span>' +
         '<button type="button" class="pk-del" data-id="' + it.id + '">' + escHtml(t('pkDelete')) + '</button></div>';
     }).join('');
@@ -1161,7 +1161,7 @@ function rememberAv(items){
 }
 
 // 大数字加千分位：10000000000 → 10,000,000,000
-function fmtNum(n){ return Number(n || 0).toLocaleString('en-US'); }
+function fmtNum(n){ return Number(n || 0).toLocaleString('en-US', { useGrouping: true }); }
 
 async function refreshFriends(){
   const r = await api('/api/friends');
