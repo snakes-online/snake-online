@@ -2090,7 +2090,12 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token)});
   }
   if (req.method === 'POST' && urlPath === '/api/logout'){
-    // 清掉 Cookie；token 本身继续有效（同 token 多连接场景复杂）
+    // 清 Cookie 之外还要吊销当前 token：Cookie 是 HttpOnly，前端删不掉，
+    // 不吊销的话刷新页面服务端又从 Cookie 里把你认回来（表现为「退出了还是登录状态」）
+    const h = (req.headers.authorization || '').trim();
+    const bearer = h.startsWith('Bearer ') ? h.slice(7) : '';
+    const tok = bearer || parseCookies(req)[AUTH_COOKIE] || '';
+    if (tok){ tokens.delete(tok); tokenTs.delete(tok); }
     return sendJSON(res, 200, {ok:true}, {'Set-Cookie': AUTH_COOKIE_CLEAR});
   }
   // 注销账号：需 token + 密码确认，删除账号/排行榜/所有登录态

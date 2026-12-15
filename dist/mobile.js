@@ -679,7 +679,11 @@ async function passkeyLogin(){
 })();
 // =================================================================
 
-$('logoutBtn').addEventListener('click', () => {
+$('logoutBtn').addEventListener('click', async () => {
+  // 先让服务端清 HttpOnly Cookie 并吊销 token，否则刷新后又被 Cookie 认回来
+  try {
+    await fetch('/api/logout', { method:'POST', credentials:'include' });
+  } catch (e) {}
   localStorage.removeItem('snakeToken'); localStorage.removeItem('snakeUser');
   authToken = null; authUser = null;
   isGuestUser = false; applyGuestUI();
