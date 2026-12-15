@@ -1518,10 +1518,30 @@ const CORS_ALLOW = String(process.env.CORS_ORIGINS ||
   'http://tauri.localhost,https://tauri.localhost,capacitor://localhost,ionic://localhost')
   .split(',').map(v => v.trim()).filter(Boolean);
 
+// 同源判定：Origin 的 host 和请求的 Host 一致就放行。
+// 这样本地任意端口、临时隧道、以后换域名都不用改白名单，跨站仍然进不来。
+function sameOriginAsHost(req, o){
+  try {
+    const u = new URL(o);
+    const host = String((req.headers && req.headers.host) || '').toLowerCase();
+    return !!host && u.host.toLowerCase() === host;
+  } catch (e) { return false; }
+}
+
+// 本机调试来源（任意端口）：localhost / 127.0.0.1 / [::1]
+function isLocalDevOrigin(o){
+  try {
+    const h = new URL(o).hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1';
+  } catch (e) { return false; }
+}
+
 function corsOrigin(req){
   const o = String((req && req.headers && req.headers.origin) || '');
   if (!o) return '';                 // 同源请求不需要这个头
   if (o === 'null') return 'null';   // file:// 打开的桌面客户端
+  if (sameOriginAsHost(req, o)) return o;
+  if (isLocalDevOrigin(o)) return o;
   return CORS_ALLOW.indexOf(o) >= 0 ? o : '';
 }
 
@@ -3395,7 +3415,7 @@ server.on('upgrade', (req, socket) => {
   // 跨站 WebSocket 会带上 Cookie，来源不在白名单就拒绝（离线客户端没有 Origin，放行）
   {
     const wo = String(headers.origin || '');
-    if (wo && wo !== 'null' && CORS_ALLOW.indexOf(wo) < 0){
+    if (wo && wo !== 'null' && CORS_ALLOW.indexOf(wo) < 0 && !sameOriginAsHost(req, wo) && !isLocalDevOrigin(wo)){
       try { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); } catch (e) {}
       socket.destroy();
       return;
