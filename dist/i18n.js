@@ -1820,6 +1820,25 @@
     document.documentElement.lang = CURRENT;
     document.documentElement.dir = RTL[CURRENT.split('-')[0]] ? 'rtl' : 'ltr';
     syncSelect();
+    localizeLinks();
+  }
+
+  // 站内跳转带上语言前缀：/forum → /zh-CN/forum。
+  // 不带的话新页面只能靠 localStorage / 浏览器语言猜，切了语言一点过去又变回去。
+  var LINK_LANG_RE = /^\/(forum|play|mobile)(?=\/|$|\?|#)/;
+  var LINK_HAS_LANG_RE = /^\/[A-Za-z]{2}(-[A-Za-z]{2,4})?(?=\/|$|\?|#)/;
+  function localizeLinks(){
+    var as = document.querySelectorAll('a[href^="/"]');
+    for (var i = 0; i < as.length; i++){
+      var a = as[i];
+      var orig = a.getAttribute('data-orig-href') || a.getAttribute('href') || '';
+      if (!orig || orig.indexOf('//') === 0) continue;
+      if (!LINK_LANG_RE.test(orig) && !LINK_HAS_LANG_RE.test(orig)) continue;
+      a.setAttribute('data-orig-href', orig);
+      var bare = orig.replace(LINK_HAS_LANG_RE, '');
+      if (!LINK_LANG_RE.test(bare)) continue;
+      a.setAttribute('href', '/' + CURRENT + bare);
+    }
   }
 
   // —— 英式英语：从英文派生，把美式拼写和用词换成英式 ——
