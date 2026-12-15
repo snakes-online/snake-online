@@ -1554,17 +1554,94 @@
     el.lang = code;
     el.dir = RTL[code.split('-')[0]] ? 'rtl' : 'ltr';
     try { localStorage.setItem('snakeLang', code); } catch (e) {}
+    autoLoad();
     syncSelect();
     return CURRENT;
   }
 
   function getLang(){ return CURRENT; }
 
+  // —— 大模型兜底翻译：词典里没有的 key，界面显示英文的同时后台批量翻一次 ——
+  var AUTO_OK = false;      // 当前语言不是英文时才启用
+  var AUTO_CACHE = {};      // key -> 本语言译文
+  var AUTO_TODO = {};       // key -> 英文原文，等着送翻译
+  var AUTO_TIMER = null;
+  var AUTO_MAX = 400;       // 本地缓存上限，超了丢一半，避免 localStorage 撑爆
+
+  function autoLoad(){
+    AUTO_CACHE = {}; AUTO_TODO = {}; AUTO_OK = false;
+    if (!CURRENT || CURRENT === 'en' || CURRENT === 'en-GB') return;
+    if (typeof fetch !== 'function') return;
+    try { if (localStorage.getItem('snakeAutoTr') === '0') return; } catch (e) {}
+    AUTO_OK = true;
+    try {
+      var raw = localStorage.getItem('snakeTr:' + CURRENT);
+      var o = raw ? JSON.parse(raw) : null;
+      if (o && typeof o === 'object') AUTO_CACHE = o;
+    } catch (e) { AUTO_CACHE = {}; }
+  }
+
+  function autoSave(){
+    try {
+      var keys = Object.keys(AUTO_CACHE);
+      if (keys.length > AUTO_MAX){
+        for (var i = 0; i < keys.length - AUTO_MAX; i++) delete AUTO_CACHE[keys[i]];
+      }
+      localStorage.setItem('snakeTr:' + CURRENT, JSON.stringify(AUTO_CACHE));
+    } catch (e) {}
+  }
+
+  function autoQueue(key, src){
+    if (!AUTO_OK || !src) return;
+    if (AUTO_CACHE[key] != null) return;
+    if (!/[A-Za-z\u4e00-\u9fff]/.test(src)) return;   // 纯符号/数字不用翻
+    if (AUTO_TODO[key]) return;
+    AUTO_TODO[key] = String(src).slice(0, 600);
+    clearTimeout(AUTO_TIMER);
+    AUTO_TIMER = setTimeout(autoFlush, 400);
+  }
+
+  function autoFlush(){
+    if (!AUTO_OK) return;
+    var keys = Object.keys(AUTO_TODO);
+    if (!keys.length) return;
+    var batch = keys.slice(0, 60);
+    var items = batch.map(function(k){ return { k: k, text: AUTO_TODO[k] }; });
+    for (var i = 0; i < batch.length; i++) delete AUTO_TODO[batch[i]];
+    var to = CURRENT;
+    try {
+      fetch('/api/translate/batch', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: to, items: items })
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if (!j || !j.ok || !j.items || CURRENT !== to) return;
+        var got = 0;
+        for (var k in j.items){
+          if (j.items[k]){ AUTO_CACHE[k] = j.items[k]; got++; }
+        }
+        if (!got) return;
+        autoSave();
+        applyI18n(document);
+      }).catch(function(){});
+    } catch (e) {}
+    if (Object.keys(AUTO_TODO).length){
+      clearTimeout(AUTO_TIMER);
+      AUTO_TIMER = setTimeout(autoFlush, 900);
+    }
+  }
+
   function t(key, vars){
     var dict = TRANSLATIONS[CURRENT] || {};
     var s = dict[key];
-    if (s == null || s === '') s = (TRANSLATIONS.en || {})[key];
+    var missing = (s == null || s === '');
+    var enSrc = (TRANSLATIONS.en || {})[key];
+    // 小语种词典里大量条目是直接照抄英文的，这种也算没翻，交给大模型
+    if (!missing && AUTO_OK && enSrc && typeof s === 'string' && s === enSrc) missing = true;
+    if (missing && AUTO_OK && AUTO_CACHE[key] != null) s = AUTO_CACHE[key];
+    if (s == null || s === '' || (missing && s === enSrc && AUTO_CACHE[key] == null)) s = enSrc;
     if (s == null) s = key;
+    if (missing && AUTO_OK) autoQueue(key, enSrc || '');
     if (vars && typeof s === 'string'){
       s = s.replace(/\{(\w+)\}/g, function(m, k){
         return vars[k] != null ? String(vars[k]) : m;

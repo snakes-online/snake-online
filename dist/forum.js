@@ -211,8 +211,21 @@
   }
 
   // ---------- 路由 ----------
+  // 地址里可能有语言前缀（/en/forum、/zh-CN/forum），解析和跳转都要带上它
+  const LANG_PREFIX = (function () {
+    const m = location.pathname.match(/^\/([A-Za-z]{2}(?:-[A-Za-z]{2,4})?)(?=\/)/);
+    return m ? '/' + m[1] : '';
+  })();
+  function langPrefix(){
+    // 切过语言地址栏前缀会变，所以每次现算
+    const m = location.pathname.match(/^\/([A-Za-z]{2}(?:-[A-Za-z]{2,4})?)(?=\/)/);
+    return m ? '/' + m[1] : LANG_PREFIX;
+  }
+  function barePath() {
+    return location.pathname.replace(/^\/[A-Za-z]{2}(?:-[A-Za-z]{2,4})?(?=\/)/, '');
+  }
   function parseRoute() {
-    const p = location.pathname.replace(/\/+$/, '');
+    const p = barePath().replace(/\/+$/, '');
     const m = p.match(/^\/forum\/t\/(\d+)$/);
     if (m) return { view: 'thread', id: Number(m[1]) };
     const qs = new URLSearchParams(location.search);
@@ -226,8 +239,9 @@
   }
 
   function go(url, replace) {
-    if (location.pathname + location.search === url) return;
-    history[replace ? 'replaceState' : 'pushState']({}, '', url);
+    const full = url.indexOf('/forum') === 0 ? langPrefix() + url : url;
+    if (location.pathname + location.search === full) return;
+    history[replace ? 'replaceState' : 'pushState']({}, '', full);
     route();
   }
 
@@ -339,6 +353,32 @@
     renderThread();
   }
 
+  // ---------- 自动翻译：内容不是当前语言时，在正文/回复下面补一段译文 ----------
+  function trSkip(){
+    try { return localStorage.getItem('forumAutoTr') === '0'; } catch (e) { return false; }
+  }
+  function langOf(){
+    return (window.getLang && window.getLang()) || document.documentElement.lang || 'en';
+  }
+  function autoTr(host, text){
+    if (!host || !text || trSkip()) return;
+    const to = langOf();
+    const toCJK = /^(zh|ja|ko)/.test(to);
+    const hasCJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
+    if (/^en(-|$)/i.test(to) && !hasCJK) return;   // 英文页面看英文，不用翻
+    if (toCJK && hasCJK) return;                   // 中文页面看中文，不用翻
+    if (host.getAttribute('data-tr') === '1') return;
+    host.setAttribute('data-tr', '1');
+    api('/api/translate', { text: String(text).slice(0, 2000), to }).then((r) => {
+      if (!r || !r.ok || !r.text) return;
+      const d = document.createElement('div');
+      d.className = 'tr-note';
+      d.innerHTML = '<div class="tr-tag">🌐 ' + (toCJK ? '译文' : 'Translation') + '</div>' +
+        esc(r.text).replace(/\n/g, '<br>');
+      host.appendChild(d);
+    }).catch(() => {});
+  }
+
   function renderThread() {
     const t = CUR;
     $('#tTitle').textContent = t.title;
@@ -349,6 +389,7 @@
       '<span>' + esc(T('forumViews', { n: t.views || 0 })) + '</span>' +
       (t.locked ? '<span>🔒' + esc(T('forumLocked')) + '</span>' : '');
     $('#tBody').innerHTML = rich(t.body);
+    autoTr($('#tBody'), t.body);
     $('#likeN').textContent = t.likes;
     $('#likeBtn').classList.toggle('primary', !!t.liked);
     $('#delBtn').classList.toggle('hidden', !t.mine);
@@ -371,6 +412,12 @@
             (r.mine ? '<span data-act="del">' + esc(T('forumDelBtn')) + '</span>' : '') +
           '</div>' +
         '</div>').join('');
+      // 每条回复也带译文（最多前 10 条，避免一打开就发一堆请求）
+      const reps = box.querySelectorAll('.f-rep');
+      for (let i = 0; i < reps.length && i < 10; i++){
+        const r = t.replies[i];
+        if (r) autoTr(reps[i].querySelector('.body'), r.body);
+      }
     }
     syncWriteBox();
   }
@@ -427,7 +474,7 @@
   $('#backBtn').addEventListener('click', () => {
     try {
       const ref = document.referrer ? new URL(document.referrer) : null;
-      if (ref && ref.origin === location.origin && ref.pathname.indexOf('/forum') === 0 && history.length > 1) {
+      if (ref && ref.origin === location.origin && /(^|\/)forum/.test(ref.pathname) && history.length > 1) {
         history.back();
         return;
       }

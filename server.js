@@ -1773,6 +1773,106 @@ async function vlModerate(av, tgt, signal){
   return { ok: o.safe !== false && nsfw < NSFW_BLOCK, skipped: false, score: nsfw, reason: String(o.why || '').slice(0, 20) };
 }
 
+// —— 论坛内容自动翻译：复用 AI_KEY / AI_CHAT_MODEL，不另配密钥 ——
+const TRANSLATE_CACHE = new Map();          // "目标语言|原文" -> 译文
+const TRANSLATE_HITS = new Map();           // ip -> {n, ts}
+const TRANSLATE_LIMIT = Number(process.env.TRANSLATE_LIMIT || 40);   // 每个 IP 每分钟最多 40 次
+const TRANSLATE_LANGS = {
+  'zh-CN':'简体中文','zh-TW':'繁體中文','en':'English','en-GB':'British English','ja':'日本語','ko':'한국어',
+  'es':'español','fr':'français','de':'Deutsch','ru':'русский','pt-BR':'português do Brasil','pt-PT':'português europeu',
+  'it':'italiano','nl':'Nederlands','pl':'polski','tr':'Türkçe','uk':'українська','vi':'tiếng Việt','id':'Bahasa Indonesia',
+  'ar':'العربية','fa':'فارسی','th':'ไทย','sv':'svenska','da':'dansk','no':'norsk','fi':'suomi','cs':'čeština',
+  'hu':'magyar','ro':'română','el':'ελληνικά','he':'עברית','eo':'Esperanto','ca':'català'
+};
+// 只做最明显的不必要翻译判断：英文→英文、中文→中文才跳过；
+// 英文译成威尔士语/捷克语这类同样用拉丁字母的语言，仍然要翻
+function translateNeeded(text, to){
+  const cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
+  if (/^en(-|$)/i.test(to)) return cjk;
+  if (/^(zh|ja|ko)/.test(to)) return !cjk;
+  return true;
+}
+async function aiTranslate(text, to){
+  const key = to + '|' + text;
+  const cached = TRANSLATE_CACHE.get(key);
+  if (cached) return cached;
+  if (!AI_KEY) return '';
+  const name = TRANSLATE_LANGS[to] || to;
+  const base = (AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base).replace(/\/+$/, '');
+  const models = [AI_CHAT_MODEL, 'glm-4-flash', 'glm-4.6-flash'].filter(Boolean);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
+  let out = '';
+  try {
+    for (const m of models){
+      const r = await fetch(base + '/chat/completions', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+        body: JSON.stringify({
+          model: m, temperature: 0.2, stream: false, max_tokens: 1200,
+          messages: [
+            { role: 'system', content: '你是翻译器。把用户给的文本翻译成' + name +
+              '，只输出译文本身，不要解释、不要加引号、不要附原文。保留换行和语气；用户名、游戏 ID、代码片段保持原样。' },
+            { role: 'user', content: text }
+          ]
+        })
+      });
+      const j = await r.json().catch(() => null);
+      const msg = j && j.choices && j.choices[0] && j.choices[0].message;
+      let c = msg && msg.content;
+      if (Array.isArray(c)) c = c.map(x => (x && (x.text || x.content)) || '').join('');
+      if (typeof c === 'string' && c.trim()){ out = c.trim(); break; }
+    }
+  } catch (e){ /* 超时/网络错误就静默失败，前端不显示译文 */ }
+  finally { clearTimeout(timer); }
+  if (!out) return '';
+  if (TRANSLATE_CACHE.size >= 800) TRANSLATE_CACHE.delete(TRANSLATE_CACHE.keys().next().value);
+  TRANSLATE_CACHE.set(key, out);
+  return out;
+}
+
+async function aiTranslateBatch(texts, to){
+  if (!texts.length) return [];
+  if (texts.length === 1) return [await aiTranslate(texts[0], to)];
+  if (!AI_KEY) return [];
+  const name = TRANSLATE_LANGS[to] || to;
+  const base = (AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base).replace(/\/+$/, '');
+  const models = [AI_CHAT_MODEL, 'glm-4-flash', 'glm-4.6-flash'].filter(Boolean);
+  const ask = '把下面这个 JSON 字符串数组里的每一条翻译成' + name +
+    '。规则：保持数组长度和顺序，只输出严格 JSON 数组，不要代码块标记、不要解释；' +
+    '{name} {n} 这类花括号占位符原样保留；纯数字、URL、代码保持不译。\n' + JSON.stringify(texts);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
+  let raw = '';
+  try {
+    for (const m of models){
+      const r = await fetch(base + '/chat/completions', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+        body: JSON.stringify({
+          model: m, temperature: 0.1, stream: false, max_tokens: 2000,
+          messages: [
+            { role: 'system', content: '你是翻译器，只输出 JSON 数组，不输出任何其它字符。' },
+            { role: 'user', content: ask }
+          ]
+        })
+      });
+      const j = await r.json().catch(() => null);
+      const msg = j && j.choices && j.choices[0] && j.choices[0].message;
+      let c = msg && msg.content;
+      if (Array.isArray(c)) c = c.map(x => (x && (x.text || x.content)) || '').join('');
+      if (typeof c === 'string' && c.trim()){ raw = c.trim(); break; }
+    }
+  } catch (e){ /* 静默失败 */ }
+  finally { clearTimeout(timer); }
+  if (!raw) return [];
+  const m2 = raw.replace(/```[a-z]*/gi, '').match(/\[[\s\S]*\]/);
+  let arr = null;
+  try { arr = m2 ? JSON.parse(m2[0]) : null; } catch (e){ arr = null; }
+  if (!Array.isArray(arr) || arr.length !== texts.length) return [];
+  return arr.map(x => (typeof x === 'string' ? x : ''));
+}
+
 async function aiAvatarCheck(av){
   const tgt = aiTarget();
   if (!tgt) return { ok: true, skipped: true, offline: false };   // 没配审核服务：不算「连不上」
@@ -2088,6 +2188,62 @@ async function handleApi(req, res, urlPath){
     guests.add(u);
     const token = newToken(u, req);
     return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token)});
+  }
+  // 论坛内容翻译：前端在帖子和回复下面自动调用，结果在服务端缓存
+  if (req.method === 'POST' && urlPath === '/api/translate'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false});
+    const text = String(body.text || '').slice(0, 2000).trim();
+    const to = String(body.to || 'en').slice(0, 12);
+    if (!text) return sendJSON(res, 200, {ok:true, text:''});
+    if (!AI_KEY) return sendJSON(res, 200, {ok:false, msg:'no-ai'});
+    if (!translateNeeded(text, to)) return sendJSON(res, 200, {ok:true, text:''});
+    const ip = clientIp(req);
+    const now = Date.now();
+    const rec = TRANSLATE_HITS.get(ip) || { n:0, ts:now };
+    if (now - rec.ts > 60000){ rec.n = 0; rec.ts = now; }
+    if (++rec.n > TRANSLATE_LIMIT) return sendJSON(res, 429, {ok:false, msg:'too-many'});
+    TRANSLATE_HITS.set(ip, rec);
+    const out = await aiTranslate(text, to);
+    return sendJSON(res, 200, out ? {ok:true, text: out} : {ok:false});
+  }
+  // i18n 兜底翻译：界面里漏翻的 key 一次性批量翻，翻译结果缓存在服务端和前端
+  if (req.method === 'POST' && urlPath === '/api/translate/batch'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false});
+    if (!AI_KEY) return sendJSON(res, 200, {ok:false, msg:'no-ai', items:{}});
+    const to = String(body.to || 'en').slice(0, 12);
+    const items = Array.isArray(body.items) ? body.items.slice(0, 80) : [];
+    const ip = clientIp(req);
+    const now = Date.now();
+    const rec = TRANSLATE_HITS.get(ip) || { n:0, ts:now };
+    if (now - rec.ts > 60000){ rec.n = 0; rec.ts = now; }
+    if (++rec.n > TRANSLATE_LIMIT) return sendJSON(res, 429, {ok:false, msg:'too-many', items:{}});
+    TRANSLATE_HITS.set(ip, rec);
+    const out = {};
+    const todo = [];
+    for (const it of items){
+      const k = String((it && it.k) || '').slice(0, 120);
+      const text = String((it && it.text) || '').slice(0, 800);
+      if (!k || !text) continue;
+      const ck = to + '|' + text;
+      const hit = TRANSLATE_CACHE.get(ck);
+      if (hit){ out[k] = hit; continue; }
+      if (!translateNeeded(text, to)) continue;
+      todo.push({ k, text, ck });
+    }
+    if (todo.length){
+      const arr = await aiTranslateBatch(todo.map(x => x.text), to);
+      todo.forEach((x, i) => {
+        const v = arr[i];
+        if (typeof v === 'string' && v.trim()){
+          out[x.k] = v.trim();
+          if (TRANSLATE_CACHE.size >= 2000) TRANSLATE_CACHE.delete(TRANSLATE_CACHE.keys().next().value);
+          TRANSLATE_CACHE.set(x.ck, v.trim());
+        }
+      });
+    }
+    return sendJSON(res, 200, {ok:true, items: out});
   }
   if (req.method === 'POST' && urlPath === '/api/logout'){
     // 清 Cookie 之外还要吊销当前 token：Cookie 是 HttpOnly，前端删不掉，
