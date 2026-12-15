@@ -19,3 +19,7 @@ snake-online-extension.zip
 
 # 五浏览器打包的中间目录（dist/ext/ 里的安装包要进仓库）
 dist-ext/
+
+# 本地环境变量与输入附件，含明文令牌，绝不入库
+*.env
+.qoder-input-files/

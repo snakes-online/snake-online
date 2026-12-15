@@ -390,7 +390,7 @@ module.exports = function createForum(ctx) {
       const up = upCheck(u);
       if (!up.ok) return sendJSON(res, 429, { ok: false, key: 'tooFast', msg: up.msg });
 
-      const body = await readBody(req);
+      const body = await readBody(req, 20 * 1024 * 1024);   // 视频 12 MB，base64 之后约 16 MB
       if (!body) return sendJSON(res, 400, { ok: false, key: 'badBody', msg: '格式不对' });
       const mime = String(body.type || '').toLowerCase();
       const ext = UP_MIME[mime];

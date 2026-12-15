@@ -233,7 +233,7 @@ function saveCodes(){
   try { atomicWrite(CODES_FILE, Object.fromEntries(codes)); } catch {}
 }
 function randomCode(){
-  const seg = n => { let s = ''; for (let i = 0; i < n; i++) s += CODE_CHARS[randInt(CODE_CHARS.length)]; return s; };
+  const seg = n => { let s = ''; for (let i = 0; i < n; i++) s += CODE_CHARS[crypto.randomInt(0, CODE_CHARS.length)]; return s; };
   return seg(4) + '-' + seg(4) + '-' + seg(4);
 }
 function makeCode(sku, qty){
@@ -639,10 +639,9 @@ let jsonSyncTimer = null, jsonSyncLast = 0, jsonSyncRunning = false;
 const jsonSnapCache = new Map();
 
 function jsonSnapFiles(){
+  // 只推公开内容；users.json（密码哈希、邮箱、IP）和好友关系不进明文仓库
   return [
-    ['users.json', USERS_FILE],
     ['scores.json', SCORES_FILE],
-    ['friends.json', FRIENDS_FILE],
     ['groups.json', GROUPS_FILE],
     ['forum.json', path.join(DATA_DIR, 'forum.json')]
   ];
@@ -745,9 +744,28 @@ function bannedHit(email, ip){
   if (ip && banned.ips.includes(ip)) return '这个网络下有账号因违规被封，换个网络试试，或联系管理员';
   return '';
 }
+// 只有从代理后面转发过来的请求才看 X-Forwarded-For，而且取最后一跳
+// （第一段是客户端自己写的，可以随便伪造；最后一跳才是最近的代理填的）
+const TRUST_PROXY = process.env.TRUST_PROXY !== '0';
 function clientIp(req){
-  const f = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return f || (req.socket && req.socket.remoteAddress) || '';
+  const sock = (req.socket && req.socket.remoteAddress) || '';
+  if (!req.headers) return sock;
+  // Cloudflare 会覆盖这个头，客户端伪造不了
+  const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+  if (cf) return cf;
+  if (!TRUST_PROXY) return sock;
+  const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(v => v.trim()).filter(Boolean);
+  if (xf.length) return xf[xf.length - 1];
+  const real = String(req.headers['x-real-ip'] || '').trim();
+  return real || sock;
+}
+
+// 等长常数时间比较，验证码 / 密码一律用它
+function safeEq(a, b){
+  const ba = Buffer.from(String(a == null ? '' : a));
+  const bb = Buffer.from(String(b == null ? '' : b));
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
 }
 
 // —— 人机验证 ——
@@ -1104,6 +1122,7 @@ function sendSmsCode(phone, code){
   return smsProvider() === 'aliyun' ? aliyunSms(phone, code) : twilioSms(phone, code);
 }
 const smsCodes = new Map();     // 手机号 -> {code, exp}
+const smsTries = new Map();     // 手机号|IP -> {n, ts}，防暴力猜验证码
 const smsCooldown = new Map();  // 手机号 -> 上次发送时间
 // 全局限流：每个 IP 每分钟最多 240 次 API 请求，防脚本刷接口烧资源
 const apiHits = new Map();      // IP -> {n, t}
@@ -1194,12 +1213,29 @@ function newGuestName(){
   }
   return '游客' + Date.now().toString().slice(-6);
 }
+const tokenTs = new Map();          // token -> 签发时间
+const TOKEN_TTL = 30 * 24 * 3600 * 1000;   // 30 天不用就失效
+
 function newToken(user, req, force){
   // 官方账号不给门禁外的请求发令牌；force 只给「管理员密钥已校验通过」的路径用
   if (user === OFFICIAL_NAME && !force && !officialAllowed(req)) return null;
   const t = crypto.randomBytes(24).toString('hex');
   tokens.set(t, user);
+  tokenTs.set(t, Date.now());
   return t;
+}
+
+// 取 token 对应的用户，顺手处理过期
+function tokenUser(t){
+  if (!t) return null;
+  const u = tokens.get(t);
+  if (!u) return null;
+  const ts = tokenTs.get(t) || 0;
+  if (ts && Date.now() - ts > TOKEN_TTL){
+    tokens.delete(t); tokenTs.delete(t);
+    return null;
+  }
+  return u;
 }
 
 function updateScore(user, score){
@@ -1553,14 +1589,30 @@ function detectPlatform(ua){
   return '';
 }
 
+// 允许跨域带 Cookie 的来源白名单，其它站点一律不回显 Origin
+const CORS_ALLOW = String(process.env.CORS_ORIGINS ||
+  'https://snake-online.hostless.app,https://snake-online.us.ci,https://www.snake-online.dynv6.net,' +
+  'http://localhost:8000,http://127.0.0.1:8000,http://localhost:8899,http://127.0.0.1:8899,' +
+  'http://tauri.localhost,https://tauri.localhost,capacitor://localhost,ionic://localhost')
+  .split(',').map(v => v.trim()).filter(Boolean);
+
+function corsOrigin(req){
+  const o = String((req && req.headers && req.headers.origin) || '');
+  if (!o) return '';                 // 同源请求不需要这个头
+  if (o === 'null') return 'null';   // file:// 打开的桌面客户端
+  return CORS_ALLOW.indexOf(o) >= 0 ? o : '';
+}
+
 function sendJSON(res, code, obj, extraHeaders){
   const body = JSON.stringify(obj);
   // 登录态放在 httpOnly Cookie 里，前端挂了 withCredentials，所以不能用 *
-  const origin = (res.req && res.req.headers && res.req.headers.origin) || '';
+  const allow = corsOrigin(res.req);
+  const cors = allow
+    ? { 'Access-Control-Allow-Origin': allow, 'Access-Control-Allow-Credentials': 'true' }
+    : {};
   res.writeHead(code, {
     'Content-Type':'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': origin || '*',
-    'Access-Control-Allow-Credentials': 'true',
+    ...cors,
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Vary': 'Origin',
@@ -1568,14 +1620,21 @@ function sendJSON(res, code, obj, extraHeaders){
   });
   res.end(body);
 }
-function readBody(req){
+function readBody(req, limit){
+  const cap = limit || 1024 * 1024;   // 默认 1 MB，上传接口自己传大一点的
   return new Promise(resolve => {
-    let data = '';
-    req.on('data', c => data += c);
+    let data = '', tooBig = false;
+    req.on('data', c => {
+      if (tooBig) return;
+      data += c;
+      if (data.length > cap){ tooBig = true; data = ''; }
+    });
     req.on('end', () => {
+      if (tooBig) return resolve(null);
       try { resolve(data ? JSON.parse(data) : {}); }
       catch { resolve(null); }
     });
+    req.on('error', () => resolve(null));
   });
 }
 // —— 登录态 Cookie ——
@@ -1602,11 +1661,11 @@ function authFromReq(req){
   // 优先 Cookie；旧客户端没有 Cookie，继续认 Authorization
   const h = (req.headers.authorization||'').trim();
   if (h.startsWith('Bearer ')){
-    const u = tokens.get(h.slice(7));
+    const u = tokenUser(h.slice(7));
     if (u) return u;
   }
   const c = parseCookies(req)[AUTH_COOKIE];
-  return c ? (tokens.get(c) || null) : null;
+  return c ? tokenUser(c) : null;
 }
 
 // ============================================================
@@ -1888,12 +1947,19 @@ function applyCleanupList(){
 
 //  管理员（密码解锁，可注销账号）
 // ============================================================
-const ADMIN_PASS = process.env.ADMIN_PASS || '0326';
-const adminSessions = new Set();   // 登录成功后发的临时令牌
+// 管理员密码只从环境变量读；没配就彻底禁掉后台登录（原来默认 '0326' 等于没设密码）
+const ADMIN_PASS = String(process.env.ADMIN_PASS || '');
+if (!ADMIN_PASS) console.warn('[安全] 没有配置 ADMIN_PASS，后台登录接口已禁用');
+const adminSessions = new Map();   // 登录成功后发的临时令牌 -> 签发时间
+const ADMIN_SESSION_TTL = 2 * 3600 * 1000;
 
 function isAdmin(req){
   const t = String(req.headers['x-admin-token'] || '').trim();
-  return !!t && adminSessions.has(t);
+  if (!t) return false;
+  const ts = adminSessions.get(t);
+  if (!ts) return false;
+  if (Date.now() - ts > ADMIN_SESSION_TTL){ adminSessions.delete(t); return false; }
+  return true;
 }
 
 async function handleApi(req, res, urlPath){
@@ -1901,9 +1967,10 @@ async function handleApi(req, res, urlPath){
     // 前端是带 Cookie 请求的（credentials:'include'），这时浏览器要求
     // 预检的 Allow-Origin 必须回显具体来源，不能是 *，否则整条请求被判跨域失败
     // （页面显示「网络错误」）。file:// 打开的客户端 Origin 是字符串 "null"，也要回显。
-    const origin = String(req.headers.origin || '');
+    const allow = corsOrigin(req);
+    if (!allow) { res.writeHead(403); return res.end(); }
     res.writeHead(204, {
-      'Access-Control-Allow-Origin': origin || '*',
+      'Access-Control-Allow-Origin': allow,
       'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -1941,7 +2008,7 @@ async function handleApi(req, res, urlPath){
     if (Date.now() - last < CODE_GAP){
       return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) + ' 秒后再试', key:'tooFast', args:{ n: Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) }});
     }
-    const code = String(100000 + randInt(900000));
+    const code = String(crypto.randomInt(100000, 1000000));
     emailCodes.set(email, { code, exp: Date.now() + CODE_TTL });
     codeCooldown.set(email, Date.now());
     try {
@@ -2400,9 +2467,18 @@ async function handleApi(req, res, urlPath){
     const body = await readBody(req);
     const phone = normPhone(body.phone);
     const code = String(body.code || '');
+    // 同一手机号 + IP 10 分钟内最多试 5 次，防暴力猜 6 位码
+    const tryKey = phone + '|' + clientIp(req);
+    let tries = smsTries.get(tryKey);
+    if (!tries || Date.now() - tries.ts > 10 * 60 * 1000) tries = { n: 0, ts: Date.now() };
+    if (tries.n >= 5)
+      return sendJSON(res, 429, { ok:false, msg:'试错次数太多，请 10 分钟后再试', key:'smsTooMany' });
     const rec = phone ? smsCodes.get(phone) : null;
-    if (!rec || rec.exp < Date.now() || rec.code !== code)
+    if (!rec || rec.exp < Date.now() || !safeEq(rec.code, code)){
+      tries.n++; tries.ts = Date.now(); smsTries.set(tryKey, tries);
       return sendJSON(res, 400, { ok:false, msg:'验证码不对或已过期', key:'smsFail' });
+    }
+    smsTries.delete(tryKey);
     smsCodes.delete(phone);
     const ip = clientIp(req);
     const banMsg = bannedHit(phone, ip);
@@ -2601,7 +2677,7 @@ async function handleApi(req, res, urlPath){
     if (Date.now() - last < CODE_GAP){
       return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) + ' 秒后再试', key:'tooFast', args:{ n: Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) }});
     }
-    const code = String(100000 + randInt(900000));
+    const code = String(crypto.randomInt(100000, 1000000));
     resetCodes.set(me, { code, exp: Date.now() + CODE_TTL, tries: 0 });
     codeCooldown.set(key, Date.now());
     try {
@@ -2710,9 +2786,9 @@ async function handleApi(req, res, urlPath){
   if (req.method === 'POST' && urlPath === '/api/admin/login'){
     const body = await readBody(req);
     if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
-    if (String(body.p||'') !== ADMIN_PASS) return sendJSON(res,401,{ok:false,msg:'密码不对', key:'badPassword'});
+    if (!ADMIN_PASS || !safeEq(body.p, ADMIN_PASS)) return sendJSON(res,401,{ok:false,msg:'密码不对', key:'badPassword'});
     const t = crypto.randomBytes(16).toString('hex');
-    adminSessions.add(t);
+    adminSessions.set(t, Date.now());
     return sendJSON(res, 200, {ok:true, token:t});
   }
   // —— 后台：头像审核队列 ——
@@ -3024,6 +3100,7 @@ class WSSocket {
     if (this.onClose) this.onClose();
   }
   _onData(chunk){
+    if (this.buf.length + chunk.length > 1024 * 1024){ this.close(); return; }   // 缓冲超过 1 MB 直接断开
     this.buf = Buffer.concat([this.buf, chunk]);
     while (true){
       if (this.buf.length < 2) return;
@@ -3032,6 +3109,7 @@ class WSSocket {
       let off=2, plen=l7;
       if (l7===126){ if (this.buf.length<4) return; plen=this.buf.readUInt16BE(2); off=4; }
       else if (l7===127){ if (this.buf.length<10) return; plen=Number(this.buf.readBigUInt64BE(2)); off=10; }
+      if (plen > 64 * 1024){ this.close(); return; }   // 单帧超过 64 KB 视为异常
       let mask=null;
       if (masked){ if (this.buf.length<off+4) return; mask=this.buf.slice(off,off+4); off+=4; }
       if (this.buf.length < off+plen) return;
@@ -3097,7 +3175,7 @@ function handleWsMessage(ws, text){
   // —— 未登录：只允许 auth ——
   if (!ws.user){
     if (msg.t === 'auth'){
-      const user = tokens.get(msg.token) || (ws.cookieToken ? tokens.get(ws.cookieToken) : null);
+      const user = tokenUser(msg.token) || (ws.cookieToken ? tokenUser(ws.cookieToken) : null);
       if (user){
         ws.user = user;
         loggedInSockets.add(ws);
@@ -3168,7 +3246,7 @@ function handleWsMessage(ws, text){
       const r = rooms.get(id);
       if (!r) return ws.sendText(JSON.stringify({t:'sys',msg:'房间不存在', key:'noSuchRoom'}));
       if (r.isSolo) return ws.sendText(JSON.stringify({t:'sys',msg:'这是别人的单人房', key:'soloOther'}));
-      if (r.hasPassword() && String(msg.pass||'') !== r.pass) return ws.sendText(JSON.stringify({t:'sys',msg:'密码不对', key:'badPass'}));
+      if (r.hasPassword() && !safeEq(msg.pass, r.pass)) return ws.sendText(JSON.stringify({t:'sys',msg:'密码不对', key:'badPass'}));
       if (r.count >= MAX_PLAYERS_PER_ROOM) return ws.sendText(JSON.stringify({t:'sys',msg:'房间已满', key:'roomFull'}));
       r.addPlayer(ws, ws.user);
       broadcastRooms();
@@ -3451,6 +3529,15 @@ const server = http.createServer(async (req, res) => {
 server.on('upgrade', (req, socket) => {
   const headers = req.headers;
   if ((headers.upgrade||'').toLowerCase() !== 'websocket' || !headers['sec-websocket-key']){ socket.destroy(); return; }
+  // 跨站 WebSocket 会带上 Cookie，来源不在白名单就拒绝（离线客户端没有 Origin，放行）
+  {
+    const wo = String(headers.origin || '');
+    if (wo && wo !== 'null' && CORS_ALLOW.indexOf(wo) < 0){
+      try { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); } catch (e) {}
+      socket.destroy();
+      return;
+    }
+  }
   // 代理模式：实时连接也转给主服务，两个域名进的是同一批房间
   if (UPSTREAM) return proxyUpgrade(req, socket);
   const accept = crypto.createHash('sha1').update(headers['sec-websocket-key'] + WS_GUID).digest('base64');
