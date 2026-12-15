@@ -1784,6 +1784,10 @@ const TRANSLATE_LANGS = {
   'ar':'العربية','fa':'فارسی','th':'ไทย','sv':'svenska','da':'dansk','no':'norsk','fi':'suomi','cs':'čeština',
   'hu':'magyar','ro':'română','el':'ελληνικά','he':'עברית','eo':'Esperanto','ca':'català'
 };
+// 翻译专用模型：默认走 GLM 的免费 flash，不和陪玩聊天模型抢配置
+const TRANSLATE_MODEL = process.env.TRANSLATE_MODEL || '';
+const TRANSLATE_MODELS = [TRANSLATE_MODEL, 'glm-4-flash', 'glm-4.6-flash'].filter(Boolean);
+
 // 只做最明显的不必要翻译判断：英文→英文、中文→中文才跳过；
 // 英文译成威尔士语/捷克语这类同样用拉丁字母的语言，仍然要翻
 function translateNeeded(text, to){
@@ -1799,7 +1803,7 @@ async function aiTranslate(text, to){
   if (!AI_KEY) return '';
   const name = TRANSLATE_LANGS[to] || to;
   const base = (AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base).replace(/\/+$/, '');
-  const models = [AI_CHAT_MODEL, 'glm-4-flash', 'glm-4.6-flash'].filter(Boolean);
+  const models = TRANSLATE_MODELS;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
   let out = '';
@@ -1837,7 +1841,7 @@ async function aiTranslateBatch(texts, to){
   if (!AI_KEY) return [];
   const name = TRANSLATE_LANGS[to] || to;
   const base = (AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base).replace(/\/+$/, '');
-  const models = [AI_CHAT_MODEL, 'glm-4-flash', 'glm-4.6-flash'].filter(Boolean);
+  const models = TRANSLATE_MODELS;
   const ask = '把下面这个 JSON 字符串数组里的每一条翻译成' + name +
     '。规则：保持数组长度和顺序，只输出严格 JSON 数组，不要代码块标记、不要解释；' +
     '{name} {n} 这类花括号占位符原样保留；纯数字、URL、代码保持不译。\n' + JSON.stringify(texts);
