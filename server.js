@@ -210,7 +210,7 @@ function invRollDrop(user){
   const pool = [];
   for (const sku of ITEM_SKUS) for (let i = 0; i < (inv[sku] || 0); i++) pool.push(sku);
   if (!pool.length) return null;
-  return pool[randInt(pool.length)];
+  return pool[crypto.randomInt(0, pool.length)];
 }
 function invTotal(user){
   const inv = invGet(user);
@@ -1064,70 +1064,11 @@ async function handleOauth(req, res, urlPath){
 }
 
 // ============================================================
-//  手机号验证码登录：Twilio（国际）/ 阿里云短信（国内）
-//  两家都没配时不显示手机号入口，也不影响原有登录
+//  手机号验证码登录已移除：短信服务要花钱，后门 SMS_DEV_ECHO 也有风险。
 // ============================================================
-function smsProvider(){
-  if (process.env.ALIYUN_SMS_KEY_ID && process.env.ALIYUN_SMS_KEY_SECRET &&
-      process.env.ALIYUN_SMS_SIGN && process.env.ALIYUN_SMS_TEMPLATE) return 'aliyun';
-  if (process.env.TWILIO_SID && process.env.TWILIO_TOKEN && process.env.TWILIO_FROM) return 'twilio';
-  return '';
-}
-// 11 位国内号码补 +86，统一存 E.164
-function normPhone(raw){
-  let s = String(raw || '').replace(/[^\d+]/g, '');
-  if (/^1\d{10}$/.test(s)) s = '+86' + s;
-  if (!/^\+\d{8,15}$/.test(s)) return '';
-  return s;
-}
 function percentEncode(s){
   return encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 }
-async function aliyunSms(phone, code){
-  const p = {
-    AccessKeyId: process.env.ALIYUN_SMS_KEY_ID,
-    Action: 'SendSms',
-    Format: 'JSON',
-    PhoneNumbers: phone.replace(/^\+/, ''),
-    RegionId: 'cn-hangzhou',
-    SignName: process.env.ALIYUN_SMS_SIGN,
-    SignatureMethod: 'HMAC-SHA1',
-    SignatureNonce: crypto.randomBytes(8).toString('hex'),
-    SignatureVersion: '1.0',
-    TemplateCode: process.env.ALIYUN_SMS_TEMPLATE,
-    TemplateParam: JSON.stringify({ code }),
-    Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-    Version: '2017-05-25'
-  };
-  const canon = Object.keys(p).sort().map(k => percentEncode(k) + '=' + percentEncode(p[k])).join('&');
-  const s2s = 'GET&' + percentEncode('/') + '&' + percentEncode(canon);
-  const sig = crypto.createHmac('sha1', process.env.ALIYUN_SMS_KEY_SECRET + '&').update(s2s).digest('base64');
-  const j = await getJsonOnce('https://dysmsapi.aliyuncs.com/?Signature=' + percentEncode(sig) + '&' + canon);
-  return !!(j && j.Code === 'OK');
-}
-async function twilioSms(phone, code){
-  const sid = process.env.TWILIO_SID;
-  const r = await postFormOnce('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Messages.json', {
-    To: phone,
-    From: process.env.TWILIO_FROM,
-    Body: '【联机贪吃蛇】验证码 ' + code + '，10 分钟内有效。'
-  }, {
-    Authorization: 'Basic ' + Buffer.from(sid + ':' + process.env.TWILIO_TOKEN).toString('base64'),
-    Accept: 'application/json'
-  });
-  // 注意：失败时 Twilio 也返回 status:401，必须用 sid 判断成功
-  return !!(r && r.sid && !r.code);
-}
-function sendSmsCode(phone, code){
-  return smsProvider() === 'aliyun' ? aliyunSms(phone, code) : twilioSms(phone, code);
-}
-const smsCodes = new Map();     // 手机号 -> {code, exp}
-const smsTries = new Map();     // 手机号|IP -> {n, ts}，防暴力猜验证码
-const smsCooldown = new Map();  // 手机号 -> 上次发送时间
-// 全局限流：每个 IP 每分钟最多 240 次 API 请求，防脚本刷接口烧资源
-const apiHits = new Map();      // IP -> {n, t}
-const API_HIT_LIMIT = Number(process.env.API_HIT_LIMIT) || 240;
-const smsIpHits = new Map();    // IP -> {n, t}，防止被刷
 
 function accountByPhone(phone){
   if (!phone) return '';
@@ -1550,7 +1491,7 @@ const rooms = new Map(); // id -> Room
 function roomId(){
   // 6 位随机数字，冲突重试
   for (let i=0;i<20;i++){
-    const id = String(randInt(900000)+100000);
+    const id = String(crypto.randomInt(100000, 1000000));
     if (!rooms.has(id)) return id;
   }
   return 'r'+crypto.randomBytes(6).toString('hex');
