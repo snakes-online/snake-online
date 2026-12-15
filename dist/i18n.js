@@ -1474,6 +1474,15 @@
   }
 
   function detect(){
+    // 地址里带语言前缀就直接用它：/zh-CN/play/home
+    try {
+      var seg = String((location.pathname.match(/^\/([^\/]+)(?:\/|$)/) || [])[1] || '');
+      if (seg){
+        for (var k = 0; k < LANG_LIST.length; k++){
+          if (LANG_LIST[k].code.toLowerCase() === seg.toLowerCase()) return LANG_LIST[k].code;
+        }
+      }
+    } catch (e) {}
     try {
       var saved = localStorage.getItem('snakeLang');
       if (saved && supported(saved)) return saved;
@@ -1795,10 +1804,28 @@
   // 语言下拉框：切换后立即生效，并通知页面刷新动态文案
   function onSelChange(){
     setLang(this.value);
+    if (window.Router && typeof window.Router.setLang === 'function'){
+      try { window.Router.setLang(CURRENT); } catch (e) {}
+    } else {
+      try { syncUrlLang(CURRENT); } catch (e) {}
+    }
     applyI18n(document);
     try {
       window.dispatchEvent(new CustomEvent('snakelangchange', { detail:{ lang: CURRENT } }));
     } catch (e) {}
+  }
+
+  // 没有路由模块时（论坛等单页）也把语言写回地址：/zh-CN/forum/t/xx
+  function syncUrlLang(code){
+    var p = location.pathname;
+    var m = p.match(/\/(play|mobile|forum)(?=\/|$)/);
+    if (!m) return;
+    var before = p.slice(0, m.index).replace(/^\/+|\/+$/g, '');
+    var after = p.slice(m.index);
+    var parts = before ? before.split('/') : [];
+    if (parts.length && /^[A-Za-z]{2}(-[A-Za-z]{2,4})?$/.test(parts[0])) parts[0] = code;
+    else parts.unshift(code);
+    try { history.replaceState(history.state, '', '/' + parts.join('/') + after + location.search + location.hash); } catch (e) {}
   }
   var selList = document.querySelectorAll('select.lang-sel');
   for (var si = 0; si < selList.length; si++) selList[si].addEventListener('change', onSelChange);
@@ -2190,4 +2217,27 @@
   global.getLang = getLang;
   global.t = (typeof t2 === 'function') ? t2 : t;
   global.applyI18n = applyI18n;
+
+  // 站内链接自动带上语言前缀：/play/home → /zh-CN/play/home
+  // 用点击拦截而不是改 href，动态渲染出来的链接也能覆盖
+  function hasLangPrefix(h){
+    var seg = String(h).split('/')[1] || '';
+    for (var i = 0; i < LANG_LIST.length; i++){
+      if (LANG_LIST[i].code.toLowerCase() === seg.toLowerCase()) return true;
+    }
+    return false;
+  }
+  document.addEventListener('click', function(e){
+    if (window.SNAKE_STATIC) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.target && a.target !== '_self') return;
+    var h = a.getAttribute('href') || '';
+    if (h.charAt(0) !== '/' || h.charAt(1) === '/') return;   // 站外相对协议地址不动
+    if (h.indexOf('/u/') === 0 || h.indexOf('/api/') === 0) return;
+    if (hasLangPrefix(h)) return;
+    e.preventDefault();
+    location.href = '/' + CURRENT + h;
+  });
 })(window);

@@ -47,6 +47,9 @@ let DATA_DIR = path.join(__dirname, 'data');
 const COLS = 42, ROWS = 30;
 const START_LEN = 3, FOOD_TARGET = 7, FOOD_MAX = 60;
 const MAX_PLAYERS_PER_ROOM = 12;
+// 地址里的语言前缀，比如 /zh-CN/play/home
+const LANG_SEG_RE = new RegExp('^/(zh\-CN|zh\-TW|pt\-PT|pt\-BR|en|uk|cs|hu|es|fa|fr|de|pl|id|fi|ml|ja|nl|it|ru|eo|ko|ar|vi|da|el|tr|no|ro|ka|af|sq|am|az|be|bn|bs|bg|ca|cy|et|eu|ga|gl|hr|is|he|hi|hy|km|kk|ky|lo|lt|lv|mk|mt|mn|my|ne|nb|nn|uz|pa|sr|si|sk|sl|sv|sw|ta|te|th|ur)(?:/|$)', 'i');
+
 const INPUT_BUFFER = 2;
 const COLORS = [
   '#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316',
@@ -3380,6 +3383,13 @@ const server = http.createServer(async (req, res) => {
 
   // 论坛上传的图片 / 视频（存在 data/forum-uploads）
   if (urlPath.startsWith('/u/')) return forum.serveUpload(req, res, urlPath);
+
+  // 语言前缀：/zh-CN/play/home → 先剥掉语言段，再按普通路径处理
+  if (LANG_SEG_RE.test(urlPath)){
+    const mm = urlPath.match(LANG_SEG_RE);
+    const rest = urlPath.slice(mm[0].length);
+    urlPath = rest ? ('/' + rest.replace(/^\/+/, '')) : '/';
+  }
 
   if (urlPath === '/') urlPath = '/index.html';
   // 旧的单页入口已废弃：/play.html、/mobile.html 一律跳到路径式地址

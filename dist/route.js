@@ -14,7 +14,33 @@
 (function(global){
   var m = location.pathname.match(/\/(play|mobile)(?=\/|$)/);
   // 直接用 play.html / mobile.html 打开时也要能判断归属
-  var base = m ? '/' + m[1] : (/mobile\.html?$/.test(location.pathname) ? '/mobile' : '/play');
+  var kind = m ? m[1] : (/mobile\.html?$/.test(location.pathname) ? 'mobile' : 'play');
+
+  // 语言前缀：/zh-CN/play/home 里的 zh-CN，没写就没有
+  function langOf(pathname){
+    var hit = String(pathname || '').match(/\/(play|mobile)(?=\/|$)/);
+    if (!hit) return '';
+    var before = String(pathname).slice(0, hit.index).replace(/^\/+|\/+$/g, '');
+    if (!before) return '';
+    var first = before.split('/')[0];
+    return /^[A-Za-z]{2}(-[A-Za-z]{2,4})?$/.test(first) ? first : '';
+  }
+
+  function makeBase(lang){ return (lang ? '/' + lang : '') + '/' + kind; }
+
+  var base = makeBase(langOf(location.pathname));
+
+  // 地址里没写语言就按当前语言补一段，保证地址栏一直是 /zh-CN/play/home 这种
+  if (!langOf(location.pathname) && !global.SNAKE_STATIC && typeof global.getLang === 'function'){
+    var curLang = global.getLang();
+    var at = location.pathname.search(/\/(play|mobile)(?=\/|$)/);
+    if (curLang && at >= 0){
+      base = makeBase(curLang);
+      try {
+        history.replaceState(history.state, '', location.pathname.slice(0, at) + '/' + curLang + location.pathname.slice(at) + location.search + location.hash);
+      } catch (e) {}
+    }
+  }
 
   var authed = false;      // 登录态是否已知且已登录
   var started = false;     // ready() 是否已经调用过
@@ -195,6 +221,23 @@
     to: function(p, replace){ go(p, replace); },
 
     hash: function(h){ goHash(h, true); },
+
+    // 切语言时把前缀换掉，地址栏跟着变（/zh-CN/play/home）
+    setLang: function(code){
+      var r = parse();
+      var next = makeBase(code);
+      if (next === base){ return; }
+      base = next;
+      Router.base = next;
+      if (global.SNAKE_STATIC) return;
+      var target = '/home';
+      if (r.view === 'login') target = '/login';
+      else if (r.view === 'signup') target = '/signup';
+      else if (r.view === 'room' && r.room) target = '/room/' + encodeURIComponent(r.room);
+      go(target, true);
+      if (r.dm) goHash(encodeURIComponent(r.dm), true);
+      else if (r.group) goHash('group+' + encodeURIComponent(r.group), true);
+    },
 
     // 登录 / 注销 / 掉线时同步地址
     login: function(){ authed = true; started = true; enter(false); },
