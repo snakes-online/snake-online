@@ -985,4 +985,8 @@
     uk[k] = (typeof v === 'string' && typeof window.britishize === 'function') ? window.britishize(v) : v;
   }
   T['en-GB'] = uk;
+  // 字典补齐后重刷一遍页面文案，避免先执行过 applyI18n 的元素留着中文
+  function repaint(){ try { if (typeof window.applyI18n === 'function') window.applyI18n(document); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', repaint);
+  else repaint();
 })();
