@@ -631,7 +631,7 @@ function saveGroups(){ atomicWrite(GROUPS_FILE, groups); cloudBackup(); }
 //  明文 JSON 快照：把论坛、群、账号等原样推到私有数据仓库，
 //  GitHub 上直接能看 forum.json / groups.json，也能手工捞回来
 // ============================================================
-const JSON_SYNC_GAP = 30000;      // 至少隔 30 秒推一次，别把 GitHub 打爆
+const JSON_SYNC_GAP = 60000;      // 每分钟同步一次
 let jsonSyncTimer = null, jsonSyncLast = 0, jsonSyncRunning = false;
 const jsonSnapCache = new Map();
 
@@ -3463,7 +3463,9 @@ function lanIPs(){
 }
 
 // 先从云备份恢复账号数据，空库再从私有仓库自举，最后开始监听
-cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).finally(() => {
+cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).then(function(){
+  setInterval(syncJsonSnapshot, JSON_SYNC_GAP).unref();
+}).finally(() => {
   ensureOfficialScore();   // 官方号不参与排行榜
   applyCleanupList();      // 一次性清掉早期测试账号（不拉黑）
   server.listen(PORT, () => {
