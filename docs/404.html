@@ -1,9 +1,21 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>跳转中…</title>
 <script>
-  // Pages 是纯静态托管，刷新 /play/home 这类地址会 404，这里兜回游戏页
-  var p = location.pathname;
-  var to = p.indexOf('/mobile') >= 0 ? 'mobile.html' : 'play.html';
-  location.replace(new URL(to, location.origin + p.slice(0, p.indexOf('/', 1) + 1)).href);
+  // GitHub Pages 是纯静态托管，刷新 /play/home 这类地址会 404，这里兜回入口页。
+  // 注意要算对「站点根」：仓库 Pages 可能挂在 /snake-online/ 子路径下，
+  // 直接按「第一个斜杠」切会跳成 /play/play.html 然后无限 404。
+  (function () {
+    var segs = location.pathname.split('/').filter(Boolean);
+    var i = segs.indexOf('play');
+    if (i < 0) i = segs.indexOf('mobile');
+    var page = (i >= 0 && segs[i] === 'mobile') ? 'mobile.html' : 'play.html';
+    var rootSegs = i >= 0 ? segs.slice(0, i) : [];
+    // 语言前缀（/zh-CN/play/home）不是真实目录，静态站里不能用，去掉；
+    // 语言由 play.html 自己从 localStorage / 浏览器语言判断。
+    if (rootSegs.length && /^[a-z]{2}(-[A-Za-z]{2,4})?$/i.test(rootSegs[rootSegs.length - 1])) rootSegs.pop();
+    var root = '/' + rootSegs.join('/');
+    if (root !== '/') root += '/';
+    location.replace(root + page + (location.search || ''));
+  })();
 </script>
 </head><body>正在跳回游戏页…</body></html>
