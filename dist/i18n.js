@@ -1802,7 +1802,8 @@
       el = list[i];
       var k1 = el.getAttribute('data-i18n');
       var v1 = t(k1);
-      if (v1 !== k1 || !el.textContent.trim()) el.textContent = v1;
+      if (v1 !== k1) el.textContent = v1;
+      else if (!el.textContent.trim()) el.textContent = v1;
     }
     list = root.querySelectorAll('[data-i18n-ph]');
     for (i = 0; i < list.length; i++){
@@ -2320,6 +2321,11 @@
   global.applyI18n = applyI18n;
   global.britishize = britishize;
   global.americize = americize;
+
+  // 所有补丁脚本（lang-late.js 等）加载完再刷一遍，确保后加文案也是当前语言
+  global.addEventListener('load', function(){
+    try { applyI18n(document); } catch (e) {}
+  });
 
   // 站内链接自动带上语言前缀：/play/home → /zh-CN/play/home
   // 用点击拦截而不是改 href，动态渲染出来的链接也能覆盖
