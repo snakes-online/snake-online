@@ -25,3 +25,6 @@ dist-ext/
 # 本地环境变量与输入附件，含明文令牌，绝不入库
 *.env
 .qoder-input-files/
+
+# IDE
+.idea/

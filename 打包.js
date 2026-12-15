@@ -83,6 +83,9 @@ function ensureBase() {
 function syncWeb(htmlDir) {
   fs.mkdirSync(htmlDir, { recursive: true })
   for (const f of WEB_FILES) {
+    // index.html 是壳自己的跳板页（转到线上 play/mobile），不是网页版首页
+    // 用 dist/index.html（下载中心）覆盖会得到一个点不开的死页面
+    if (f === 'index.html' && fs.existsSync(path.join(htmlDir, f))) continue
     const src = path.join(DIST, f)
     if (!fs.existsSync(src)) { log(`  ! 跳过缺失资源 ${f}`); continue }
     fs.copyFileSync(src, path.join(htmlDir, f))

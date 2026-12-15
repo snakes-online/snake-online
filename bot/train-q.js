@@ -15,7 +15,9 @@ const episodes = Math.max(200, parseInt(process.argv[2], 10) || 1200);
 const wantEval = process.argv.includes('eval');
 
 const t0 = Date.now();
-const { table, stats } = q.train({ episodes, COLS, ROWS, maxSteps: 400 });
+// 状态变多以后，探索要收得慢一点，否则没见过的局面太多（EPS_DECAY 可调）
+const epsDecay = Number(process.env.EPS_DECAY) || 0.9998;
+const { table, stats } = q.train({ episodes, COLS, ROWS, maxSteps: 400, epsDecay });
 const spent = ((Date.now() - t0) / 1000).toFixed(1);
 
 console.log(`训练 ${stats.episodes} 局，用时 ${spent}s`);

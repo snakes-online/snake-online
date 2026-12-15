@@ -50,7 +50,34 @@ function areaFrom(start, blocked, cap, COLS, ROWS){
   return seen.size;
 }
 
-// —— 状态编码：danger / 朝向 / 苹果方向 / 三方向空地够不够 ——
+// —— 状态编码 v2 ——
+//   danger(3)  三个动作撞不撞
+//   dir(2)     朝向
+//   foodQuad(4) 最近苹果在哪个象限
+//   foodDist(3) 距离分档（近的值得冲，远的先攒空间）
+//   around(4)   头四周（绝对方向）被占 / 出界
+//   space(3)    三个落点后面还够不够转身
+//   lenBin(2)   身长分档（越长越需要留路）
+//   合计 21 bit，比 v1 多记「邻格、距离、长度」，同样局面下不再一律走同一步
+const ENCODE_VER = 2;
+
+function distBin(d){
+  if (d <= 2) return 0;
+  if (d <= 4) return 1;
+  if (d <= 7) return 2;
+  if (d <= 11) return 3;
+  if (d <= 16) return 4;
+  if (d <= 24) return 5;
+  if (d <= 40) return 6;
+  return 7;
+}
+function lenBin(n){
+  if (n <= 4) return 0;
+  if (n <= 8) return 1;
+  if (n <= 16) return 2;
+  return 3;
+}
+
 function encode(head, dirIdx, foods, blocked, bodyLen, COLS, ROWS){
   let danger = 0;
   let space = 0;
@@ -66,7 +93,14 @@ function encode(head, dirIdx, foods, blocked, bodyLen, COLS, ROWS){
     danger |= isDanger << act;
   }
 
-  // 最近的苹果在哪个方向
+  // 头四周：上右下左，越界或压着身体都算占
+  let around = 0;
+  for (let i = 0; i < 4; i++){
+    const nx = head.x + VEC[i].x, ny = head.y + VEC[i].y;
+    if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || blocked.has(ny * COLS + nx)) around |= 1 << i;
+  }
+
+  // 最近的苹果：在哪边 + 多远
   let fx = head.x, fy = head.y, best = Infinity;
   for (const f of foods){
     const dd = Math.abs(f.x - head.x) + Math.abs(f.y - head.y);
@@ -76,7 +110,10 @@ function encode(head, dirIdx, foods, blocked, bodyLen, COLS, ROWS){
   if (best < Infinity){
     food = (fy < head.y ? 1 : 0) | (fx > head.x ? 2 : 0) | (fy > head.y ? 4 : 0) | (fx < head.x ? 8 : 0);
   }
-  return ((danger & 7) << 11) | ((dirIdx & 3) << 9) | ((food & 15) << 5) | (space & 7);
+  const fdist = best < Infinity ? distBin(best) : 7;
+
+  return ((danger & 7) << 18) | ((dirIdx & 3) << 16) | ((food & 15) << 12) |
+         ((fdist & 7) << 9) | ((around & 15) << 5) | ((space & 7) << 2) | (lenBin(bodyLen) & 3);
 }
 
 // ============================================================
