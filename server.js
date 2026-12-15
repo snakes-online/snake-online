@@ -3546,7 +3546,18 @@ const server = http.createServer(async (req, res) => {
   const filePath = path.join(PUBLIC_DIR, urlPath);
   if (!filePath.startsWith(PUBLIC_DIR + path.sep)){ res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(filePath, (err, data) => {
-    if (err){ res.writeHead(404, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('404'); }
+    if (err){
+      // 浏览器打开不存在的页面时给个像样的 404 页；缺的是脚本/图片这类资源仍回纯文本，
+      // 免得浏览器把 HTML 当 JS 解析出一堆莫名其妙的语法错误
+      const looksLikeAsset = /\.[A-Za-z0-9]{1,6}$/.test(urlPath);
+      const plain = () => { res.writeHead(404, {'Content-Type':'text/plain; charset=utf-8'}); res.end('404'); };
+      if (looksLikeAsset || req.method !== 'GET' && req.method !== 'HEAD') return plain();
+      return fs.readFile(path.join(PUBLIC_DIR, '404.html'), (e2, page) => {
+        if (e2) return plain();
+        res.writeHead(404, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
+        res.end(req.method === 'HEAD' ? undefined : page);
+      });
+    }
     const ext = path.extname(filePath);
     const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Vary': 'Accept-Encoding' };
     // 页面每次校验（改了立刻生效）；脚本/样式带 ?v= 版本号，可以放心长缓存一天

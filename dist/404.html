@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 · 页面走丢了 — 联机贪吃蛇</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #0b0e18; --card: #151a2b; --line: #29304c;
+    --text: #e6ebf5; --muted: #8f9ab8;
+    --accent: #5b8cff; --accent-2: #8b5cf6; --accent-3: #22d3ee;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(900px 420px at 15% -8%, rgba(91,140,255,.22), transparent 65%),
+      radial-gradient(760px 380px at 88% 4%, rgba(139,92,246,.18), transparent 62%),
+      radial-gradient(620px 320px at 50% 105%, rgba(34,211,238,.10), transparent 68%);
+    background-attachment: fixed;
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { text-align: center; max-width: 560px; }
+  .code {
+    font-size: clamp(84px, 22vw, 150px); font-weight: 800; line-height: 1;
+    letter-spacing: -4px;
+    background: linear-gradient(100deg, #ffffff 8%, #a8c1ff 52%, #c7b3ff 96%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-bottom: 8px;
+  }
+  .snake { font-size: 30px; letter-spacing: 2px; margin-bottom: 14px; opacity: .9 }
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+  p { color: var(--muted); font-size: 15px; line-height: 1.8; margin-bottom: 6px; word-break: break-all; }
+  .path {
+    display: inline-block; margin: 12px 0 22px; padding: 5px 12px; border-radius: 8px;
+    background: rgba(255,255,255,.06); border: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #cbd5f5;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  a.btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 11px 22px; border-radius: 12px; text-decoration: none;
+    font-size: 15px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 24px rgba(91,140,255,.28);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  a.btn.ghost { background: rgba(255,255,255,.06); border: 1px solid var(--line); box-shadow: none; color: var(--text); }
+  a.btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(91,140,255,.36); }
+  a.btn.ghost:hover { box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="code">404</div>
+    <div class="snake">🐍💨</div>
+    <h1 id="tTitle">This snake crawled into a hole that doesn't exist</h1>
+    <p id="tDesc">The page you're looking for doesn't exist — maybe the link is wrong, or it has moved.</p>
+    <div class="path" id="path"></div>
+    <div class="btns">
+      <a class="btn" id="tHome" href="/">🏠 Home</a>
+      <a class="btn ghost" id="tPlay" href="/play">🎮 Play now</a>
+    </div>
+  </div>
+<script>
+(function () {
+  // 按浏览器语言显示 404 文案；没收录的语言回落到英文
+  var L = {
+    'zh-CN': ['这条蛇钻进了不存在的洞', '你访问的页面不存在，可能是链接写错了，或者页面已经被移走。', '🏠 回首页', '🎮 去玩一局'],
+    'zh-TW': ['這條蛇鑽進了不存在的洞', '你訪問的頁面不存在，可能是連結寫錯了，或者頁面已經被移走。', '🏠 回首頁', '🎮 去玩一局'],
+    'en':    ['This snake crawled into a hole that doesn\'t exist', 'The page you\'re looking for doesn\'t exist — maybe the link is wrong, or it has moved.', '🏠 Home', '🎮 Play now'],
+    'ja':    ['このヘビは存在しない穴に入ってしまった', 'お探しのページは存在しません。リンクが間違っているか、移動した可能性があります。', '🏠 ホームへ', '🎮 遊ぶ'],
+    'ko':    ['이 뱀은 존재하지 않는 구멍에 빠졌어요', '찾으시는 페이지가 없습니다. 링크가 잘못되었거나 페이지가 이동했을 수 있습니다.', '🏠 홈으로', '🎮 플레이'],
+    'es':    ['Esta serpiente se metió en un agujero que no existe', 'La página que buscas no existe; puede que el enlace esté mal o que se haya movido.', '🏠 Inicio', '🎮 Jugar'],
+    'fr':    ['Ce serpent s\'est glissé dans un trou qui n\'existe pas', 'La page que vous cherchez n\'existe pas — le lien est peut-être incorrect, ou elle a été déplacée.', '🏠 Accueil', '🎮 Jouer'],
+    'de':    ['Diese Schlange ist in ein Loch gekrochen, das es nicht gibt', 'Die gesuchte Seite existiert nicht – vielleicht ist der Link falsch oder sie wurde verschoben.', '🏠 Startseite', '🎮 Spielen'],
+    'ru':    ['Эта змейка забралась в нору, которой нет', 'Запрошенная страница не существует — возможно, ссылка неверна или страница была перемещена.', '🏠 На главную', '🎮 Играть'],
+    'pt':    ['Esta cobra entrou num buraco que não existe', 'A página que você procura não existe — o link pode estar errado ou a página foi movida.', '🏠 Início', '🎮 Jogar'],
+    'it':    ['Questo serpente è finito in un buco che non esiste', 'La pagina che cerchi non esiste: forse il link è sbagliato o è stata spostata.', '🏠 Home', '🎮 Gioca'],
+    'nl':    ['Deze slang kroop in een hol dat niet bestaat', 'De pagina die je zoekt bestaat niet — misschien klopt de link niet of is hij verplaatst.', '🏠 Start', '🎮 Spelen'],
+    'pl':    ['Ten wąż wpełzł do dziury, której nie ma', 'Strona, której szukasz, nie istnieje — link może być błędny lub strona została przeniesiona.', '🏠 Strona główna', '🎮 Zagraj'],
+    'tr':    ['Bu yılan olmayan bir deliğe girdi', 'Aradığınız sayfa yok — bağlantı yanlış olabilir ya da sayfa taşınmış olabilir.', '🏠 Ana sayfa', '🎮 Oyna'],
+    'vi':    ['Con rắn này chui vào một cái hang không tồn tại', 'Trang bạn tìm không tồn tại — có thể liên kết sai hoặc trang đã được di chuyển.', '🏠 Trang chủ', '🎮 Chơi ngay'],
+    'id':    ['Ular ini masuk ke lubang yang tidak ada', 'Halaman yang Anda cari tidak ada — mungkin tautannya salah atau halaman telah dipindahkan.', '🏠 Beranda', '🎮 Main'],
+    'ar':    ['هذا الثعبان دخل حفرة غير موجودة', 'الصفحة التي تبحث عنها غير موجودة — ربما الرابط خاطئ أو تم نقل الصفحة.', '🏠 الرئيسية', '🎮 العب'],
+    'hi':    ['यह सांप एक ऐसे बिल में घुस गया जो मौजूद नहीं है', 'आप जो पेज खोज रहे हैं वह मौजूद नहीं है — शायद लिंक गलत है या पेज हटा दिया गया है।', '🏠 होम', '🎮 खेलें']
+  };
+  var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en'];
+  var map = { 'zh-cn': 'zh-CN', 'zh-tw': 'zh-TW', 'zh-hk': 'zh-TW', 'zh-mo': 'zh-TW', 'zh': 'zh-CN' };
+  var chosen = null;
+  for (var i = 0; i < langs.length && !chosen; i++) {
+    var l = String(langs[i] || '').toLowerCase();
+    if (map[l]) { chosen = map[l]; break; }
+    for (var k in L) {
+      var kl = k.toLowerCase();
+      if (kl === l || l.split('-')[0] === kl.split('-')[0]) { chosen = k; break; }
+    }
+  }
+  if (!chosen) chosen = 'en';
+  var s = L[chosen];
+  document.documentElement.lang = chosen;
+  document.getElementById('tTitle').textContent = s[0];
+  document.getElementById('tDesc').textContent = s[1];
+  document.getElementById('tHome').textContent = s[2];
+  document.getElementById('tPlay').textContent = s[3];
+  document.title = '404 · ' + s[0];
+  document.getElementById('path').textContent = location.pathname + location.search;
+})();
+</script>
+</body>
+</html>
