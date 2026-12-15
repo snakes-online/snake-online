@@ -1478,8 +1478,14 @@
     try {
       var seg = String((location.pathname.match(/^\/([^\/]+)(?:\/|$)/) || [])[1] || '');
       if (seg){
+        var low = seg.toLowerCase();
         for (var k = 0; k < LANG_LIST.length; k++){
-          if (LANG_LIST[k].code.toLowerCase() === seg.toLowerCase()) return LANG_LIST[k].code;
+          if (LANG_LIST[k].code.toLowerCase() === low) return LANG_LIST[k].code;
+        }
+        // en-US / en-UK / en-GB 这类地区写法，先回退到主语言
+        var prim = low.split('-')[0];
+        for (var k2 = 0; k2 < LANG_LIST.length; k2++){
+          if (LANG_LIST[k2].code.toLowerCase() === prim) return LANG_LIST[k2].code;
         }
       }
     } catch (e) {}
@@ -2222,8 +2228,11 @@
   // 用点击拦截而不是改 href，动态渲染出来的链接也能覆盖
   function hasLangPrefix(h){
     var seg = String(h).split('/')[1] || '';
+    if (!seg) return false;
+    var low = seg.toLowerCase(), prim = low.split('-')[0];
     for (var i = 0; i < LANG_LIST.length; i++){
-      if (LANG_LIST[i].code.toLowerCase() === seg.toLowerCase()) return true;
+      var c = LANG_LIST[i].code.toLowerCase();
+      if (c === low || c === prim) return true;
     }
     return false;
   }

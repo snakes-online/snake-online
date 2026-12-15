@@ -48,7 +48,7 @@ const COLS = 42, ROWS = 30;
 const START_LEN = 3, FOOD_TARGET = 7, FOOD_MAX = 60;
 const MAX_PLAYERS_PER_ROOM = 12;
 // 地址里的语言前缀，比如 /zh-CN/play/home
-const LANG_SEG_RE = new RegExp('^/(zh\-CN|zh\-TW|pt\-PT|pt\-BR|en|uk|cs|hu|es|fa|fr|de|pl|id|fi|ml|ja|nl|it|ru|eo|ko|ar|vi|da|el|tr|no|ro|ka|af|sq|am|az|be|bn|bs|bg|ca|cy|et|eu|ga|gl|hr|is|he|hi|hy|km|kk|ky|lo|lt|lv|mk|mt|mn|my|ne|nb|nn|uz|pa|sr|si|sk|sl|sv|sw|ta|te|th|ur)(?:/|$)', 'i');
+const LANG_SEG_RE = new RegExp('^/(zh\-CN|zh\-TW|pt\-PT|pt\-BR|en|uk|cs|hu|es|fa|fr|de|pl|id|fi|ml|ja|nl|it|ru|eo|ko|ar|vi|da|el|tr|no|ro|ka|af|sq|am|az|be|bn|bs|bg|ca|cy|et|eu|ga|gl|hr|is|he|hi|hy|km|kk|ky|lo|lt|lv|mk|mt|mn|my|ne|nb|nn|uz|pa|sr|si|sk|sl|sv|sw|ta|te|th|ur|en\-[A-Za-z]{2})(?:/|$)', 'i');
 
 const INPUT_BUFFER = 2;
 const COLORS = [
