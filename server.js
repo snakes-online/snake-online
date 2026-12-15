@@ -1066,25 +1066,6 @@ async function handleOauth(req, res, urlPath){
 // ============================================================
 //  手机号验证码登录已移除：短信服务要花钱，后门 SMS_DEV_ECHO 也有风险。
 // ============================================================
-function percentEncode(s){
-  return encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
-}
-
-function accountByPhone(phone){
-  if (!phone) return '';
-  for (const [u, a] of accounts) if (a.phone === phone) return u;
-  return '';
-}
-function usernameFromPhone(phone){
-  const base = '玩家' + phone.slice(-4);
-  let cand = base;
-  for (let i = 2; i <= 999; i++){
-    if (!accounts.has(cand) && !guests.has(cand) && !hasBannedWord(cand)) return cand;
-    cand = base + i;
-  }
-  return '玩家' + crypto.randomBytes(3).toString('hex');
-}
-
 // 我和某人的关系：friend 好友 / outgoing 我已申请 / incoming 他申请了我 / '' 陌生人
 function relationOf(me, other){
   if (areFriends(me, other)) return 'friend';
@@ -1903,6 +1884,10 @@ function isAdmin(req){
   return true;
 }
 
+// 全局限流：每个 IP 每分钟最多 240 次 API 请求，防脚本刷接口烧资源
+const apiHits = new Map();      // IP -> {n, t}
+const API_HIT_LIMIT = Number(process.env.API_HIT_LIMIT) || 240;
+
 async function handleApi(req, res, urlPath){
   if (req.method === 'OPTIONS'){
     // 前端是带 Cookie 请求的（credentials:'include'），这时浏览器要求
@@ -2362,7 +2347,7 @@ async function handleApi(req, res, urlPath){
         google: oauthReady('google'),
         github: oauthReady('github')
       },
-      sms: !!smsProvider() || process.env.SMS_DEV_ECHO === '1'
+      sms: false
     });
   }
 
@@ -2371,69 +2356,6 @@ async function handleApi(req, res, urlPath){
   if (urlPath.startsWith('/api/passkey/')) {
     const handled = await passkey.handle(req, res, urlPath);
     if (handled !== false) return handled;
-  }
-
-  // —— 手机号验证码：发送 ——
-  if (req.method === 'POST' && urlPath === '/api/sms/send'){
-    const devEcho = process.env.SMS_DEV_ECHO === '1';
-    if (!smsProvider() && !devEcho) return sendJSON(res, 400, { ok:false, msg:'短信服务还没配置', key:'smsFail' });
-    const body = await readBody(req);
-    const phone = normPhone(body.phone);
-    if (!phone) return sendJSON(res, 400, { ok:false, msg:'手机号格式不对', key:'phoneBad' });
-    // 测试开关只对白名单号码生效，其它号码一律当作未配置，避免公开接口变成任意登录后门
-    const devPhone = normPhone(process.env.SMS_DEV_PHONE || '');
-    const devHit = devEcho && (!devPhone || phone === devPhone);
-    if (!smsProvider() && !devHit) return sendJSON(res, 400, { ok:false, msg:'短信服务还没配置', key:'smsFail' });
-    const now = Date.now();
-    if (now - (smsCooldown.get(phone) || 0) < 60000)
-      return sendJSON(res, 429, { ok:false, msg:'请等 1 分钟再发', key:'smsWait' });
-    const ip = clientIp(req);
-    const rec = smsIpHits.get(ip) || { n: 0, t: now };
-    if (now - rec.t > 3600000){ rec.n = 0; rec.t = now; }
-    if (rec.n >= 10) return sendJSON(res, 429, { ok:false, msg:'发送太频繁，请稍后再试', key:'smsWait' });
-    const code = String(crypto.randomInt(100000, 1000000));
-    let ok = true;
-    if (smsProvider()) ok = await sendSmsCode(phone, code);
-    else console.log('[sms-dev] 验证码', phone, code);
-    if (!ok) return sendJSON(res, 502, { ok:false, msg:'短信发送失败，请稍后再试', key:'smsFail' });
-    smsCodes.set(phone, { code, exp: now + 10 * 60 * 1000 });
-    smsCooldown.set(phone, now);
-    rec.n++;
-    smsIpHits.set(ip, rec);
-    return sendJSON(res, 200, devHit ? { ok:true, devCode: code } : { ok:true });
-  }
-
-  // —— 手机号验证码：登录（没有账号就自动建）——
-  if (req.method === 'POST' && urlPath === '/api/phone-login'){
-    const body = await readBody(req);
-    const phone = normPhone(body.phone);
-    const code = String(body.code || '');
-    // 同一手机号 + IP 10 分钟内最多试 5 次，防暴力猜 6 位码
-    const tryKey = phone + '|' + clientIp(req);
-    let tries = smsTries.get(tryKey);
-    if (!tries || Date.now() - tries.ts > 10 * 60 * 1000) tries = { n: 0, ts: Date.now() };
-    if (tries.n >= 5)
-      return sendJSON(res, 429, { ok:false, msg:'试错次数太多，请 10 分钟后再试', key:'smsTooMany' });
-    const rec = phone ? smsCodes.get(phone) : null;
-    if (!rec || rec.exp < Date.now() || !safeEq(rec.code, code)){
-      tries.n++; tries.ts = Date.now(); smsTries.set(tryKey, tries);
-      return sendJSON(res, 400, { ok:false, msg:'验证码不对或已过期', key:'smsFail' });
-    }
-    smsTries.delete(tryKey);
-    smsCodes.delete(phone);
-    const ip = clientIp(req);
-    const banMsg = bannedHit(phone, ip);
-    if (banMsg) return sendJSON(res, 403, { ok:false, msg: banMsg, key:'bannedMsg' });
-    let user = accountByPhone(phone);
-    if (!user){
-      user = usernameFromPhone(phone);
-      const { hash, salt } = hashPass(crypto.randomBytes(12).toString('hex'));
-      accounts.set(user, { hash, salt, email:'', phone, ip });
-      saveUsers();
-    }
-    const token = newToken(user, req);
-    if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
-    return sendJSON(res, 200, { ok:true, token, user, muteLeft: muteLeftOf(user) }, { 'Set-Cookie': authCookie(token) });
   }
 
   // —— 好友 API ——
