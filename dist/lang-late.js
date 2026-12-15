@@ -978,11 +978,15 @@
   'use strict';
   var T = window.TRANSLATIONS;
   if (!T || !T.en) return;
+  var haveUS = typeof window.americize === 'function';
+  var haveUK = typeof window.britishize === 'function';
   var uk = {};
   for (var k in T.en){
     if (!Object.prototype.hasOwnProperty.call(T.en, k)) continue;
     var v = T.en[k];
-    uk[k] = (typeof v === 'string' && typeof window.britishize === 'function') ? window.britishize(v) : v;
+    if (typeof v === 'string' && haveUS) v = window.americize(v);   // 英文原稿统一成美式
+    T.en[k] = v;
+    uk[k] = (typeof v === 'string' && haveUK) ? window.britishize(v) : v;
   }
   T['en-GB'] = uk;
   // 字典补齐后重刷一遍页面文案，避免先执行过 applyI18n 的元素留着中文

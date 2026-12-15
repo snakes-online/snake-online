@@ -1858,6 +1858,35 @@
     TRANSLATIONS['en-GB'] = out;
   })();
 
+  // 美式：把英文原文里混进来的英式拼写统一成美式
+  var US_WORDS = {
+    colour:'color', colours:'colors', coloured:'colored', colouring:'coloring',
+    centre:'center', centres:'centers', centred:'centered',
+    organise:'organize', organised:'organized', organising:'organizing', organisation:'organization',
+    realise:'realize', realised:'realized', recognise:'recognize', recognised:'recognized',
+    favourite:'favorite', favourites:'favorites', favour:'favor', favourable:'favorable',
+    behaviour:'behavior', behaviours:'behaviors',
+    defence:'defense', offence:'offense', licence:'license',
+    analyse:'analyze', apologise:'apologize', customise:'customize', optimise:'optimize',
+    travelling:'traveling', travelled:'traveled', traveller:'traveler',
+    cancelled:'canceled', cancelling:'canceling', modelling:'modeling',
+    labelled:'labeled', signalling:'signaling',
+    metre:'meter', metres:'meters', litre:'liter', litres:'liters', fibre:'fiber',
+    grey:'gray', rubbish:'garbage', holiday:'vacation', maths:'math', mum:'mom',
+    pyjamas:'pajamas', moustache:'mustache', tyre:'tire', programme:'program', lift:'elevator', flat:'apartment'
+  };
+  var US_RE = new RegExp('\\b(' + Object.keys(US_WORDS).join('|') + ')\\b', 'gi');
+  function americize(src){
+    return String(src).replace(US_RE, function(m){
+      var to = US_WORDS[m.toLowerCase()];
+      return to ? ukCase(m, to) : m;
+    });
+  }
+  (function fixUS(){
+    var base = TRANSLATIONS.en || {};
+    for (var k in base){ if (Object.prototype.hasOwnProperty.call(base, k) && typeof base[k] === 'string') base[k] = americize(base[k]); }
+  })();
+
   // 日期按地区习惯走：英式 15/12/2026，美式 12/15/2026
   global.uiLocale = function(){
     if (CURRENT === 'en-GB') return 'en-GB';
@@ -2290,6 +2319,7 @@
   global.t = (typeof t2 === 'function') ? t2 : t;
   global.applyI18n = applyI18n;
   global.britishize = britishize;
+  global.americize = americize;
 
   // 站内链接自动带上语言前缀：/play/home → /zh-CN/play/home
   // 用点击拦截而不是改 href，动态渲染出来的链接也能覆盖
