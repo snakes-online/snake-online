@@ -786,24 +786,30 @@ function bagTip(t2){
   document.querySelectorAll('.bag-tip').forEach(p => { p.textContent = t2; });
 }
 
-async function loadBag(retry){
+async function loadBag(attempt){
   const boxes = document.querySelectorAll('[data-bag]');
   if (!boxes.length) return;
   if (!authUser){
     boxes.forEach(b => { b.innerHTML = '<p class="muted" style="font-size:12px">' + escHtml(t('bagLoginTip')) + '</p>'; });
     return;
   }
+  const n = typeof attempt === 'number' ? attempt : 0;
+  const retryLater = () => setTimeout(() => loadBag(n + 1), 600 + n * 500);
   try {
     const r = await api('/api/inventory');
     if (!r.ok){
-      if (retry || bagData) return;              // 已有数据就别拿错误覆盖界面
+      if (bagData) return;              // 已有数据就别拿错误覆盖界面
+      if (n < 6){ retryLater(); return; }  // 登录态刚建立/网络抖动，多试几次，别一直停在「登录后显示」
       bagTip(errMsg(r, t('bagReadFail')));
-      setTimeout(() => loadBag(true), 1200);      // 服务器地址探测完再试一次
       return;
     }
     bagData = r;
     renderBag();
-  } catch { if (!retry && !bagData) bagTip(t('bagReadFail')); }
+  } catch {
+    if (bagData) return;
+    if (n < 6){ retryLater(); return; }
+    bagTip(t('bagReadFail'));
+  }
 }
 
 function renderBag(){
@@ -1083,6 +1089,7 @@ function onAuthOk(user){
   refreshFriends(); refreshPlayers();
   startSocialPoll();
   showPanel('lobby');
+  loadBag();   // WS 鉴权通过后再刷一次背包，避免登录瞬间那次请求失败后一直显示「登录后显示」
   refreshRooms();
   if (window.Router) Router.ready(true);
   // 深链：#settings 直接打开设置面板
