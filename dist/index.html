@@ -220,8 +220,8 @@
     <h1><span class="emoji">🐍</span> <span class="grad" data-i18n="dlHead">联机贪吃蛇</span></h1>
     <p class="subtitle" data-i18n="dlSub">多人联机 · 房间对战 · 排行榜 · 跨平台客户端</p>
     <div class="quick-play">
-      <a href="/play/login" class="btn-primary" data-i18n="dlPlayWeb">🖥️ 网页版立即玩</a>
-      <a href="/mobile/login" class="btn-secondary" data-i18n="dlPlayMobile">📱 手机版立即玩</a>
+      <a href="/play/login" id="quickWeb" class="btn-primary" data-i18n="dlPlayWeb">🖥️ 网页版立即玩</a>
+      <a href="/mobile/login" id="quickMobile" class="btn-secondary" data-i18n="dlPlayMobile">📱 手机版立即玩</a>
       <a href="/forum" class="btn-secondary">💬 <span data-i18n="forumTitle">论坛</span></a>
     </div>
   </header>
@@ -415,6 +415,17 @@
 
   function applyPlat(plat){
     var info = MAP[plat];
+
+    // 手机/平板：把「手机版立即玩」设为主按钮（蓝色推荐），网页版改为备选（灰色）；
+    // 电脑或识别不到设备时保持网页版为推荐
+    var isMobileDev = (plat === 'android' || plat === 'ios');
+    var qw = document.getElementById('quickWeb'), qm = document.getElementById('quickMobile');
+    if (qw && qm){
+      qw.classList.toggle('btn-primary', !isMobileDev);
+      qw.classList.toggle('btn-secondary', isMobileDev);
+      qm.classList.toggle('btn-primary', isMobileDev);
+      qm.classList.toggle('btn-secondary', !isMobileDev);
+    }
 
     // 给对应卡片打上「适合你的设备」标记
     var cards = document.querySelectorAll('.card[data-platform]');
