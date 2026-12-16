@@ -135,7 +135,7 @@ const OFFICIAL_NAME = 'SnakeOnline官方';
 
 // 官方账号登录门禁：密码对了之后，还要往「官方邮箱」发一封 6 位验证码，收得到才算本人
 // OFFICIAL_EMAIL 可换收件人；OFFICIAL_ALLOW_IPS 里的本机/局域网地址直接放行
-const OFFICIAL_EMAIL = String(process.env.OFFICIAL_EMAIL || 'nqzyy@hotmail.com').trim();
+const OFFICIAL_EMAIL = String(process.env.OFFICIAL_EMAIL || 'admin@snake-online.us.ci').trim();
 const OFFICIAL_CODE_TTL = 10 * 60 * 1000;   // 验证码 10 分钟有效
 const OFFICIAL_ALLOW_IPS = String(process.env.OFFICIAL_ALLOW_IPS || '127.0.0.1,::1,192.168.1.21')
   .split(',').map(s => s.trim()).filter(Boolean);
@@ -588,7 +588,7 @@ function addFriendPair(a, b){
   if (!social.friends[b].includes(a)) social.friends[b].push(a);
 }
 // 私聊官方时的自动回复（同一个人 10 分钟内最多回一次，避免刷屏）
-const OFFICIAL_AUTO_REPLY = '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：nqzyy@hotmail.com，谢谢您对联机贪吃蛇的支持！';
+const OFFICIAL_AUTO_REPLY = '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：admin@snake-online.us.ci，谢谢您对联机贪吃蛇的支持！';
 const OFFICIAL_REPLY_GAP = 10 * 60 * 1000;
 const officialReplyAt = new Map();   // 发送者 -> 上次自动回复时间
 function maybeOfficialReply(from){

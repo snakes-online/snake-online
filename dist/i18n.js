@@ -2330,9 +2330,9 @@
 
   // 官方账号的固定话术：服务器只发 key，这里按语言翻（没翻过的语言回落英文）
   var OFFICIAL_STR = {
-    'en': 'Hi, this is the official account of Snake Online. Found a bug? Mail nqzyy@hotmail.com — thanks for playing!',
-    'zh-CN': '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：nqzyy@hotmail.com，谢谢您对联机贪吃蛇的支持！',
-    'zh-TW': '你好，我是本遊戲的官方，發現什麼 Bug 請聯繫信箱：nqzyy@hotmail.com，謝謝您對聯機貪吃蛇的支持！'
+    'en': 'Hi, this is the official account of Snake Online. Found a bug? Mail admin@snake-online.us.ci — thanks for playing!',
+    'zh-CN': '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：admin@snake-online.us.ci，谢谢您对联机贪吃蛇的支持！',
+    'zh-TW': '你好，我是本遊戲的官方，發現什麼 Bug 請聯繫信箱：admin@snake-online.us.ci，謝謝您對聯機貪吃蛇的支持！'
   };
   // 头像相关文案
   var AV_STR = {
