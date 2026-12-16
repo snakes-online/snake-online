@@ -1264,6 +1264,12 @@ function renderPlayers(){
     const row = document.createElement('div');
     row.className = 'people-row';
     row.innerHTML = `${avHtml(p.u)}<span class="dot${p.online ? ' on' : ''}"></span><span class="pn">${nameHtml(p.u, p.off)}</span><span class="pb">${t('best', { n: fmtNum(p.best) })}</span>`;
+    if (p.relation === 'self'){
+      const tag = document.createElement('span');
+      tag.className = 'mini-btn ghost'; tag.style.cursor = 'default';
+      tag.textContent = t('selfTag');
+      row.appendChild(tag); list.appendChild(row); continue;
+    }
     const btn = document.createElement('button');
     btn.className = 'mini-btn';
     if (p.relation === 'friend'){

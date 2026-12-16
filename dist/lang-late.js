@@ -976,9 +976,9 @@
 (function(){
   'use strict';
   var L = {
-    'en': { lvTitle:'Level', lvSub:'EXP {a} / {b}' },
-    'zh-CN': { lvTitle:'等级', lvSub:'经验 {a} / {b}' },
-    'zh-TW': { lvTitle:'等級', lvSub:'經驗 {a} / {b}' }
+    'en': { lvTitle:'Level', lvSub:'EXP {a} / {b}', selfTag:'You' },
+    'zh-CN': { lvTitle:'等级', lvSub:'经验 {a} / {b}', selfTag:'自己' },
+    'zh-TW': { lvTitle:'等級', lvSub:'經驗 {a} / {b}', selfTag:'自己' }
   };
   var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
   for (var code in L){

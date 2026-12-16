@@ -2573,9 +2573,9 @@ async function handleApi(req, res, urlPath){
   if (req.method === 'GET' && urlPath === '/api/players'){
     const me = authFromReq(req);
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
-    const items = [...accounts.keys()].filter(u => u !== me).map(u => ({
-      u, lv: lvOf(u), av: avatarOf(u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
-    })).sort((a,b) => (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
+    const items = [...accounts.keys()].map(u => ({
+      u, lv: lvOf(u), av: avatarOf(u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: u === me ? 'self' : relationOf(me, u), off: isOfficial(u)
+    })).sort((a,b) => ((b.u===me) - (a.u===me)) || (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
     return sendJSON(res, 200, {ok:true, items});
   }
   // 我的好友 + 待处理的好友申请
