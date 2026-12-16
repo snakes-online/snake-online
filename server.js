@@ -2903,6 +2903,22 @@ async function handleApi(req, res, urlPath){
     saveReview();
     return sendJSON(res, 200, {ok:true});
   }
+  // —— 后台：用官方邮箱发信 ——
+  if (req.method === 'POST' && urlPath === '/api/admin/send-mail'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const body = await readBody(req);
+    const to = String((body && body.to) || '').trim();
+    const subject = String((body && body.subject) || '').trim().slice(0, 120);
+    const text = String((body && body.text) || '').trim().slice(0, 20000);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return sendJSON(res, 400, {ok:false,msg:'收件人邮箱格式不对'});
+    if (!text) return sendJSON(res, 400, {ok:false,msg:'正文不能为空'});
+    try {
+      await mail.sendMail({ to, subject: subject || '来自联机贪吃蛇官方的消息', text });
+      return sendJSON(res, 200, {ok:true});
+    } catch (e){
+      return sendJSON(res, 500, {ok:false, msg:'发送失败：' + e.message});
+    }
+  }
   if (req.method === 'GET' && urlPath === '/api/admin/accounts'){    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
     const items = [...accounts.entries()].map(([u, a]) => {
       const s = leaderboard.find(x=>x.u===u);

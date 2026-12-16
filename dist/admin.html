@@ -97,6 +97,7 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
       <button class="tab active" data-tab="acc">账号</button>
       <button class="tab" data-tab="code">卡密 / 发码</button>
       <button class="tab" data-tab="av">头像审核</button>
+      <button class="tab" data-tab="mail">发邮件</button>
       <button class="tab" data-tab="help">说明</button>
       <button class="ghost small" id="langBtn" style="margin-left:auto;align-self:center">EN</button>
       <button class="ghost small" id="logoutBtn" style="align-self:center">退出</button>
@@ -124,6 +125,27 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
       </div>
       <ul id="avList" class="codes-list"></ul>
       <div id="avMsg" class="msg"></div>
+    </div>
+
+    <!-- 官方发邮件 -->
+    <div id="tab-mail" class="panel hidden">
+      <p class="sub" style="margin-bottom:12px">用官方邮箱 <b>admin@snake-online.pc.ci</b> 发邮件（走 Resend），对方看到的就是官方地址。</p>
+      <div class="field" style="margin-bottom:10px">
+        <label>收件人邮箱</label>
+        <input id="mailTo" type="email" placeholder="someone@example.com">
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>主题</label>
+        <input id="mailSubject" maxlength="100" placeholder="主题">
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>正文</label>
+        <textarea id="mailText" rows="7" placeholder="写点什么…"></textarea>
+      </div>
+      <div class="row">
+        <button id="mailSendBtn">发送</button>
+      </div>
+      <div id="mailMsg" class="msg"></div>
     </div>
 
     <!-- 卡密 -->
@@ -315,6 +337,7 @@ function applyLang(){
   document.querySelector('.tab[data-tab="acc"]').textContent = t('tabAcc');
   document.querySelector('.tab[data-tab="code"]').textContent = t('tabCode');
   document.querySelector('.tab[data-tab="av"]').textContent = t('tabAv');
+  document.querySelector('.tab[data-tab="mail"]').textContent = L === 'zh' ? '发邮件' : 'Send email';
   document.querySelector('.tab[data-tab="help"]').textContent = t('tabHelp');
   $('logoutBtn').textContent = t('logout');
   $('langBtn').textContent = L === 'zh' ? 'EN' : '中文';
@@ -378,7 +401,7 @@ function logout(){
 document.querySelectorAll('.tab[data-tab]').forEach(tabEl => {
   tabEl.onclick = () => {
     document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === tabEl));
-    ['acc','code','av','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
+    ['acc','code','av','mail','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
     if (tabEl.dataset.tab === 'acc') loadAccounts();
     if (tabEl.dataset.tab === 'code') loadCodes();
     if (tabEl.dataset.tab === 'av') loadAvatars();
@@ -427,6 +450,27 @@ async function reviewAvatar(id, action){
   } catch (e) { $('avMsg').textContent = String(e.message || e); }
 }
 $('avRefresh').onclick = loadAvatars;
+
+// —— 官方发邮件 ——
+if ($('mailSendBtn')) $('mailSendBtn').onclick = async () => {
+  const to = $('mailTo').value.trim(), subject = $('mailSubject').value.trim(), text = $('mailText').value.trim();
+  const msg = $('mailMsg');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return say(msg, '收件人邮箱格式不对', true);
+  if (!text) return say(msg, '正文不能为空', true);
+  $('mailSendBtn').disabled = true;
+  try {
+    const r = await fetch(API + '/api/admin/send-mail', {
+      method:'POST',
+      headers:{'X-Admin-Token': adminToken, 'content-type':'application/json'},
+      body: JSON.stringify({ to, subject: subject || '来自联机贪吃蛇官方的消息', text })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '发送失败');
+    say(msg, '已用官方邮箱发出 → ' + to, false);
+    $('mailTo').value = ''; $('mailSubject').value = ''; $('mailText').value = '';
+  } catch (e) { say(msg, String(e.message || e), true); }
+  finally { $('mailSendBtn').disabled = false; }
+};
 
 // —— 账号 ——
 async function loadAccounts(){
