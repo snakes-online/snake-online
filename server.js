@@ -2418,8 +2418,11 @@ async function handleApi(req, res, urlPath){
     a.streak = streak;
     a.lastCheckin = today;
     a.coins = (a.coins || 0) + reward;
+    // 每天签到额外 +5 经验（官方账号等级固定，不加也行，加了也不影响）
+    const xpGain = 5;
+    a.xp = (a.xp || 0) + xpGain;
     saveUsers();
-    return sendJSON(res, 200, {ok:true, reward, coins:a.coins, streak, checkedToday:true});
+    return sendJSON(res, 200, {ok:true, reward, coins:a.coins, streak, checkedToday:true, xpGain});
   }
   if (req.method === 'POST' && urlPath === '/api/shop/buy'){
     const u = authFromReq(req);

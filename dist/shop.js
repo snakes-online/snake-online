@@ -107,7 +107,8 @@
   async function checkin(){
     const r = await callApi('/api/shop/checkin', { method:'POST', body:'{}' });
     if (!r || !r.ok){ toast((r && r.msg) || T('shop_checkinFail')); return; }
-    toast(T('shop_checkinOk', { n: r.reward, s: r.streak }));
+    toast(T('shop_checkinOk', { n: r.reward, s: r.streak }) + (r.xpGain ? ' · +' + r.xpGain + ' EXP' : ''));
+    if (typeof window.refreshMe === 'function') window.refreshMe();
     await load(true);
   }
 
