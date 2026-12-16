@@ -115,7 +115,7 @@ function buildHtml({ code, purpose, site }){
   ].join('\n');
 }
 
-async function sendViaApi(c, { to, subject, text, html }){
+async function sendViaApi(c, { to, subject, text, html, headers: extraHeaders }){
   const from = '联机贪吃蛇 <' + c.from + '>';
   let body, headers;
   if (c.api === 'brevo'){
@@ -123,6 +123,7 @@ async function sendViaApi(c, { to, subject, text, html }){
     headers = { 'api-key': c.key, 'content-type': 'application/json', accept: 'application/json' };
   } else if (c.api === 'resend'){
     body = { from, to: [to], subject, text, html };
+    if (extraHeaders && typeof extraHeaders === 'object') body.headers = extraHeaders;
     headers = { authorization: 'Bearer ' + c.key, 'content-type': 'application/json' };
   } else if (c.api === 'mailjet'){
     // Mailjet 要两个密钥：MAIL_API_KEY 写成「API Key:Secret Key」

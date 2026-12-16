@@ -127,10 +127,33 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
       <div id="avMsg" class="msg"></div>
     </div>
 
-    <!-- 官方发邮件 -->
+    <!-- 官方邮箱 -->
     <div id="tab-mail" class="panel hidden">
-      <p class="sub" style="margin-bottom:12px">用官方邮箱 <b>admin@snake-online.pc.ci</b> 发邮件（走 Resend），对方看到的就是官方地址。</p>
-      <div class="field" style="margin-bottom:10px">
+      <p class="sub" style="margin-bottom:12px">官方邮箱 <b>admin@snake-online.pc.ci</b>：收件箱走 Resend 收信，回信和发信都从官方地址发出。</p>
+
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b>📥 收件箱</b>
+        <button class="ghost small" id="mailRefresh">刷新</button>
+      </div>
+      <ul id="mailList" class="codes-list"></ul>
+      <div id="mailInboxMsg" class="msg"></div>
+
+      <div id="mailView" class="hidden" style="margin-top:14px;padding:12px;border:1px solid #2a3152;border-radius:10px">
+        <div style="font-weight:700;margin-bottom:4px" id="mailViewSubject"></div>
+        <div class="sub" style="margin-bottom:8px" id="mailViewMeta"></div>
+        <iframe id="mailViewFrame" sandbox="" style="width:100%;height:260px;border:1px solid #2a3152;border-radius:8px;background:#fff"></iframe>
+        <div class="field" style="margin-top:10px">
+          <label>回复</label>
+          <textarea id="mailReplyText" rows="4" placeholder="写回复…"></textarea>
+        </div>
+        <div class="row"><button id="mailReplyBtn">发送回复</button></div>
+        <div id="mailReplyMsg" class="msg"></div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid #2a3152;margin:18px 0">
+
+      <b>✉️ 写新邮件</b>
+      <div class="field" style="margin:10px 0">
         <label>收件人邮箱</label>
         <input id="mailTo" type="email" placeholder="someone@example.com">
       </div>
@@ -140,7 +163,7 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
       </div>
       <div class="field" style="margin-bottom:10px">
         <label>正文</label>
-        <textarea id="mailText" rows="7" placeholder="写点什么…"></textarea>
+        <textarea id="mailText" rows="5" placeholder="写点什么…"></textarea>
       </div>
       <div class="row">
         <button id="mailSendBtn">发送</button>
@@ -405,6 +428,7 @@ document.querySelectorAll('.tab[data-tab]').forEach(tabEl => {
     if (tabEl.dataset.tab === 'acc') loadAccounts();
     if (tabEl.dataset.tab === 'code') loadCodes();
     if (tabEl.dataset.tab === 'av') loadAvatars();
+    if (tabEl.dataset.tab === 'mail') loadMailbox();
   };
 });
 
@@ -451,7 +475,86 @@ async function reviewAvatar(id, action){
 }
 $('avRefresh').onclick = loadAvatars;
 
-// —— 官方发邮件 ——
+// —— 官方邮箱：收件箱 / 回复 / 发信 ——
+let currentMail = null;
+function fmtMailTime(iso){
+  try { return new Date(iso).toLocaleString('zh-CN', { hour12:false }); } catch (_) { return iso || ''; }
+}
+function mailAddr(s){
+  const m = String(s || '').match(/<([^>]+)>/);
+  return (m ? m[1] : String(s || '')).trim();
+}
+async function loadMailbox(){
+  const list = $('mailList'), msg = $('mailInboxMsg');
+  if (!list) return;
+  list.innerHTML = '<li class="code-row"><span>加载中…</span></li>';
+  msg.textContent = '';
+  try {
+    const r = await fetch(API + '/api/admin/mail/list', { headers:{'X-Admin-Token': adminToken} });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '读取失败');
+    const items = d.items || [];
+    if (!items.length){ list.innerHTML = '<li class="code-row"><span>还没有收到邮件</span></li>'; return; }
+    list.innerHTML = items.map(it => {
+      const from = esc(it.from || ''), subj = esc(it.subject || '（无主题）');
+      return '<li class="code-row" data-id="' + esc(it.id) + '" style="cursor:pointer">'
+        + '<span style="flex:1;min-width:0;text-align:left">'
+        + '<b>' + subj + '</b><br><small style="color:#64748b">' + from + ' · ' + esc(fmtMailTime(it.created_at)) + '</small>'
+        + '</span></li>';
+    }).join('');
+    list.querySelectorAll('li[data-id]').forEach(li => {
+      li.onclick = () => openMail(li.dataset.id);
+    });
+  } catch (e) {
+    list.innerHTML = '';
+    say(msg, String(e.message || e), true);
+  }
+}
+async function openMail(id){
+  const box = $('mailView');
+  box.classList.remove('hidden');
+  $('mailViewSubject').textContent = '加载中…';
+  $('mailViewMeta').textContent = '';
+  $('mailViewFrame').srcdoc = '';
+  $('mailReplyMsg').textContent = '';
+  $('mailReplyText').value = '';
+  try {
+    const r = await fetch(API + '/api/admin/mail/get?id=' + encodeURIComponent(id), { headers:{'X-Admin-Token': adminToken} });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '读取失败');
+    currentMail = d.mail;
+    $('mailViewSubject').textContent = currentMail.subject || '（无主题）';
+    $('mailViewMeta').textContent = (currentMail.from || '') + ' · ' + fmtMailTime(currentMail.created_at);
+    const frame = $('mailViewFrame');
+    if (currentMail.html) frame.srcdoc = currentMail.html;
+    else frame.srcdoc = '<pre style="white-space:pre-wrap;font:14px/1.6 -apple-system,sans-serif;padding:12px;margin:0">' + esc(currentMail.text || '（没有正文）') + '</pre>';
+    box.scrollIntoView({ block:'start', behavior:'smooth' });
+  } catch (e) {
+    $('mailViewSubject').textContent = '读取失败';
+    $('mailReplyMsg').textContent = String(e.message || e);
+  }
+}
+if ($('mailRefresh')) $('mailRefresh').onclick = loadMailbox;
+if ($('mailReplyBtn')) $('mailReplyBtn').onclick = async () => {
+  if (!currentMail) return;
+  const text = $('mailReplyText').value.trim(), msg = $('mailReplyMsg');
+  if (!text) return say(msg, '回复内容不能为空', true);
+  const to = mailAddr((currentMail.reply_to && currentMail.reply_to[0]) || currentMail.from);
+  const subject = /^re:/i.test(currentMail.subject || '') ? currentMail.subject : ('Re: ' + (currentMail.subject || ''));
+  $('mailReplyBtn').disabled = true;
+  try {
+    const r = await fetch(API + '/api/admin/send-mail', {
+      method:'POST',
+      headers:{'X-Admin-Token': adminToken, 'content-type':'application/json'},
+      body: JSON.stringify({ to, subject, text, inReplyTo: currentMail.message_id || '' })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '发送失败');
+    say(msg, '已回复 → ' + to, false);
+    $('mailReplyText').value = '';
+  } catch (e) { say(msg, String(e.message || e), true); }
+  finally { $('mailReplyBtn').disabled = false; }
+};
 if ($('mailSendBtn')) $('mailSendBtn').onclick = async () => {
   const to = $('mailTo').value.trim(), subject = $('mailSubject').value.trim(), text = $('mailText').value.trim();
   const msg = $('mailMsg');

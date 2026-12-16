@@ -2903,17 +2903,49 @@ async function handleApi(req, res, urlPath){
     saveReview();
     return sendJSON(res, 200, {ok:true});
   }
-  // —— 后台：用官方邮箱发信 ——
+  // —— 后台：官方邮箱收件箱（Resend Receiving）——
+  if (req.method === 'GET' && urlPath === '/api/admin/mail/list'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const key = process.env.MAIL_RECEIVE_KEY || '';
+    if (!key) return sendJSON(res, 200, {ok:false, msg:'没配置 MAIL_RECEIVE_KEY，暂时读不了收件箱'});
+    try {
+      const r = await fetch('https://api.resend.com/emails/receiving?limit=40', { headers:{ authorization:'Bearer ' + key }, signal: AbortSignal.timeout(10000) });
+      const j = await r.json().catch(() => null);
+      if (!j || !Array.isArray(j.data)) return sendJSON(res, 200, {ok:false, msg:'读取收件箱失败：' + ((j && j.message) || ('HTTP ' + r.status))});
+      return sendJSON(res, 200, {ok:true, items: j.data.map(x => ({ id:x.id, from:x.from, to:x.to, subject:x.subject, created_at:x.created_at }))});
+    } catch (e){
+      return sendJSON(res, 200, {ok:false, msg:'读取收件箱失败：' + e.message});
+    }
+  }
+  if (req.method === 'GET' && urlPath === '/api/admin/mail/get'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const key = process.env.MAIL_RECEIVE_KEY || '';
+    if (!key) return sendJSON(res, 200, {ok:false, msg:'没配置 MAIL_RECEIVE_KEY，暂时读不了收件箱'});
+    const id = String(new URL(req.url, 'http://x').searchParams.get('id') || '').trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) return sendJSON(res, 400, {ok:false, msg:'邮件 ID 不对'});
+    try {
+      const r = await fetch('https://api.resend.com/emails/receiving/' + encodeURIComponent(id), { headers:{ authorization:'Bearer ' + key }, signal: AbortSignal.timeout(10000) });
+      const j = await r.json().catch(() => null);
+      if (!j || !j.id) return sendJSON(res, 200, {ok:false, msg:'读取邮件失败：' + ((j && j.message) || ('HTTP ' + r.status))});
+      return sendJSON(res, 200, {ok:true, mail:{ id:j.id, from:j.from, to:j.to, subject:j.subject, created_at:j.created_at, html:j.html || '', text:j.text || '', message_id:j.message_id || '', reply_to:j.reply_to || [] }});
+    } catch (e){
+      return sendJSON(res, 200, {ok:false, msg:'读取邮件失败：' + e.message});
+    }
+  }
+  // —— 后台：用官方邮箱发信（支持回复 / 线程头）——
   if (req.method === 'POST' && urlPath === '/api/admin/send-mail'){
     if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
     const body = await readBody(req);
     const to = String((body && body.to) || '').trim();
     const subject = String((body && body.subject) || '').trim().slice(0, 120);
     const text = String((body && body.text) || '').trim().slice(0, 20000);
+    const inReplyTo = String((body && body.inReplyTo) || '').trim().slice(0, 300);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return sendJSON(res, 400, {ok:false,msg:'收件人邮箱格式不对'});
     if (!text) return sendJSON(res, 400, {ok:false,msg:'正文不能为空'});
+    const extra = {};
+    if (inReplyTo){ extra['In-Reply-To'] = inReplyTo; extra['References'] = inReplyTo; }
     try {
-      await mail.sendMail({ to, subject: subject || '来自联机贪吃蛇官方的消息', text });
+      await mail.sendMail({ to, subject: subject || '来自联机贪吃蛇官方的消息', text, headers: extra });
       return sendJSON(res, 200, {ok:true});
     } catch (e){
       return sendJSON(res, 500, {ok:false, msg:'发送失败：' + e.message});
