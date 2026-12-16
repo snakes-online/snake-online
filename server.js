@@ -3526,9 +3526,16 @@ const server = http.createServer(async (req, res) => {
   }
   // 路径式路由：/play/login、/play/room/房间名 都交给同一个单页应用
   // 手机版同理，/mobile/home、/mobile/room/房间名 → mobile.html
+  // 只认真正的页面路由，拼错的（比如 /play/logi）不重写，留给下面的 404 兜底
+  const isPageRoute = (base) => {
+    if (urlPath === '/' + base) return true;
+    if (urlPath.indexOf('/' + base + '/') !== 0) return false;
+    const sub = urlPath.slice(base.length + 2).replace(/\/+$/, '');
+    return sub === '' || sub === 'home' || sub === 'login' || sub === 'signin' || sub === 'signup' || sub === 'register' || sub.indexOf('room/') === 0;
+  };
   if (urlPath === '/ext' || urlPath === '/ext.html') urlPath = '/ext.html';
-  else if (urlPath === '/play' || urlPath.indexOf('/play/') === 0) urlPath = '/play.html';
-  else if (urlPath === '/mobile' || urlPath.indexOf('/mobile/') === 0) urlPath = '/mobile.html';
+  else if (isPageRoute('play')) urlPath = '/play.html';
+  else if (isPageRoute('mobile')) urlPath = '/mobile.html';
   else if (urlPath === '/forum' || urlPath.indexOf('/forum/') === 0) urlPath = '/forum.html';
   // 只有显式配置了 RELEASES_URL 才把安装包甩给外部，否则按普通静态文件从 dist/ 发
   const reqName = path.basename(urlPath);
