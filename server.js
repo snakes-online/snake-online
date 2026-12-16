@@ -1683,6 +1683,12 @@ function avatarOf(u){
   const v = a && a.av;
   return (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(v)) ? v : '';
 }
+// 待审头像只给本人看（预览用），别人看到的仍是已通过的
+function avatarFor(me, u){
+  const a = accounts.get(u);
+  if (a && me && me === u && typeof a.avp === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(a.avp)) return a.avp;
+  return avatarOf(u);
+}
 
 // —— 头像审核 ——
 // 默认不依赖任何境外 AI 服务：上传即放行，同时进后台「头像审核」队列，由人工复核/下架。
@@ -2491,7 +2497,8 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, { ok:true, accounts: accounts.size, leaderboard: leaderboard.length, guests: guests.size });
   }
   if (req.method === 'GET' && urlPath === '/api/scores'){
-    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, lv: lvOf(x.u), av: avatarOf(x.u), fr: frameIdOf(x.u), off: isOfficial(x.u) }))});
+    const me = authFromReq(req) || '';
+    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, lv: lvOf(x.u), av: avatarFor(me, x.u), fr: frameIdOf(x.u), off: isOfficial(x.u) }))});
   }
   // 头像审核自检：从服务器这一侧探一下审核服务通不通（不看玩家本地网络）
   if (req.method === 'GET' && urlPath === '/api/ai-status'){
@@ -2574,7 +2581,7 @@ async function handleApi(req, res, urlPath){
     const me = authFromReq(req);
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const items = [...accounts.keys()].map(u => ({
-      u, lv: lvOf(u), av: avatarOf(u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: u === me ? 'self' : relationOf(me, u), off: isOfficial(u)
+      u, lv: lvOf(u), av: avatarFor(me, u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: u === me ? 'self' : relationOf(me, u), off: isOfficial(u)
     })).sort((a,b) => ((b.u===me) - (a.u===me)) || (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
     return sendJSON(res, 200, {ok:true, items});
   }
