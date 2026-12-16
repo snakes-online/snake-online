@@ -125,6 +125,13 @@
     return false;
   }
 
+  // 地址只写到 /play（或 /play/），没带具体页面
+  function isBareBase(){
+    var p = location.pathname;
+    if (p.indexOf(base) !== 0) return false;
+    return p.slice(base.length).replace(/^\/+|\/+$/g, '') === '';
+  }
+
   // 地址 → 界面
   function enter(fromPop){
     if (!started) return;
@@ -134,6 +141,8 @@
       setAuthTab(r.view === 'signup' ? 'register' : 'login');
       if (typeof showPanel === 'function' && currentPanel !== 'auth') showPanel('auth');
       pending = (r.room || r.dm || r.group) ? r : null;
+      // 光写 /zh-CN/play 的补成 /zh-CN/play/login，地址栏和看到的页面对得上
+      if (r.view === 'home' && !r.room && !r.dm && !r.group && isBareBase()) go('/login', true);
       return;
     }
 
@@ -143,6 +152,9 @@
       if (currentPanel !== 'game') showPanel('lobby');
       return;
     }
+
+    // 登录状态下光写 /zh-CN/play 的补成 /zh-CN/play/home
+    if (r.view === 'home' && !r.room && !r.dm && !r.group && isBareBase()) go('/home', true);
 
     // 回车/回退键从房间退回：当作离开房间
     if (currentPanel === 'game' && !r.room && fromPop){
