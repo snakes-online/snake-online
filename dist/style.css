@@ -735,3 +735,28 @@ html[data-theme="light"] .msg .rt pre.rt-code { background: rgba(15,25,50,.06); 
 .frame-chip em{ font-style:normal; font-weight:600; }
 .frame-chip i{ font-style:normal; font-size:10px; color:#fbbf24; }
 .frame-chip i.free{ color:#4ade80; }
+
+/* —— 玩家等级 —— */
+.lv-badge{
+  display:inline-block; margin-right:4px; padding:0 5px; border-radius:5px; font-size:10px; line-height:16px;
+  font-weight:800; color:#0b1226; background:linear-gradient(135deg,#7dd3fc,#60a5fa);
+  vertical-align:middle; white-space:nowrap; flex:none;
+}
+.lv-chip{
+  display:inline-block; padding:1px 7px; border-radius:6px; font-size:12px; font-weight:800;
+  color:#0b1226; background:linear-gradient(135deg,#7dd3fc,#60a5fa); white-space:nowrap;
+}
+.lv-card{
+  background:linear-gradient(180deg, rgba(30,38,64,.9), rgba(21,26,43,.9));
+  border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; margin-bottom:14px;
+}
+.lv-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; color:var(--muted); }
+.lv-num{ font-weight:800; color:var(--text); font-size:13px; }
+.lv-bar{
+  height:8px; border-radius:99px; background:rgba(12,17,34,.75); margin-top:8px;
+  overflow:hidden; border:1px solid var(--line);
+}
+.lv-fill{ height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#38bdf8,#6366f1); transition:width .3s ease; }
+.lv-sub{ margin-top:6px; font-size:11px; color:var(--muted); }
+html[data-theme="light"] .lv-card{ background:#f6f9fe; }
+html[data-theme="light"] .lv-bar{ background:#e3e9f5; }

@@ -972,6 +972,22 @@
   }
 })();
 
+/* 补丁 13：玩家等级 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { lvTitle:'Level', lvSub:'EXP {a} / {b}' },
+    'zh-CN': { lvTitle:'等级', lvSub:'经验 {a} / {b}' },
+    'zh-TW': { lvTitle:'等級', lvSub:'經驗 {a} / {b}' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
 /* 英式英语：i18n.js 的补丁表在它之后还会被本文件补上，
  * 所以在最后按「英文 + 英式替换」重建一次 en-GB，避免漏 key 回落到中文 */
 (function(){

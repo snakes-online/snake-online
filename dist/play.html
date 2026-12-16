@@ -174,6 +174,7 @@ body.solo-local #soloItems{display:flex}
       <div class="lobby-brand" data-i18n="appTitle">🐍 联机贪吃蛇</div>
       <div class="lobby-user">
         <span id="lobbyUserName" data-i18n="guest">游客</span>
+        <span id="lobbyLv" class="lv-chip" style="display:none">Lv.1</span>
         <span id="lobbyBest">最高分 0</span>
         <span id="adultCountdown" style="font-size:12px;opacity:.72;cursor:default"></span>
         <button id="bgmBtn" class="ghost-btn bgm-btn">🎵 音乐：开</button>
@@ -227,6 +228,11 @@ body.solo-local #soloItems{display:flex}
 
       <!-- 右：好友 / 所有玩家 / 排行榜 -->
       <div class="lobby-right">
+        <div class="lv-card" id="lvCard" style="display:none">
+          <div class="lv-head"><span>🏅 <span data-i18n="lvTitle">等级</span></span><span class="lv-num" id="lvNum">Lv.1</span></div>
+          <div class="lv-bar" id="lvBar"><div class="lv-fill" id="lvFill"></div></div>
+          <div class="lv-sub" id="lvSub"></div>
+        </div>
         <div class="my-skin" id="mySkinBox">
           <div class="my-skin-head">
             <span><span class="ms-emoji">🎨</span> <span data-i18n="mySkin">当前皮肤</span></span>

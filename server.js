@@ -284,8 +284,9 @@ let leaderboard = []; // [{u, s}]
 
 function loadUsers(){
   try {
+    // x = 累计经验（每局得分累加，用来算等级）；老数据没有就按 0 算
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'', avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[] }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'', avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)) }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -480,7 +481,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[]}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -1160,9 +1161,31 @@ function tokenUser(t){
   return u;
 }
 
+// —— 等级：按累计经验（每局得分累加）升级 ——
+// 从 L 级升到 L+1 级需要 10×L 经验；升到 L 级总共需要 5×(L-1)×L 经验
+function levelOf(xp){
+  xp = Math.max(0, Math.floor(Number(xp) || 0));
+  let lv = Math.max(1, Math.floor((1 + Math.sqrt(1 + xp * 0.8)) / 2));
+  while (5 * lv * (lv + 1) <= xp) lv++;
+  while (lv > 1 && 5 * (lv - 1) * lv > xp) lv--;
+  return { lv, xp, base: 5 * (lv - 1) * lv, next: 5 * lv * (lv + 1) };
+}
+function xpOf(u){ const a = accounts.get(u); return a ? (a.xp || 0) : 0; }
+// 官方账号固定满级展示：Lv.1000
+function levelOfUser(u){
+  if (isOfficial(u)){ const base = 5 * 999 * 1000; return { lv: 1000, xp: base, base: base, next: base + 5000 }; }
+  return levelOf(xpOf(u));
+}
+function lvOf(u){ return (accounts.has(u) || isOfficial(u)) ? levelOfUser(u).lv : 0; }
+
 function updateScore(user, score){
   if (!user || !score) return;
   if (isGuest(user)) return;   // 游客的成绩不进排行榜
+  if (score > 0){
+    // 每局得分累加为经验，用来升级
+    const acc = accounts.get(user);
+    if (acc){ acc.xp = (acc.xp || 0) + score; accounts.set(user, acc); }
+  }
   let found = false;
   for (const entry of leaderboard){
     if (entry.u === user){ if (score > entry.s) entry.s = score; found = true; break; }
@@ -1171,6 +1194,7 @@ function updateScore(user, score){
   leaderboard.sort((a,b)=>b.s-a.s);
   leaderboard = leaderboard.slice(0, 50);
   saveScores();
+  saveUsers();
 }
 
 // ============================================================
@@ -1400,7 +1424,7 @@ class Room {
       tick: this.tick,
       tickMs: this.tickMs,
       players: [...this.players.values()].map(p => ({
-        id: p.id, name: p.name, av: avatarOf(p.name), fr: frameIdOf(p.name), color: p.color, skin: p.skin || 'classic', score: p.score,
+        id: p.id, name: p.name, lv: lvOf(p.name), av: avatarOf(p.name), fr: frameIdOf(p.name), color: p.color, skin: p.skin || 'classic', score: p.score,
         mic: !!p.mic,
         alive: p.alive, dir: p.dir, seq: p.lastSeq||0,
         deathReason: p.deathReason,
@@ -2356,7 +2380,8 @@ async function handleApi(req, res, urlPath){
     if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const score = leaderboard.find(x=>x.u===u);
     const meAcc = accounts.get(u) || {};
-    return sendJSON(res, 200, {ok:true, user:u, av: (meAcc.avp || avatarOf(u)), avPending: !!meAcc.avp, fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME});
+    const lvi = isGuest(u) ? { lv:0, xp:0, base:0, next:0 } : levelOfUser(u);
+    return sendJSON(res, 200, {ok:true, user:u, av: (meAcc.avp || avatarOf(u)), avPending: !!meAcc.avp, fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME, lv: lvi.lv, xp: lvi.xp, lvBase: lvi.base, lvNext: lvi.next});
   }
   // —— 皮肤商店 / 签到 / 金币 ——
   if (req.method === 'GET' && urlPath === '/api/shop'){
@@ -2466,7 +2491,7 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, { ok:true, accounts: accounts.size, leaderboard: leaderboard.length, guests: guests.size });
   }
   if (req.method === 'GET' && urlPath === '/api/scores'){
-    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, av: avatarOf(x.u), fr: frameIdOf(x.u), off: isOfficial(x.u) }))});
+    return sendJSON(res, 200, {ok:true, items: leaderboard.slice(0,20).map(x => ({ ...x, lv: lvOf(x.u), av: avatarOf(x.u), fr: frameIdOf(x.u), off: isOfficial(x.u) }))});
   }
   // 头像审核自检：从服务器这一侧探一下审核服务通不通（不看玩家本地网络）
   if (req.method === 'GET' && urlPath === '/api/ai-status'){
@@ -2549,7 +2574,7 @@ async function handleApi(req, res, urlPath){
     const me = authFromReq(req);
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const items = [...accounts.keys()].filter(u => u !== me).map(u => ({
-      u, av: avatarOf(u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
+      u, lv: lvOf(u), av: avatarOf(u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: relationOf(me, u), off: isOfficial(u)
     })).sort((a,b) => (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
     return sendJSON(res, 200, {ok:true, items});
   }
@@ -2559,7 +2584,7 @@ async function handleApi(req, res, urlPath){
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     // 游客没有好友：不加官方、不读写 friends.json
     if (isGuest(me)) return sendJSON(res, 200, {ok:true, friends:[], requests:[]});
-    const friends = friendListOf(me).map(u => ({ u, av:avatarOf(u), fr:frameIdOf(u), online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
+    const friends = friendListOf(me).map(u => ({ u, lv: lvOf(u), av:avatarOf(u), fr:frameIdOf(u), online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
     const requests = (social.reqs[me] || []).map(r => ({ from:r.from, ts:r.ts }));
     return sendJSON(res, 200, {ok:true, friends, requests});
   }

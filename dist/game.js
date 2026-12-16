@@ -1114,12 +1114,29 @@ function onAuthFail(msg){
 async function refreshMe(){
   const r = await api('/api/me');
   if (r.ok){
-    if (authUser){ if (r.av) avCache.set(authUser, r.av); else avCache.delete(authUser); if (r.fr) frCache.set(authUser, r.fr); }
+    if (authUser){ if (r.av) avCache.set(authUser, r.av); else avCache.delete(authUser); if (r.fr) frCache.set(authUser, r.fr); if (r.lv) lvCache.set(authUser, r.lv); }
     paintAvPreview();
     myBest = r.best || 0; $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
+    renderLevelCard(r);
     // 官方账号不可注销，直接把按钮藏掉
     if (r.official){ const b = $('deleteAcctBtn'); if (b) b.style.display = 'none'; }
   }
+}
+// 等级：顶栏小徽章 + 大厅个人等级卡（进度条）
+function renderLevelCard(r){
+  const lv = r.lv || 0, xp = r.xp || 0, base = r.lvBase || 0, next = r.lvNext || 0;
+  const chip = $('lobbyLv');
+  if (chip){ if (lv > 0){ chip.textContent = 'Lv.' + lv; chip.style.display = ''; } else chip.style.display = 'none'; }
+  const card = $('lvCard');
+  if (!card) return;
+  if (lv <= 0){ card.style.display = 'none'; return; }   // 游客不显示等级
+  card.style.display = '';
+  const cur = Math.max(0, xp - base), need = Math.max(1, next - base);
+  const pct = Math.min(100, Math.round(cur / need * 100));
+  const fill = $('lvFill'); if (fill) fill.style.width = pct + '%';
+  const num = $('lvNum'); if (num) num.textContent = 'Lv.' + lv;
+  const bar = $('lvBar'); if (bar) bar.title = 'Lv.' + lv + ' · ' + cur + '/' + need;
+  const sub = $('lvSub'); if (sub) sub.textContent = t('lvSub', { a: fmtNum(xp), b: fmtNum(next) });
 }
 async function refreshScores(){
   const r = await api('/api/scores');
@@ -1139,12 +1156,14 @@ function escHtml(s){
 
 // 名字 + 官方徽章（off 由服务器标记）；名字单独包一层，超长时只省略名字，徽章不被裁掉
 function nameHtml(u, off){
-  return '<span class="nm-t">' + escHtml(dispName(u)) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
+  const lv = lvCache.get(u) || 0;
+  return (lv > 0 ? '<span class="lv-badge">Lv.' + lv + '</span>' : '') + '<span class="nm-t">' + escHtml(dispName(u)) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
 }
 // —— 头像 ——
 // 服务器只给「设过头像的人」发 av（小尺寸 data URL）；没设就用名字生成一个彩色首字母
 const avCache = new Map();
 const frCache = new Map();
+const lvCache = new Map();
 function avHue(u){ let h=0; for (const ch of String(u||'')) h=(h*31+ch.codePointAt(0))%360; return h; }
 function avInner(u, cls){
   const c = 'av' + (cls ? ' ' + cls : '');
@@ -1168,6 +1187,7 @@ function rememberAv(items){
     if (it.av) avCache.set(it.u, it.av);
     else if (it.av === '') avCache.delete(it.u);
     if (it.fr) frCache.set(it.u, it.fr);
+    if (it.lv) lvCache.set(it.u, it.lv);
   }
 }
 
@@ -1922,6 +1942,7 @@ curAt = _an;
   players.clear();
   for (const p of msg.players){
     players.set(p.id, { ...p });
+    if (p.lv) lvCache.set(p.name, p.lv);
     // 本地预测校正：清已确认的 seq
     if (p.id === wsPlayerId && p.seq !== undefined){
       pendingTurns = pendingTurns.filter(t => t.seq > p.seq);
@@ -1960,7 +1981,7 @@ function updateMemberList(){
     const me = p.id === wsPlayerId ? ' me' : '';
     li.className = me;
     const muteBtn = me ? '' : `<button class="mute-btn" data-pid="${p.id}" title="${mutedPeers.has(p.id) ? t('muteOff') : t('muteOn')}">${mutedPeers.has(p.id) ? '🔇' : '🔊'}</button>`;
-    li.innerHTML = `<div class="left">${avHtml(p.name, 'av-sm')}<span class="dot" style="background:${p.color}"></span><span class="nm">${escape(dispName(p.name))}${me ? escHtml(t('meSuffix')) : ''}</span>${p.mic ? '<span class="mic-tag">🎤</span>' : ''}</div><span class="right">${muteBtn}<span>${p.score}</span></span>`;
+    li.innerHTML = `<div class="left">${avHtml(p.name, 'av-sm')}<span class="dot" style="background:${p.color}"></span><span class="nm">${nameHtml(p.name)}${me ? escHtml(t('meSuffix')) : ''}</span>${p.mic ? '<span class="mic-tag">🎤</span>' : ''}</div><span class="right">${muteBtn}<span>${p.score}</span></span>`;
     el.appendChild(li);
   }
 }
