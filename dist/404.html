@@ -110,6 +110,11 @@
   document.getElementById('tDesc').textContent = s[1];
   document.getElementById('tHome').textContent = s[2];
   document.getElementById('tPlay').textContent = s[3];
+  // 手机访问就进手机版，电脑访问进电脑版
+  var ua = navigator.userAgent || '';
+  var isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+    (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ''));
+  if (isPhone) document.getElementById('tPlay').setAttribute('href', '/mobile');
   document.title = '404 · ' + s[0];
   document.getElementById('path').textContent = location.pathname + location.search;
 })();

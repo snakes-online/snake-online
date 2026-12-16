@@ -8,8 +8,14 @@
     var segs = location.pathname.split('/').filter(Boolean);
     var i = segs.indexOf('play');
     if (i < 0) i = segs.indexOf('mobile');
-    var page = (i >= 0 && segs[i] === 'mobile') ? 'mobile.html' : 'play.html';
+    // 手机访问就跳手机版，电脑访问跳电脑版；路径里明写了 /mobile 的优先
+    var ua = navigator.userAgent || '';
+    var isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+      (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ''));
+    var page = (i >= 0 && segs[i] === 'mobile') ? 'mobile.html' : (isPhone ? 'mobile.html' : 'play.html');
     var rootSegs = i >= 0 ? segs.slice(0, i) : [];
+    // 路径里没有 play/mobile 段（比如 /snake-online/foo）时，把仓库名本身当作站点根
+    if (i < 0 && segs[0] === 'snake-online') rootSegs = ['snake-online'];
     // 语言前缀（/zh-CN/play/home）不是真实目录，静态站里不能用，去掉；
     // 语言由 play.html 自己从 localStorage / 浏览器语言判断。
     if (rootSegs.length && /^[a-z]{2}(-[A-Za-z]{2,4})?$/i.test(rootSegs[rootSegs.length - 1])) rootSegs.pop();
