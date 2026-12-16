@@ -286,7 +286,7 @@ function loadUsers(){
   try {
     // x = 累计经验（每局得分累加，用来算等级）；老数据没有就按 0 算
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'?a.av:'', avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)) }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)) }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -2327,13 +2327,13 @@ async function handleApi(req, res, urlPath){
         console.log('[avatar] 拒绝', u, chk.reason || '', chk.score || '');
         return sendJSON(res, 400, {ok:false,msg:'头像没通过审核，换一张吧', key:'avatarBlocked'});
       }
-      // 先审后展示：只存「待审」，管理员通过后才真正换上去
-      a.avp = av; a.avpts = Date.now();
+      // 上传即放行（管理员很少看审核队列），同时进后台队列留档，复核不通过可下架
+      a.av = av; delete a.avp; delete a.avpts;
       pushReview(u, av, chk.skipped ? (chk.offline ? 'ai-offline' : 'no-ai')
         : (chk.review ? 'ai-review' + (chk.reason ? ':' + chk.reason : '') : 'ai-ok:' + Number(chk.score || 0).toFixed(2)));
       accounts.set(u, a);
       saveUsers();
-      return sendJSON(res, 200, {ok:true, av, pending:true});
+      return sendJSON(res, 200, {ok:true, av, pending:false});
     }
     // 清空头像不用审，直接生效（含撤销待审）
     delete a.av; delete a.avp; delete a.avpts;
