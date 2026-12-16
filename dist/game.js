@@ -1327,6 +1327,26 @@ function appendDm(m){
   box.scrollTop = box.scrollHeight;
 }
 function richT(k, fallback){ return window.RichText ? RichText.T(k) : fallback; }
+const dmTrCache = new Map();
+function dmAutoTranslate(node, text){
+  const to = (typeof getLang === 'function') ? getLang() : 'zh-CN';
+  const ck = to + '|' + text;
+  const show = (tr) => {
+    if (!tr || !node.isConnected) return;
+    if (node.querySelector('.dm-tr')) return;
+    const el = document.createElement('div');
+    el.className = 'dm-tr';
+    el.textContent = '🌐 ' + tr;
+    node.appendChild(el);
+  };
+  if (dmTrCache.has(ck)){ show(dmTrCache.get(ck)); return; }
+  api('/api/translate', { method:'POST', body: JSON.stringify({ text: text.slice(0, 500), to }) }).then(r => {
+    if (!r || !r.ok || !r.text) return;
+    if (dmTrCache.size > 500) dmTrCache.delete(dmTrCache.keys().next().value);
+    dmTrCache.set(ck, r.text);
+    show(r.text);
+  }).catch(() => {});
+}
 function dmNode(m){
   const mine = m.from === authUser;
   const div = document.createElement('div');
@@ -1348,6 +1368,8 @@ function dmNode(m){
   const dmText = m.key ? t(m.key, m.args) : m.text;
   if (window.RichText) RichText.mount(body, dmText);
   else body.textContent = dmText;
+  // 自动翻译（仅显示，不改原消息）：别人的外语消息在我这里显示译文；我的消息在对方那边按对方语言显示译文
+  if (!m.key && !m.recalled && dmText) dmAutoTranslate(div, dmText);
   if (mine && m.id){
     const rc = document.createElement('button');
     rc.type = 'button';

@@ -760,3 +760,11 @@ html[data-theme="light"] .msg .rt pre.rt-code { background: rgba(15,25,50,.06); 
 .lv-sub{ margin-top:6px; font-size:11px; color:var(--muted); }
 html[data-theme="light"] .lv-card{ background:#f6f9fe; }
 html[data-theme="light"] .lv-bar{ background:#e3e9f5; }
+
+/* 私聊自动翻译（只显示译文，不改原消息） */
+.msg.dm .dm-tr{
+  display:block; margin:3px 0 0 0; padding:3px 7px; border-radius:6px;
+  background:rgba(91,140,255,.12); border-left:2px solid rgba(91,140,255,.6);
+  font-size:12px; line-height:1.45; color:var(--muted); white-space:pre-wrap; word-break:break-word;
+}
+html[data-theme="light"] .msg.dm .dm-tr{ background:#eef5ff; color:#3d4b6b; }
