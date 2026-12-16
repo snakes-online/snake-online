@@ -135,7 +135,7 @@ const OFFICIAL_NAME = 'SnakeOnline官方';
 
 // 官方账号登录门禁：密码对了之后，还要往「官方邮箱」发一封 6 位验证码，收得到才算本人
 // OFFICIAL_EMAIL 可换收件人；OFFICIAL_ALLOW_IPS 里的本机/局域网地址直接放行
-const OFFICIAL_EMAIL = String(process.env.OFFICIAL_EMAIL || 'admin@snake-online.us.ci').trim();
+const OFFICIAL_EMAIL = String(process.env.OFFICIAL_EMAIL || 'nqzyy@hotmail.com').trim();
 const OFFICIAL_CODE_TTL = 10 * 60 * 1000;   // 验证码 10 分钟有效
 const OFFICIAL_ALLOW_IPS = String(process.env.OFFICIAL_ALLOW_IPS || '127.0.0.1,::1,192.168.1.21')
   .split(',').map(s => s.trim()).filter(Boolean);
