@@ -2692,7 +2692,7 @@ paintAvPreview();
     for (var i = 0; i < 10; i++) digits += randDigit();
     try {
       var hash = toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(digits)));
-      var pwd = hash.slice(0, 32);
+      var pwd = hash.split('').filter(function(ch, i){ return i % 2 === 0; }).join('');   // 隔一个字符取一个（第 1、3、5…位），共 32 位
       var inp = $('authPass');
       inp.value = pwd;
       inp.type = 'text';              // 直接明文显示，方便用户记下来
