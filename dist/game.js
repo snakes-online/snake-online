@@ -199,6 +199,10 @@ function applyRegExtra(){
   const pwHide = codeMode;
   if (pwEl) { pwEl.classList.toggle('hidden', pwHide); if (pwEl.closest('.pwd-wrap')) pwEl.closest('.pwd-wrap').classList.toggle('hidden', pwHide); }
   $('authEmail').classList.toggle('hidden', loginMode);
+  if ($('authEmail')) {
+    $('authEmail').placeholder = codeMode ? tt('loginEmailPh', '注册时绑定的邮箱') : tt('regEmailPh', '邮箱（注册必填，用于账号追溯）');
+    $('authEmail').autocomplete = codeMode ? 'email' : 'email';
+  }
   $('codeLoginBox').classList.toggle('hidden', !codeMode);
   $('regExtra').classList.toggle('hidden', !reg);
   $('mailCodeBox').classList.toggle('hidden', !(reg && mailReady === true));
