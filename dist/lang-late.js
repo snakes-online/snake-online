@@ -1029,18 +1029,24 @@
   var L = {
     en: {
       codeLogin:'Code login',
+      genPass:'🎲 Random password',
+      genPassDone:'🎲 Digits {d} → SHA-256 (filled in)',
       loginEmailPh:'Email you registered with',
       regEmailPh:'Email (required to sign up, used for account tracing)',
       emailNotRegistered:'This email has not been registered yet'
     },
     'zh-CN': {
       codeLogin:'验证码登录',
+      genPass:'🎲 随机推荐密码',
+      genPassDone:'🎲 数字 {d} → SHA-256（已填入）',
       loginEmailPh:'注册时绑定的邮箱',
       regEmailPh:'邮箱（注册必填，用于账号追溯）',
       emailNotRegistered:'这个邮箱还没有注册账号'
     },
     'zh-TW': {
       codeLogin:'驗證碼登入',
+      genPass:'🎲 隨機推薦密碼',
+      genPassDone:'🎲 數字 {d} → SHA-256（已填入）',
       loginEmailPh:'註冊時綁定的郵箱',
       regEmailPh:'郵箱（註冊必填，用於帳號追溯）',
       emailNotRegistered:'這個郵箱還沒有註冊帳號'

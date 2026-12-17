@@ -204,7 +204,10 @@ function applyRegExtra(){
     $('authEmail').autocomplete = codeMode ? 'email' : 'email';
   }
   $('codeLoginBox').classList.toggle('hidden', !codeMode);
-  if ($('genPassBtn')) $('genPassBtn').classList.toggle('hidden', !reg);
+  if ($('genPassBtn')){
+    $('genPassBtn').classList.toggle('hidden', !reg);
+    if ($('genPassBtn').dataset.genDone !== '1') $('genPassBtn').textContent = tt('genPass', '🎲 随机推荐密码');
+  }
   $('regExtra').classList.toggle('hidden', !reg);
   $('mailCodeBox').classList.toggle('hidden', !(reg && mailReady === true));
   $('captchaBox').classList.toggle('hidden', !(reg && mailReady === false));
@@ -2698,7 +2701,8 @@ paintAvPreview();
       inp.type = 'text';              // 直接明文显示，方便用户记下来
       var eye = inp.closest('.pwd-wrap') && inp.closest('.pwd-wrap').querySelector('.pwd-eye');
       if (eye) { eye.classList.add('on'); eye.title = '隐藏密码'; }
-      btn.textContent = '🎲 数字 ' + digits + ' → SHA-256（已填入）';
+      btn.dataset.genDone = '1';
+      btn.textContent = tt('genPassDone', '🎲 数字 {d} → SHA-256（已填入）').replace('{d}', digits);
       inp.focus();
     } catch (e) {
       inp.value = digits + digits + digits;   // 极端环境不支持 WebCrypto 时退化为 30 位数字
