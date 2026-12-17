@@ -994,24 +994,24 @@
   var L = {
     'en': {
       tutTitle:'🐍 Beginner\'s Guide', tutSkip:'Skip', tutPrev:'Back', tutNext:'Next', tutStart:'Start playing', tutBtn:'Guide',
-      tutS1T:'Control the snake', tutS1X:'Use arrow keys / WASD to move on computer, or swipe on phone.\nEat fruit to grow longer and score points.',
-      tutS2T:'Avoid collisions', tutS2X:'Hitting the wall, yourself or another player ends your round.\nEvery fruit raises your score, and your score becomes EXP after the round.',
-      tutS3T:'Rooms & items', tutS3X:'Join or create a room to play with others, and check the Top 20 ranking.\nDaily check-in gives coins and 5 EXP; coins can buy items in your backpack.',
-      tutS4T:'Friends & chat', tutS4X:'Add friends from the right side of the lobby and chat privately.\nForeign messages are auto-translated for display. Click the little 🐍 anytime to reopen this guide.'
+      tutS1T:'Start a game', tutS1X:'Pick a room here to join, or create one below to play with friends.\nUse arrow keys / WASD on computer, swipe on phone. Eat fruit to grow and score; hitting a wall, yourself or others ends the round.',
+      tutS2T:'Check in daily', tutS2X:'Click the shop button to check in: every day gives coins and 5 EXP.\nYour round score also adds EXP and levels you up.',
+      tutS3T:'Items backpack', tutS3X:'Spend coins on items here and redeem codes.\nItems you own are shown in your backpack.',
+      tutS4T:'Friends & chat', tutS4X:'Add friends and open private chat here; foreign messages are auto-translated for display.\nClick the little 🐍 at bottom-left anytime to reopen this guide.'
     },
     'zh-CN': {
       tutTitle:'🐍 新手教程', tutSkip:'跳过', tutPrev:'上一步', tutNext:'下一步', tutStart:'开始游戏', tutBtn:'教程',
-      tutS1T:'控制小蛇', tutS1X:'电脑上用方向键或 WASD 移动，手机上直接滑动屏幕。\n吃到果子会变长，同时得分。',
-      tutS2T:'别撞到东西', tutS2X:'撞墙、撞到自己或其他玩家都会淘汰。\n每局得分会累计成经验，用来提升等级。',
-      tutS3T:'房间与道具', tutS3X:'在大厅加入或创建房间和好友一起玩，右侧可以看排行榜。\n每天签到领金币和 5 点经验，金币能在道具背包里买道具。',
-      tutS4T:'好友与聊天', tutS4X:'大厅右侧可以加好友、私聊，外语消息会自动翻译显示。\n以后想再看教程，点大厅左下角的小蛇 🐍 就行。'
+      tutS1T:'开始游戏', tutS1X:'在这里选一个房间加入，或在下面创建房间和好友一起玩。\n电脑用方向键 / WASD 移动，手机滑动屏幕；吃果子变长得分，撞墙、撞自己或别人都会淘汰。',
+      tutS2T:'每日签到', tutS2X:'点右下角商店按钮可以签到，每天领金币和 5 点经验。\n每局得分也会累计成经验，用来升级。',
+      tutS3T:'道具背包', tutS3X:'在这里用金币买道具、兑换卡密。\n拥有的道具会显示在背包里。',
+      tutS4T:'好友与聊天', tutS4X:'在这里加好友、点「聊天」私聊，外语消息会自动翻译显示。\n以后想再看教程，点大厅左下角的小蛇 🐍 就行。'
     },
     'zh-TW': {
       tutTitle:'🐍 新手教學', tutSkip:'跳過', tutPrev:'上一步', tutNext:'下一步', tutStart:'開始遊戲', tutBtn:'教學',
-      tutS1T:'控制小蛇', tutS1X:'電腦上用方向鍵或 WASD 移動，手機上直接滑動螢幕。\n吃到果子會變長，同時得分。',
-      tutS2T:'別撞到東西', tutS2X:'撞牆、撞到自己或其他玩家都會淘汰。\n每局得分會累計成經驗，用來提升等級。',
-      tutS3T:'房間與道具', tutS3X:'在大廳加入或建立房間和好友一起玩，右側可以看排行榜。\n每天簽到領金幣和 5 點經驗，金幣能在道具背包裡買道具。',
-      tutS4T:'好友與聊天', tutS4X:'大廳右側可以加好友、私聊，外語訊息會自動翻譯顯示。\n以後想再看教學，點大廳左下角的小蛇 🐍 就行。'
+      tutS1T:'開始遊戲', tutS1X:'在這裡選一個房間加入，或在下面建立房間和好友一起玩。\n電腦用方向鍵 / WASD 移動，手機滑動螢幕；吃果子變長得分，撞牆、撞自己或別人都會淘汰。',
+      tutS2T:'每日簽到', tutS2X:'點右下角商店按鈕可以簽到，每天領金幣和 5 點經驗。\n每局得分也會累計成經驗，用來升級。',
+      tutS3T:'道具背包', tutS3X:'在這裡用金幣買道具、兌換卡密。\n擁有的道具會顯示在背包裡。',
+      tutS4T:'好友與聊天', tutS4X:'在這裡加好友、點「聊天」私聊，外語訊息會自動翻譯顯示。\n以後想再看教學，點大廳左下角的小蛇 🐍 就行。'
     }
   };
   var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});

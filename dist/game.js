@@ -1102,11 +1102,30 @@ function onAuthOk(user){
 let tutStep = 0;
 function tutSteps(){
   return [
-    { icon:'🎮', title: t('tutS1T'), text: t('tutS1X') },
-    { icon:'🍎', title: t('tutS2T'), text: t('tutS2X') },
-    { icon:'🏆', title: t('tutS3T'), text: t('tutS3X') },
-    { icon:'👥', title: t('tutS4T'), text: t('tutS4X') }
+    { icon:'🎮', title: t('tutS1T'), text: t('tutS1X'), target:'#roomList' },
+    { icon:'🍎', title: t('tutS2T'), text: t('tutS2X'), target:'#shopBtn' },
+    { icon:'🎒', title: t('tutS3T'), text: t('tutS3X'), target:'.bag-block' },
+    { icon:'👥', title: t('tutS4T'), text: t('tutS4X'), target:'#playerList' }
   ];
+}
+// 虚线框高亮指引：把目标元素框出来，其余区域压暗
+function tutUpdateSpot(sel){
+  const spot = $('tutSpot');
+  if (!spot) return;
+  const el = sel ? document.querySelector(sel) : null;
+  if (!el || !el.getClientRects().length){ spot.classList.add('hidden'); return; }
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2){ spot.classList.add('hidden'); return; }
+  const pad = 6;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad);
+  let w = Math.min(vw - x - 4, r.width + pad * 2);
+  let h = Math.min(vh - y - 4, r.height + pad * 2);
+  spot.style.left = x + 'px';
+  spot.style.top = y + 'px';
+  spot.style.width = w + 'px';
+  spot.style.height = h + 'px';
+  spot.classList.remove('hidden');
 }
 function tutSeenKey(){ return 'snakeTutSeen:' + (authUser || 'guest'); }
 function renderTutorial(){
@@ -1120,6 +1139,11 @@ function renderTutorial(){
   $('tutDots').innerHTML = steps.map((_, i) => '<i class="' + (i === tutStep ? 'on' : '') + '"></i>').join('');
   $('tutPrev').style.visibility = tutStep === 0 ? 'hidden' : 'visible';
   $('tutNext').textContent = tutStep === steps.length - 1 ? t('tutStart') : t('tutNext');
+  const target = st.target;
+  setTimeout(() => {
+    try { const el = target && document.querySelector(target); if (el && el.scrollIntoView) el.scrollIntoView({ block:'center', behavior:'smooth' }); } catch (_) {}
+    requestAnimationFrame(() => tutUpdateSpot(target));
+  }, 60);
 }
 function openTutorial(){
   if (!$('tutModal')) return;
@@ -1130,12 +1154,15 @@ function openTutorial(){
 function closeTutorial(){
   try { localStorage.setItem(tutSeenKey(), '1'); } catch (_) {}
   $('tutModal').classList.add('hidden');
+  if ($('tutSpot')) $('tutSpot').classList.add('hidden');
 }
 function maybeTutorial(){
   let seen = false;
   try { seen = localStorage.getItem(tutSeenKey()) === '1'; } catch (_) {}
   if (!seen) openTutorial();
 }
+window.addEventListener('resize', () => { const m = $('tutModal'); if (m && !m.classList.contains('hidden')) tutUpdateSpot(tutSteps()[tutStep].target); });
+window.addEventListener('scroll', () => { const m = $('tutModal'); if (m && !m.classList.contains('hidden')) tutUpdateSpot(tutSteps()[tutStep].target); }, true);
 if ($('tutBtn')) $('tutBtn').addEventListener('click', openTutorial);
 if ($('tutSkip')) $('tutSkip').addEventListener('click', closeTutorial);
 if ($('tutPrev')) $('tutPrev').addEventListener('click', () => { tutStep--; renderTutorial(); });

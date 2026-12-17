@@ -795,3 +795,19 @@ html[data-theme="light"] .msg.dm .dm-tr{ background:#eef5ff; color:#3d4b6b; }
 .tut-btn.ghost{ background:rgba(12,17,34,.6); color:var(--muted,#a7b0d0); border:1px solid var(--line,rgba(122,142,224,.25)); }
 html[data-theme="light"] .tut-fab{ background:#fff; color:#243154; }
 html[data-theme="light"] .tut-step-text{ color:#5a6688; }
+
+/* 新手教程：虚线高亮框 + 压暗其余区域 */
+.modal-mask.tut-mask{
+  background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;
+  align-items:flex-end; padding-bottom:22px;
+}
+.tut-spot{
+  position:fixed; z-index:1; pointer-events:none; border-radius:12px;
+  border:2.5px dashed #7dd3fc;
+  box-shadow:0 0 0 9999px rgba(4,7,18,.68), 0 0 18px rgba(125,211,252,.75), inset 0 0 12px rgba(125,211,252,.25);
+  animation:tutSpotPulse 1.6s ease-in-out infinite;
+  transition:left .22s ease, top .22s ease, width .22s ease, height .22s ease;
+}
+.tut-mask .tut-card{ position:relative; z-index:2; }
+@keyframes tutSpotPulse{ 0%,100%{ border-color:#7dd3fc; } 50%{ border-color:#fde68a; } }
+html[data-theme="light"] .tut-spot{ box-shadow:0 0 0 9999px rgba(20,30,55,.45), 0 0 16px rgba(91,140,255,.6); }
