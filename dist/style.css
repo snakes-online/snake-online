@@ -827,3 +827,23 @@ html[data-theme="light"] .tut-spot{ box-shadow:0 0 0 9999px rgba(20,30,55,.45), 
 .pwd-eye svg{ width:16px; height:16px; display:block; }
 .pwd-eye.on{ opacity:.9; color:var(--muted,#8b93b5) !important; }
 .set-row .pwd-wrap, .auth-body .pwd-wrap{ flex:1; min-width:0; }
+
+/* 浏览器自动填充时保持原来的深色/浅色外观，不变成白底 */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text, #e9eeff) !important;
+  caret-color: var(--text, #e9eeff);
+  -webkit-box-shadow: 0 0 0 1000px #11162a inset !important;
+  box-shadow: 0 0 0 1000px #11162a inset !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+html[data-theme="light"] input:-webkit-autofill,
+html[data-theme="light"] input:-webkit-autofill:hover,
+html[data-theme="light"] input:-webkit-autofill:focus,
+html[data-theme="light"] input:-webkit-autofill:active {
+  -webkit-text-fill-color: #1b2436 !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+}
