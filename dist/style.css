@@ -768,3 +768,30 @@ html[data-theme="light"] .lv-bar{ background:#e3e9f5; }
   font-size:12px; line-height:1.45; color:var(--muted); white-space:pre-wrap; word-break:break-word;
 }
 html[data-theme="light"] .msg.dm .dm-tr{ background:#eef5ff; color:#3d4b6b; }
+
+/* 新手教程 */
+.tut-fab{
+  position:fixed; left:18px; bottom:18px; z-index:45; display:inline-flex; align-items:center; gap:4px;
+  padding:8px 12px; border-radius:999px; border:1px solid rgba(122,142,224,.35);
+  background:rgba(24,31,58,.92); color:var(--text,#e9eeff); font-size:13px; font-weight:700; cursor:pointer;
+  box-shadow:0 8px 22px rgba(0,0,0,.35); transition:transform .15s, border-color .15s;
+}
+.tut-fab:hover{ transform:translateY(-2px); border-color:var(--accent,#5b8cff); }
+.tut-card{ max-width:440px; width:92vw; }
+.tut-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.tut-title{ font-weight:800; font-size:15px; }
+.tut-skip{ border:none; background:transparent; color:var(--muted,#8b93b5); cursor:pointer; font-size:13px; text-decoration:underline; padding:4px 2px; }
+.tut-skip:hover{ color:var(--text,#e9eeff); }
+.tut-body{ text-align:center; padding:8px 4px 4px; }
+.tut-emoji{ font-size:46px; line-height:1.2; margin-bottom:6px; }
+.tut-step-title{ font-size:16px; margin:0 0 8px; }
+.tut-step-text{ font-size:13.5px; line-height:1.7; color:var(--muted,#a7b0d0); margin:0; }
+.tut-foot{ display:flex; align-items:center; justify-content:space-between; margin-top:16px; gap:10px; }
+.tut-dots{ display:inline-flex; gap:6px; }
+.tut-dots i{ width:7px; height:7px; border-radius:50%; background:rgba(122,142,224,.28); display:block; }
+.tut-dots i.on{ background:var(--accent,#5b8cff); }
+.tut-actions{ display:inline-flex; gap:8px; }
+.tut-btn{ border:none; border-radius:8px; padding:7px 14px; font-size:13px; font-weight:700; cursor:pointer; background:linear-gradient(135deg,var(--accent,#5b8cff),#7c5bff); color:#fff; }
+.tut-btn.ghost{ background:rgba(12,17,34,.6); color:var(--muted,#a7b0d0); border:1px solid var(--line,rgba(122,142,224,.25)); }
+html[data-theme="light"] .tut-fab{ background:#fff; color:#243154; }
+html[data-theme="light"] .tut-step-text{ color:#5a6688; }

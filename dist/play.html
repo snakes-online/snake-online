@@ -267,6 +267,25 @@ body.solo-local #soloItems{display:flex}
       </div>
       </div>
     </div>
+    <button id="tutBtn" class="tut-fab" type="button" title="新手教程">🐍<span data-i18n="tutBtn">教程</span></button>
+  </div>
+
+  <!-- ============ 新手教程 ============ -->
+  <div id="tutModal" class="modal-mask hidden">
+    <div class="modal-card tut-card">
+      <div class="tut-head">
+        <span class="tut-title" data-i18n="tutTitle">🐍 新手教程</span>
+        <button id="tutSkip" class="tut-skip" type="button" data-i18n="tutSkip">跳过</button>
+      </div>
+      <div id="tutBody" class="tut-body"></div>
+      <div class="tut-foot">
+        <span id="tutDots" class="tut-dots"></span>
+        <div class="tut-actions">
+          <button id="tutPrev" class="tut-btn ghost" type="button" data-i18n="tutPrev">上一步</button>
+          <button id="tutNext" class="tut-btn" type="button" data-i18n="tutNext">下一步</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ============ 设置（登录后可从大厅打开） ============ -->

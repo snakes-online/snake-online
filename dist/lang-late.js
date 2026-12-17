@@ -988,6 +988,40 @@
   }
 })();
 
+/* 补丁 14：新手教程 */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      tutTitle:'🐍 Beginner\'s Guide', tutSkip:'Skip', tutPrev:'Back', tutNext:'Next', tutStart:'Start playing', tutBtn:'Guide',
+      tutS1T:'Control the snake', tutS1X:'Use arrow keys / WASD to move on computer, or swipe on phone.\nEat fruit to grow longer and score points.',
+      tutS2T:'Avoid collisions', tutS2X:'Hitting the wall, yourself or another player ends your round.\nEvery fruit raises your score, and your score becomes EXP after the round.',
+      tutS3T:'Rooms & items', tutS3X:'Join or create a room to play with others, and check the Top 20 ranking.\nDaily check-in gives coins and 5 EXP; coins can buy items in your backpack.',
+      tutS4T:'Friends & chat', tutS4X:'Add friends from the right side of the lobby and chat privately.\nForeign messages are auto-translated for display. Click the little 🐍 anytime to reopen this guide.'
+    },
+    'zh-CN': {
+      tutTitle:'🐍 新手教程', tutSkip:'跳过', tutPrev:'上一步', tutNext:'下一步', tutStart:'开始游戏', tutBtn:'教程',
+      tutS1T:'控制小蛇', tutS1X:'电脑上用方向键或 WASD 移动，手机上直接滑动屏幕。\n吃到果子会变长，同时得分。',
+      tutS2T:'别撞到东西', tutS2X:'撞墙、撞到自己或其他玩家都会淘汰。\n每局得分会累计成经验，用来提升等级。',
+      tutS3T:'房间与道具', tutS3X:'在大厅加入或创建房间和好友一起玩，右侧可以看排行榜。\n每天签到领金币和 5 点经验，金币能在道具背包里买道具。',
+      tutS4T:'好友与聊天', tutS4X:'大厅右侧可以加好友、私聊，外语消息会自动翻译显示。\n以后想再看教程，点大厅左下角的小蛇 🐍 就行。'
+    },
+    'zh-TW': {
+      tutTitle:'🐍 新手教學', tutSkip:'跳過', tutPrev:'上一步', tutNext:'下一步', tutStart:'開始遊戲', tutBtn:'教學',
+      tutS1T:'控制小蛇', tutS1X:'電腦上用方向鍵或 WASD 移動，手機上直接滑動螢幕。\n吃到果子會變長，同時得分。',
+      tutS2T:'別撞到東西', tutS2X:'撞牆、撞到自己或其他玩家都會淘汰。\n每局得分會累計成經驗，用來提升等級。',
+      tutS3T:'房間與道具', tutS3X:'在大廳加入或建立房間和好友一起玩，右側可以看排行榜。\n每天簽到領金幣和 5 點經驗，金幣能在道具背包裡買道具。',
+      tutS4T:'好友與聊天', tutS4X:'大廳右側可以加好友、私聊，外語訊息會自動翻譯顯示。\n以後想再看教學，點大廳左下角的小蛇 🐍 就行。'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
+
 /* 英式英语：i18n.js 的补丁表在它之后还会被本文件补上，
  * 所以在最后按「英文 + 英式替换」重建一次 en-GB，避免漏 key 回落到中文 */
 (function(){

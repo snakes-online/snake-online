@@ -1092,9 +1092,58 @@ function onAuthOk(user){
   loadBag();   // WS 鉴权通过后再刷一次背包，避免登录瞬间那次请求失败后一直显示「登录后显示」
   refreshRooms();
   if (window.Router) Router.ready(true);
+  // 新手教程：首次进入（含刚注册）自动打开一次；老账号没看过的也弹一次
+  if (!isGuestUser) setTimeout(maybeTutorial, 500);
   // 深链：#settings 直接打开设置面板
   if (location.hash === '#settings') setTimeout(() => { try { openSettings(); } catch(_){} }, 300);
 }
+
+// —— 新手教程 ——
+let tutStep = 0;
+function tutSteps(){
+  return [
+    { icon:'🎮', title: t('tutS1T'), text: t('tutS1X') },
+    { icon:'🍎', title: t('tutS2T'), text: t('tutS2X') },
+    { icon:'🏆', title: t('tutS3T'), text: t('tutS3X') },
+    { icon:'👥', title: t('tutS4T'), text: t('tutS4X') }
+  ];
+}
+function tutSeenKey(){ return 'snakeTutSeen:' + (authUser || 'guest'); }
+function renderTutorial(){
+  const steps = tutSteps();
+  if (tutStep < 0) tutStep = 0;
+  if (tutStep > steps.length - 1) tutStep = steps.length - 1;
+  const st = steps[tutStep];
+  $('tutBody').innerHTML = '<div class="tut-emoji">' + st.icon + '</div>' +
+    '<h3 class="tut-step-title">' + escHtml(st.title) + '</h3>' +
+    '<p class="tut-step-text">' + escHtml(st.text).replace(/\n/g, '<br>') + '</p>';
+  $('tutDots').innerHTML = steps.map((_, i) => '<i class="' + (i === tutStep ? 'on' : '') + '"></i>').join('');
+  $('tutPrev').style.visibility = tutStep === 0 ? 'hidden' : 'visible';
+  $('tutNext').textContent = tutStep === steps.length - 1 ? t('tutStart') : t('tutNext');
+}
+function openTutorial(){
+  if (!$('tutModal')) return;
+  tutStep = 0;
+  $('tutModal').classList.remove('hidden');
+  renderTutorial();
+}
+function closeTutorial(){
+  try { localStorage.setItem(tutSeenKey(), '1'); } catch (_) {}
+  $('tutModal').classList.add('hidden');
+}
+function maybeTutorial(){
+  let seen = false;
+  try { seen = localStorage.getItem(tutSeenKey()) === '1'; } catch (_) {}
+  if (!seen) openTutorial();
+}
+if ($('tutBtn')) $('tutBtn').addEventListener('click', openTutorial);
+if ($('tutSkip')) $('tutSkip').addEventListener('click', closeTutorial);
+if ($('tutPrev')) $('tutPrev').addEventListener('click', () => { tutStep--; renderTutorial(); });
+if ($('tutNext')) $('tutNext').addEventListener('click', () => {
+  const steps = tutSteps();
+  if (tutStep >= steps.length - 1) closeTutorial();
+  else { tutStep++; renderTutorial(); }
+});
 
 // 好友/玩家面板定时刷新：WS 推送可能因为断线或页面在后台而错过，靠轮询兜底
 let socialTimer = null;
