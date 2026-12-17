@@ -847,3 +847,12 @@ html[data-theme="light"] input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
   box-shadow: 0 0 0 1000px #ffffff inset !important;
 }
+
+/* 注册页「随机推荐密码」按钮 */
+.auth-body button.gen-pass-btn{
+  width:auto !important; min-width:0 !important; padding:4px 10px !important; margin:-2px 0 10px auto !important;
+  display:block; font-size:12px !important; font-weight:600 !important; border-radius:8px !important;
+  background:rgba(91,140,255,.12) !important; color:var(--accent) !important; box-shadow:none !important;
+  border:1px solid rgba(91,140,255,.25) !important; line-height:1.4;
+}
+.auth-body button.gen-pass-btn:hover{ transform:none !important; background:rgba(91,140,255,.2) !important; box-shadow:none !important; }

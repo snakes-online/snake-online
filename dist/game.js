@@ -204,6 +204,7 @@ function applyRegExtra(){
     $('authEmail').autocomplete = codeMode ? 'email' : 'email';
   }
   $('codeLoginBox').classList.toggle('hidden', !codeMode);
+  if ($('genPassBtn')) $('genPassBtn').classList.toggle('hidden', !reg);
   $('regExtra').classList.toggle('hidden', !reg);
   $('mailCodeBox').classList.toggle('hidden', !(reg && mailReady === true));
   $('captchaBox').classList.toggle('hidden', !(reg && mailReady === false));
@@ -2672,4 +2673,36 @@ paintAvPreview();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+
+// 注册推荐密码：随机取 10 个 0-9 数字 → SHA-256 → 截取 32 位十六进制作为密码
+(function(){
+  if (!$('genPassBtn') || !$('authPass')) return;
+  function randDigit(){
+    var a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return String(a[0] % 10);
+  }
+  function toHex(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  $('genPassBtn').addEventListener('click', async function(){
+    var btn = this;
+    var digits = '';
+    for (var i = 0; i < 10; i++) digits += randDigit();
+    try {
+      var hash = toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(digits)));
+      var pwd = hash.slice(0, 32);
+      var inp = $('authPass');
+      inp.value = pwd;
+      inp.type = 'text';              // 直接明文显示，方便用户记下来
+      var eye = inp.closest('.pwd-wrap') && inp.closest('.pwd-wrap').querySelector('.pwd-eye');
+      if (eye) { eye.classList.add('on'); eye.title = '隐藏密码'; }
+      btn.textContent = '🎲 数字 ' + digits + ' → SHA-256（已填入）';
+      inp.focus();
+    } catch (e) {
+      inp.value = digits + digits + digits;   // 极端环境不支持 WebCrypto 时退化为 30 位数字
+      inp.type = 'text';
+    }
+  });
 })();
