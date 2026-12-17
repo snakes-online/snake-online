@@ -815,10 +815,15 @@ html[data-theme="light"] .tut-spot{ box-shadow:0 0 0 9999px rgba(20,30,55,.45), 
 /* 密码框显示/隐藏（右上角小眼睛，参照 Resend 登录框） */
 .pwd-wrap{ position:relative; display:block; width:100%; }
 .pwd-wrap input{ width:100%; box-sizing:border-box; padding-right:34px !important; }
-.pwd-eye{ position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:transparent;
-  color:var(--muted,#8b93b5); cursor:pointer; line-height:0; padding:2px; border-radius:4px; opacity:.7;
+.auth-body button.pwd-eye, .auth-foot button.pwd-eye, .set-row button.pwd-eye, .row button.pwd-eye, button.pwd-eye{
+  position:absolute !important; right:8px !important; top:50% !important; left:auto !important; bottom:auto !important;
+  transform:translateY(-50%) !important; width:22px !important; height:22px !important; min-width:0 !important;
+  margin:0 !important; padding:2px !important; border:0 !important; border-radius:4px !important;
+  background:transparent !important; box-shadow:none !important; filter:none !important;
+  color:var(--muted,#8b93b5); cursor:pointer; line-height:0; opacity:.7;
   display:flex; align-items:center; justify-content:center; }
+.auth-body button.pwd-eye:hover, .auth-foot button.pwd-eye:hover, .set-row button.pwd-eye:hover, .row button.pwd-eye:hover{
+  transform:translateY(-50%) !important; box-shadow:none !important; filter:none !important; opacity:1; color:var(--text,#fff); }
 .pwd-eye svg{ width:16px; height:16px; display:block; }
-.pwd-eye:hover{ opacity:1; color:var(--text,#fff); }
-.pwd-eye.on{ opacity:.9; color:var(--muted,#8b93b5); }
+.pwd-eye.on{ opacity:.9; color:var(--muted,#8b93b5) !important; }
 .set-row .pwd-wrap, .auth-body .pwd-wrap{ flex:1; min-width:0; }
