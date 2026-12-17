@@ -4,8 +4,8 @@
  * 圣诞，同一刻北京可能已经是 12/26）：
  *   圣诞 12/23–12/26 · 元旦 12/30–1/2 · 情人节 2/14 · 万圣 10/30–11/1
  *   愚人节 4/1（方向键反转）
- *   中文界面额外：春节（除夕到初五）· 儿童节 6/1 · 国庆 10/1–10/7
- *   外语界面额外：复活节（Good Friday–Easter Monday）· 感恩节（11 月第 4 个周四 + 黑五）
+ *   其他节日（所有语言一致）：春节（除夕到初五）· 儿童节 6/1 · 国庆 10/1–10/7
+ *   复活节（Good Friday–Easter Monday）· 感恩节（11 月第 4 个周四 + 黑五）
  *
  * 效果只动外观和愚人节的操作，不碰玩法数据：
  *   1. 登录/大厅飘落粒子（对局里不飘，免得挡视线）
@@ -95,7 +95,7 @@
     return d.getDate() === fourthThu || d.getDate() === fourthThu + 1;   // 感恩节 + 黑五
   }
 
-  function pickTheme(d, cn) {
+  function pickTheme(d) {
     var m = d.getMonth() + 1, day = d.getDate();
     if (m === 4 && day === 1) return 'april';
     if (m === 12 && day >= 23 && day <= 26) return 'xmas';
@@ -103,11 +103,11 @@
     if (m === 2 && day === 14) return 'valentine';
     if (m === 10 && day >= 30) return 'halloween';
     if (m === 11 && day === 1) return 'halloween';
-    if (cn && m === 6 && day === 1) return 'kids';
-    if (cn && m === 10 && day >= 1 && day <= 7) return 'national';
-    if (cn && isSpring(d)) return 'spring';
-    if (!cn && isEaster(d)) return 'easter';
-    if (!cn && isThanksgiving(d)) return 'thanksgiving';
+    if (m === 6 && day === 1) return 'kids';
+    if (m === 10 && day >= 1 && day <= 7) return 'national';
+    if (isSpring(d)) return 'spring';
+    if (isEaster(d)) return 'easter';
+    if (isThanksgiving(d)) return 'thanksgiving';
     return null;
   }
 
@@ -123,7 +123,7 @@
 
   var id = null, theme = THEMES.xmas;
   function resolve() {
-    var next = forced === 'none' ? null : (forced && THEMES[forced] ? forced : pickTheme(today(), isCN()));
+    var next = forced === 'none' ? null : (forced && THEMES[forced] ? forced : pickTheme(today()));
     id = next;
     theme = next ? THEMES[next] : THEMES.xmas;
     return next;
@@ -448,7 +448,7 @@
     pick: function (iso) {
       var p = String(iso || '').split('-');
       var d = p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : new Date();
-      return pickTheme(d, isCN());
+      return pickTheme(d);
     },
     stop: function () { cancelAnimationFrame(raf); if (cv) cv.remove(); cv = cctx = null; }
   };
