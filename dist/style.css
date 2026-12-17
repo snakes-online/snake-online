@@ -811,3 +811,12 @@ html[data-theme="light"] .tut-step-text{ color:#5a6688; }
 .tut-mask .tut-card{ position:relative; z-index:2; }
 @keyframes tutSpotPulse{ 0%,100%{ border-color:#7dd3fc; } 50%{ border-color:#fde68a; } }
 html[data-theme="light"] .tut-spot{ box-shadow:0 0 0 9999px rgba(20,30,55,.45), 0 0 16px rgba(91,140,255,.6); }
+
+/* 密码框显示/隐藏 */
+.pwd-wrap{ position:relative; display:block; width:100%; }
+.pwd-wrap input{ width:100%; box-sizing:border-box; padding-right:40px !important; }
+.pwd-eye{ position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:transparent;
+  color:var(--muted,#9aa6cc); cursor:pointer; font-size:16px; line-height:1; padding:4px 6px; border-radius:6px; }
+.pwd-eye:hover{ color:var(--text,#fff); }
+.pwd-eye.on{ color:var(--accent,#5b8cff); }
+.set-row .pwd-wrap, .auth-body .pwd-wrap{ flex:1; min-width:0; }

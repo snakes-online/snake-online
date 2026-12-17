@@ -2587,3 +2587,33 @@ if ($('avFile')) $('avFile').addEventListener('change', async e => {
 if ($('avResetBtn')) $('avResetBtn').addEventListener('click', () => saveAvatar(''));
 document.addEventListener('snakelangchange', () => paintAvPreview());
 paintAvPreview();
+
+// 密码框显示/隐藏切换（👁）
+(function(){
+  function enhancePwd(inp){
+    if (!inp || inp.dataset.pwdEye) return;
+    inp.dataset.pwdEye = '1';
+    var wrap = document.createElement('div');
+    wrap.className = 'pwd-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'pwd-eye'; btn.textContent = '👁';
+    btn.title = '显示密码'; btn.setAttribute('aria-label', '显示密码');
+    wrap.appendChild(btn);
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁';
+      btn.title = show ? '隐藏密码' : '显示密码';
+      btn.setAttribute('aria-label', btn.title);
+      btn.classList.toggle('on', show);
+    });
+  }
+  function init(){
+    Array.prototype.forEach.call(document.querySelectorAll('input[type="password"]'), enhancePwd);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

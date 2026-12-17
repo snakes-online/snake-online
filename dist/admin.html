@@ -75,6 +75,7 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
   .stats { gap:12px; font-size:12px; }
   li { flex-wrap:wrap; }
 }
+.pwd-wrap{position:relative;display:block;width:100%;flex:1;min-width:160px}.pwd-wrap input{width:100%;box-sizing:border-box;padding-right:40px!important}.pwd-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8b93b5;cursor:pointer;font-size:16px;padding:4px 6px;line-height:1}.pwd-eye.on{color:#5b8cff}
 </style>
 </head>
 <body>
@@ -836,6 +837,37 @@ function applyHashTab(){
   if (tabEl && !$('adWrap').classList.contains('hidden')) tabEl.click();
 }
 window.addEventListener('hashchange', applyHashTab);
+
+// 密码框显示/隐藏切换（👁）
+(function(){
+  function enhancePwd(inp){
+    if (!inp || inp.dataset.pwdEye) return;
+    inp.dataset.pwdEye = '1';
+    var wrap = document.createElement('div');
+    wrap.className = 'pwd-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'pwd-eye'; btn.textContent = '👁';
+    btn.title = '显示密码'; btn.setAttribute('aria-label', '显示密码');
+    wrap.appendChild(btn);
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁';
+      btn.title = show ? '隐藏密码' : '显示密码';
+      btn.setAttribute('aria-label', btn.title);
+      btn.classList.toggle('on', show);
+    });
+  }
+  function init(){
+    Array.prototype.forEach.call(document.querySelectorAll('input[type="password"]'), enhancePwd);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
 </script>
 </body>
 </html>
