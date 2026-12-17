@@ -120,14 +120,22 @@ body.solo-local #soloItems{display:flex}
       <p class="feedback-line">🐞 <span data-i18n="feedback">Bug 反馈</span>：<a href="mailto:admin@snake-online.pc.ci">admin@snake-online.pc.ci</a></p>
       <div class="auth-tabs">
         <button class="tab active" data-tab="login" data-i18n="login">登录</button>
+        <button class="tab" data-tab="code" data-i18n="codeLogin">验证码登录</button>
         <button class="tab" data-tab="register" data-i18n="register">注册</button>
       </div>
       <button id="bgmBtn2" type="button" class="ghost-btn bgm-btn" style="display:block;margin:6px auto 12px">🎵 音乐：开</button>
       <div class="auth-body">
         <input id="authUser" maxlength="16" placeholder="用户名（字母/数字/中文）" data-i18n-ph="username" autocomplete="username">
         <input id="authPass" type="password" maxlength="32" placeholder="密码（4-32 位）" data-i18n-ph="password" autocomplete="current-password">
+        <input id="authEmail" class="hidden" type="email" maxlength="100" placeholder="邮箱（注册必填，用于账号追溯）" data-i18n-ph="email" autocomplete="email">
+        <div id="codeLoginBox" class="hidden">
+          <div class="code-row">
+            <input id="loginCode" maxlength="6" inputmode="numeric" placeholder="6 位验证码" data-i18n-ph="code6" autocomplete="one-time-code">
+            <button id="loginSendBtn" type="button">发送验证码</button>
+          </div>
+          <p id="loginCodeTip" class="muted"></p>
+        </div>
         <div id="regExtra" class="hidden">
-          <input id="authEmail" type="email" maxlength="100" placeholder="邮箱（注册必填，用于账号追溯）" data-i18n-ph="email" autocomplete="email">
           <div id="mailCodeBox" class="hidden">
             <div class="code-row">
               <input id="authCode" maxlength="6" inputmode="numeric" placeholder="6 位验证码" data-i18n-ph="code6">

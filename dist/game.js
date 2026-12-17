@@ -165,9 +165,9 @@ window.SNAKE = { api, token: () => authToken, user: () => authUser, isGuest: () 
 // —— 登录/注册标签切换 ——
 let authTab = 'login';
 function setAuthTab(tab){
-  authTab = tab === 'register' ? 'register' : 'login';
+  authTab = tab === 'register' ? 'register' : (tab === 'code' ? 'code' : 'login');
   document.querySelectorAll('.auth-tabs .tab').forEach(x => x.classList.toggle('active', x.dataset.tab === authTab));
-  if ($('authBtn')) $('authBtn').textContent = authTab === 'login' ? t('login') : t('register');
+  if ($('authBtn')) $('authBtn').textContent = authTab === 'login' ? t('login') : (authTab === 'code' ? tt('codeLogin', '验证码登录') : t('register'));
   if ($('authErr')) $('authErr').textContent = '';
   applyRegExtra();
   if ($('authPass')) $('authPass').autocomplete = authTab === 'login' ? 'current-password' : 'new-password';
@@ -191,7 +191,15 @@ const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A
 let captchaId = '';
 function applyRegExtra(){
   const reg = authTab === 'register';
+  const codeMode = authTab === 'code';
+  const loginMode = authTab === 'login';
   // 邮箱一直是必填（用于封号追溯）；验证码行只在邮件服务真的可用时才出现
+  $('authUser').classList.toggle('hidden', codeMode);
+  const pwEl = $('authPass');
+  const pwHide = codeMode;
+  if (pwEl) { pwEl.classList.toggle('hidden', pwHide); if (pwEl.closest('.pwd-wrap')) pwEl.closest('.pwd-wrap').classList.toggle('hidden', pwHide); }
+  $('authEmail').classList.toggle('hidden', loginMode);
+  $('codeLoginBox').classList.toggle('hidden', !codeMode);
   $('regExtra').classList.toggle('hidden', !reg);
   $('mailCodeBox').classList.toggle('hidden', !(reg && mailReady === true));
   $('captchaBox').classList.toggle('hidden', !(reg && mailReady === false));
@@ -248,6 +256,41 @@ $('sendCodeBtn').addEventListener('click', async () => {
         clearInterval(codeTimer);
         btn.disabled = false; btn.textContent = t('resend');
       } else btn.textContent = t('seconds', { n: codeLeft });
+    }, 1000);
+  } catch (e){
+    $('authErr').textContent = t('errCodeNet');
+    btn.disabled = false; btn.textContent = t('sendCode');
+  }
+});
+
+// —— 验证码登录：发送邮箱验证码（60 秒冷却）——
+let loginCodeLeft = 0, loginCodeTimer = null;
+if ($('loginSendBtn')) $('loginSendBtn').addEventListener('click', async () => {
+  if (loginCodeLeft > 0) return;
+  const email = $('authEmail').value.trim();
+  const btn = $('loginSendBtn');
+  if (!email) { $('authErr').textContent = t('errEmail'); return; }
+  if (!EMAIL_RE.test(email)) { $('authErr').textContent = t('errEmailFormat'); return; }
+  $('authErr').textContent = '';
+  $('loginCodeTip').textContent = '';
+  btn.disabled = true; btn.textContent = t('sending');
+  try {
+    const r = await api('/api/login-code/send', { method:'POST', body: JSON.stringify({ email }) });
+    if (!r.ok){
+      $('authErr').textContent = errMsg(r, t('sendFailed'));
+      btn.disabled = false; btn.textContent = t('sendCode');
+      return;
+    }
+    $('loginCodeTip').textContent = r.msg || t('codeSent', { email });
+    loginCodeLeft = 60;
+    btn.textContent = t('seconds', { n: loginCodeLeft });
+    clearInterval(loginCodeTimer);
+    loginCodeTimer = setInterval(() => {
+      loginCodeLeft--;
+      if (loginCodeLeft <= 0){
+        clearInterval(loginCodeTimer);
+        btn.disabled = false; btn.textContent = t('resend');
+      } else btn.textContent = t('seconds', { n: loginCodeLeft });
     }, 1000);
   } catch (e){
     $('authErr').textContent = t('errCodeNet');
@@ -564,6 +607,7 @@ async function doAuthAction(){
   const p = $('authPass').value;
   const email = $('authEmail') ? $('authEmail').value.trim() : '';
   const code = $('authCode') ? $('authCode').value.trim() : '';
+  const lcode = $('loginCode') ? $('loginCode').value.trim() : '';
   const captcha = $('captchaInput').value.trim();
   const cap = capFields();
   $('authErr').textContent = '';
@@ -581,6 +625,11 @@ async function doAuthAction(){
       : tt('hcNeed', '请先完成上方的人机验证');
     return;
   }
+  if (authTab === 'code'){
+    if (!email) { $('authErr').textContent = t('errEmailRequired'); return; }
+    if (!EMAIL_RE.test(email)) { $('authErr').textContent = t('errEmailFormat'); return; }
+    if (!lcode) { $('authErr').textContent = t('errNeedCode'); return; }
+  }
   if (authTab === 'register'){
     if (!email) { $('authErr').textContent = t('errEmailRequired'); return; }
     if (!EMAIL_RE.test(email)) { $('authErr').textContent = t('errEmailFormat'); return; }
@@ -589,8 +638,8 @@ async function doAuthAction(){
     if (!$('agreeBox').checked){ $('authErr').textContent = t('errAgree'); return; }
   }
   try {
-    const r = await api(authTab === 'login' ? '/api/login' : '/api/register', {
-      method:'POST', body: JSON.stringify(authTab === 'login' ? {u, p, ...cap} : {u, p, email, code, cid: captchaId, captcha, ...cap, agree: true})
+    const r = await api(authTab === 'login' ? '/api/login' : (authTab === 'code' ? '/api/login-code' : '/api/register'), {
+      method:'POST', body: JSON.stringify(authTab === 'login' ? {u, p, ...cap} : (authTab === 'code' ? {email, code: lcode, ...cap} : {u, p, email, code, cid: captchaId, captcha, ...cap, agree: true}))
     });
     // 官方账号：密码对了，服务端已往官方邮箱发验证码，这里弹窗让人填
     if (r && r.needOfficialCode){
@@ -612,7 +661,7 @@ async function doAuthAction(){
       if (authTab === 'register' && mailReady === false) refreshCaptcha();
       return;
     }
-    if (authTab === 'login') {
+    if (authTab === 'login' || authTab === 'code') {
       authToken = r.token; authUser = r.user;
       localStorage.setItem('snakeToken', authToken);
       localStorage.setItem('snakeUser', authUser);
@@ -2192,7 +2241,7 @@ let myBest = 0, lastRooms = [], lastRank = [], roomsLoaded = false;
 function refreshI18nText(){
   if (window.applyI18n) applyI18n(document);
   const cap = $('captchaImg'); if (cap) cap.alt = t('captchaAlt');
-  const authBtn = $('authBtn'); if (authBtn) authBtn.textContent = authTab === 'login' ? t('login') : t('register');
+  const authBtn = $('authBtn'); if (authBtn) authBtn.textContent = authTab === 'login' ? t('login') : (authTab === 'code' ? tt('codeLogin', '验证码登录') : t('register'));
   const codeBtn = $('sendCodeBtn');
   if (codeBtn && !codeBtn.disabled && codeLeft <= 0) codeBtn.textContent = t('sendCode');
   if ($('lobbyBest')) $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
@@ -2597,7 +2646,7 @@ paintAvPreview();
     if (!inp || inp.dataset.pwdEye) return;
     inp.dataset.pwdEye = '1';
     var wrap = document.createElement('div');
-    wrap.className = 'pwd-wrap';
+    wrap.className = 'pwd-wrap' + (inp.classList.contains('hidden') ? ' hidden' : '');
     inp.parentNode.insertBefore(wrap, inp);
     wrap.appendChild(inp);
     var btn = document.createElement('button');

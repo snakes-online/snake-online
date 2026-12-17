@@ -488,6 +488,7 @@ function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 //  注册验证码（只存在内存里，10 分钟过期，服务器重启就失效）
 // ============================================================
 const emailCodes = new Map();     // email -> { code, exp }
+const loginCodes = new Map();     // email -> { u, code, exp, tries }
 const resetCodes = new Map();     // username -> { code, exp, tries } —— 重置密码用
 const codeCooldown = new Map();   // email -> 上次发送时间
 const CODE_TTL = 10 * 60 * 1000;
@@ -2108,6 +2109,74 @@ async function handleApi(req, res, urlPath){
     }
     mailBrokenUntil = 0;
     return sendJSON(res, 200, {ok:true, msg:'验证码已发到邮箱，10 分钟内有效'});
+  }
+  // 发送登录验证码：邮箱 → 6 位数字，10 分钟有效（验证码登录）
+  if (req.method === 'POST' && urlPath === '/api/login-code/send'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const email = normalizeEmail(body.email);
+    if (!EMAIL_RE.test(email)) return sendJSON(res, 400, {ok:false,msg:'邮箱格式不对，要像 abc@example.com 这样', key:'emailBad'});
+    let target = '';
+    for (const [name, a] of accounts) if (a.email === email) { target = name; break; }
+    if (!target) return sendJSON(res, 404, {ok:false,msg:'这个邮箱还没有注册账号', key:'emailNotRegistered'});
+    if (bannedHit(email, clientIp(req))) return sendJSON(res, 403, {ok:false,msg:'这个账号已被封禁，不能登录', key:'bannedMsg'});
+    if (!mailUsable()) return sendJSON(res, 503, {ok:false,msg:'邮箱服务暂时不可用，请用密码登录', key:'mailDown'});
+    const key = 'login:' + email;
+    const last = codeCooldown.get(key) || 0;
+    if (Date.now() - last < CODE_GAP){
+      return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) + ' 秒后再试', key:'tooFast', args:{ n: Math.ceil((CODE_GAP - (Date.now() - last)) / 1000) }});
+    }
+    const code = String(crypto.randomInt(100000, 1000000));
+    loginCodes.set(email, { u: target, code, exp: Date.now() + CODE_TTL, tries: 0 });
+    for (const [k, v] of loginCodes) if (v.exp < Date.now()) loginCodes.delete(k);
+    codeCooldown.set(key, Date.now());
+    try {
+      await mail.sendMail({
+        to: email,
+        subject: '联机贪吃蛇 · 登录验证码',
+        code,
+        purpose: '登录',
+        text: '你正在登录账号「' + target + '」，验证码是：' + code + '\n\n10 分钟内有效。\n如果不是你本人操作，请忽略这封邮件。'
+      });
+    } catch (e){
+      loginCodes.delete(email);
+      console.log('登录验证码发信失败：' + e.message);
+      return sendJSON(res, 500, {ok:false,msg:'邮件发送失败：' + e.message});
+    }
+    const [name, domain] = email.split('@');
+    return sendJSON(res, 200, {ok:true, msg:'验证码已发到 ' + name.slice(0, 2) + '***@' + domain + '，10 分钟内有效'});
+  }
+  // 验证码登录：邮箱 + 6 位验证码 → 令牌
+  if (req.method === 'POST' && urlPath === '/api/login-code'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    if (!(await verifyHuman(body, clientIp(req))))
+      return sendJSON(res, 400, {ok:false,msg:'人机验证没通过，请重新验证', key:'errHcaptcha'});
+    const email = normalizeEmail(body.email);
+    const code = String(body.code || '').trim();
+    if (!EMAIL_RE.test(email)) return sendJSON(res, 400, {ok:false,msg:'邮箱格式不对，要像 abc@example.com 这样', key:'errEmailFormat'});
+    if (!code) return sendJSON(res, 400, {ok:false,msg:'请输入邮箱收到的 6 位验证码', key:'errNeedCode'});
+    const rec = loginCodes.get(email);
+    if (!rec || rec.exp < Date.now()){
+      loginCodes.delete(email);
+      return sendJSON(res, 400, {ok:false,msg:'验证码不对或已过期，重新发一次', key:'errCodeWrong'});
+    }
+    if (rec.tries >= 5){
+      loginCodes.delete(email);
+      return sendJSON(res, 429, {ok:false,msg:'验证码错太多次了，请重新发送', key:'codeTooMany'});
+    }
+    const cb = Buffer.from(code), ob = Buffer.from(String(rec.code));
+    const same = cb.length === ob.length && crypto.timingSafeEqual(cb, ob);
+    if (!same){
+      rec.tries++;
+      return sendJSON(res, 400, {ok:false,msg:'验证码不对，还可以试 ' + (5 - rec.tries) + ' 次', key:'codeWrongLeft', args:{ n: 5 - rec.tries }});
+    }
+    loginCodes.delete(email);
+    const u = rec.u;
+    if (!accounts.has(u)) return sendJSON(res, 404, {ok:false,msg:'这个邮箱还没有注册账号', key:'emailNotRegistered'});
+    const token = newToken(u, req);
+    if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
+    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token)});
   }
   if (req.method === 'POST' && urlPath === '/api/register'){
     const body = await readBody(req);
