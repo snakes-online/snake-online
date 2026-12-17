@@ -812,11 +812,13 @@ html[data-theme="light"] .tut-step-text{ color:#5a6688; }
 @keyframes tutSpotPulse{ 0%,100%{ border-color:#7dd3fc; } 50%{ border-color:#fde68a; } }
 html[data-theme="light"] .tut-spot{ box-shadow:0 0 0 9999px rgba(20,30,55,.45), 0 0 16px rgba(91,140,255,.6); }
 
-/* 密码框显示/隐藏 */
+/* 密码框显示/隐藏（右上角小眼睛，参照 Resend 登录框） */
 .pwd-wrap{ position:relative; display:block; width:100%; }
-.pwd-wrap input{ width:100%; box-sizing:border-box; padding-right:40px !important; }
-.pwd-eye{ position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:transparent;
-  color:var(--muted,#9aa6cc); cursor:pointer; font-size:16px; line-height:1; padding:4px 6px; border-radius:6px; }
-.pwd-eye:hover{ color:var(--text,#fff); }
-.pwd-eye.on{ color:var(--accent,#5b8cff); }
+.pwd-wrap input{ width:100%; box-sizing:border-box; padding-right:34px !important; }
+.pwd-eye{ position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:transparent;
+  color:var(--muted,#8b93b5); cursor:pointer; line-height:0; padding:2px; border-radius:4px; opacity:.7;
+  display:flex; align-items:center; justify-content:center; }
+.pwd-eye svg{ width:16px; height:16px; display:block; }
+.pwd-eye:hover{ opacity:1; color:var(--text,#fff); }
+.pwd-eye.on{ opacity:.9; color:var(--muted,#8b93b5); }
 .set-row .pwd-wrap, .auth-body .pwd-wrap{ flex:1; min-width:0; }
