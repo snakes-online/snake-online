@@ -692,7 +692,7 @@ let isGuestUser = false;
 $('guestBtn').addEventListener('click', async () => {
   $('authErr').textContent = '';
   try {
-    const r = await api('/api/guest', { method:'POST' });
+    const r = await api('/api/guest', { method:'POST', body: JSON.stringify({ lang: (typeof getLang === 'function') ? getLang() : 'zh-CN' }) });
     if (!r.ok){ $('authErr').textContent = errMsg(r, t('opFailed')); return; }
     isGuestUser = true;
     authToken = r.token; authUser = r.user;

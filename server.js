@@ -1200,12 +1200,13 @@ const officialTickets = new Map();
 // 游客：只存在内存里，重启就没了（不写 users.json，不进排行榜，不改好友数据）
 const guests = new Set();
 function isGuest(u){ return guests.has(u); }
-function newGuestName(){
+function newGuestName(lang){
+  const prefix = String(lang || '').toLowerCase().startsWith('en') ? 'Guest' : '游客';
   for (let i = 0; i < 50; i++){
-    const n = '游客' + crypto.randomInt(1000, 10000);
+    const n = prefix + crypto.randomInt(1000, 10000);
     if (!accounts.has(n) && !guests.has(n) && n !== OFFICIAL_NAME) return n;
   }
-  return '游客' + Date.now().toString().slice(-6);
+  return prefix + Date.now().toString().slice(-6);
 }
 const tokenTs = new Map();          // token -> 签发时间
 const TOKEN_TTL = 30 * 24 * 3600 * 1000;   // 30 天不用就失效
@@ -2357,7 +2358,8 @@ async function handleApi(req, res, urlPath){
 
   // 游客试玩：不注册、不写文件，拿一个临时身份进大厅
   if (req.method === 'POST' && urlPath === '/api/guest'){
-    const u = newGuestName();
+    const body = await readBody(req) || {};
+    const u = newGuestName(body.lang || req.headers['accept-language'] || 'zh');
     guests.add(u);
     const token = newToken(u, req);
     return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token)});
