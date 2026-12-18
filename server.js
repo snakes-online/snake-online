@@ -861,7 +861,7 @@ async function verifyHuman(body, ip){
 }
 
 // ============================================================
-//  第三方快捷登录：Microsoft / Google / GitHub
+//  第三方快捷登录：Microsoft / Google / GitHub / QQ
 //  配了 CLIENT_ID + CLIENT_SECRET 才启用，没配的按钮前端不显示
 //  Apple 不做：邮箱是私密转发地址（@privaterelay.appleid.com），
 //  而且 client_secret 要现签 ES256 JWT，收益很低
@@ -896,6 +896,13 @@ const OAUTH_PROVIDERS = {
     authUrl: 'https://github.com/login/oauth/authorize',
     tokenUrl: 'https://github.com/login/oauth/access_token',
     scope: 'read:user user:email'
+  },
+  qq: {
+    id: process.env.QQ_APP_ID || process.env.QQ_CLIENT_ID || '',
+    secret: process.env.QQ_APP_KEY || process.env.QQ_CLIENT_SECRET || '',
+    authUrl: 'https://graph.qq.com/oauth2.0/authorize',
+    tokenUrl: 'https://graph.qq.com/oauth2.0/token',
+    scope: 'get_user_info'
   }
 };
 function oauthReady(p){ const c = OAUTH_PROVIDERS[p]; return !!(c && c.id && c.secret); }
@@ -923,8 +930,56 @@ function getJsonOnce(urlStr, headers){
   });
 }
 
-// 各平台拿「已验证的邮箱」：三家接口长得都不一样
-async function oauthProfile(p, token){
+function getTextOnce(urlStr){
+  return new Promise(resolve => {
+    let u;
+    try { u = new URL(urlStr); } catch (_) { return resolve(''); }
+    const req = https.request({
+      hostname: u.hostname,
+      path: u.pathname + (u.search || ''),
+      method: 'GET',
+      headers: { 'Accept':'*/*', 'User-Agent':'snake-online' },
+      timeout: 8000
+    }, res => {
+      let buf = '';
+      res.on('data', c => { buf += c; });
+      res.on('end', () => resolve(buf));
+    });
+    req.on('error', () => resolve(''));
+    req.on('timeout', () => { req.destroy(); resolve(''); });
+    req.end();
+  });
+}
+// QQ 的不少接口返回 JSONP（callback( {...} );）或 querystring，这里一并兼容
+function parseLooseJson(buf){
+  if (!buf) return null;
+  try { return JSON.parse(buf); } catch (_) {}
+  const m = String(buf).match(/callback\s*\(\s*([\s\S]*?)\s*\)\s*;?\s*$/);
+  if (m){ try { return JSON.parse(m[1]); } catch (_) {} }
+  if (String(buf).includes('=')){
+    const o = {};
+    new URLSearchParams(String(buf).trim()).forEach((v, k) => { o[k] = v; });
+    if (o.access_token || o.openid) return o;
+  }
+  return null;
+}
+async function qqGetJson(urlStr){
+  return parseLooseJson(await getTextOnce(urlStr));
+}
+
+// 各平台拿资料：QQ 没有邮箱，返回 openid + 昵称
+async function oauthProfile(p, token, conf){
+  if (p === 'qq'){
+    const me = await qqGetJson('https://graph.qq.com/oauth2.0/me?' + new URLSearchParams({ access_token: token, fmt: 'json' }).toString());
+    const openid = me && me.openid;
+    if (!openid) return null;
+    const info = await qqGetJson('https://graph.qq.com/user/get_user_info?' + new URLSearchParams({
+      access_token: token,
+      oauth_consumer_key: (conf && conf.id) || '',
+      openid
+    }).toString()) || {};
+    return { email: '', name: String(info.nickname || '').trim(), oauthId: String(openid) };
+  }
   if (p === 'google'){
     const j = await getJsonOnce('https://www.googleapis.com/oauth2/v3/userinfo', { Authorization: 'Bearer ' + token }) || {};
     if (!j.email || j.email_verified === false) return null;
@@ -1035,29 +1090,43 @@ async function handleOauth(req, res, urlPath){
   const code = String(q.get('code') || '');
   if (!code) return oauthBack(res, ret, 'nocode');
 
-  const tr = await postFormOnce(conf.tokenUrl, {
+  const tokenFields = {
     client_id: conf.id,
     client_secret: conf.secret,
     code,
     grant_type: 'authorization_code',
     redirect_uri: redirectUri
-  }, p === 'github' ? { 'Accept': 'application/json' } : null);
+  };
+  const tr = p === 'qq'
+    ? await qqGetJson(conf.tokenUrl + '?' + new URLSearchParams({ ...tokenFields, fmt: 'json' }).toString())
+    : await postFormOnce(conf.tokenUrl, tokenFields, p === 'github' ? { 'Accept': 'application/json' } : null);
   const at = tr && tr.access_token;
   if (!at) return oauthBack(res, ret, 'token');
 
-  const prof = await oauthProfile(p, at);
+  const prof = await oauthProfile(p, at, conf);
   if (!prof) return oauthBack(res, ret, 'email');
 
   const ip = clientIp(req);
-  const banMsg = bannedHit(prof.email, ip);
+  const banMsg = bannedHit(prof.email || '', ip);
   if (banMsg) return oauthBack(res, ret, 'banned');
 
-  let user = accountByEmail(prof.email);
+  let user = '';
+  if (prof.oauthId){
+    for (const [u, a] of accounts) if (a.oauth === p && a.oauthId === prof.oauthId){ user = u; break; }
+  }
+  if (!user && prof.email) user = accountByEmail(prof.email);
   if (!user){
-    user = usernameFromEmail(prof.email, prof.name);
+    user = usernameFromEmail(prof.email || 'oauth@local', prof.name);
     const { hash, salt } = hashPass(crypto.randomBytes(12).toString('hex'));
-    accounts.set(user, { hash, salt, email: prof.email, ip, oauth: p });
+    accounts.set(user, { hash, salt, email: prof.email || '', ip, oauth: p, oauthId: prof.oauthId || '' });
     saveUsers();
+  } else if (prof.oauthId){
+    const a = accounts.get(user);
+    if (a && (a.oauthId !== prof.oauthId || a.oauth !== p)){
+      a.oauth = p; a.oauthId = prof.oauthId;
+      if (!a.email && prof.email) a.email = prof.email;
+      saveUsers();
+    }
   }
 
   const ticket = crypto.randomBytes(18).toString('hex');
@@ -2635,7 +2704,8 @@ async function handleApi(req, res, urlPath){
       oauth: {
         microsoft: oauthReady('microsoft'),
         google: oauthReady('google'),
-        github: oauthReady('github')
+        github: oauthReady('github'),
+        qq: oauthReady('qq')
       },
       sms: false
     });
