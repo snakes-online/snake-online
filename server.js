@@ -1199,7 +1199,25 @@ const tokens = new Map();
 const officialTickets = new Map();
 // 游客：只存在内存里，重启就没了（不写 users.json，不进排行榜，不改好友数据）
 const guests = new Set();
+// 游客名以前只进不出，长期运行会越攒越多。这里记住最近活跃时间，
+// 掉线超过 6 小时就回收身份并作废它的令牌，让集合和 tokens 都能被回收。
+const guestSeen = new Map();
+const GUEST_TTL = 6 * 3600 * 1000;
 function isGuest(u){ return guests.has(u); }
+function touchGuest(u){
+  if (u && guests.has(u)) guestSeen.set(u, Date.now());
+}
+function sweepGuests(){
+  const now = Date.now();
+  for (const u of [...guests]){
+    if (isOnline(u)){ guestSeen.set(u, now); continue; }
+    if (now - (guestSeen.get(u) || 0) < GUEST_TTL) continue;
+    guests.delete(u);
+    guestSeen.delete(u);
+    for (const [t, name] of tokens) if (name === u){ tokens.delete(t); tokenTs.delete(t); }
+  }
+}
+setInterval(sweepGuests, 30 * 60 * 1000).unref();
 function newGuestName(lang){
   const prefix = String(lang || '').toLowerCase().startsWith('en') ? 'Guest' : '游客';
   for (let i = 0; i < 50; i++){
@@ -1322,11 +1340,21 @@ class Room {
       if (!this.cellOccupied(x,y)) { this.foods.push({x,y}); return; }
     }
   }
+  // 这一格是不是还压在某条活蛇身上（死者的尸体不算，那些格子本来就要变成食物）
+  bodyOfLiving(x, y, exceptId){
+    for (const q of this.players.values()){
+      if (!q.alive || q.id === exceptId) continue;
+      for (let i=0;i<q.body.length;i++) if (q.body[i].x===x && q.body[i].y===y) return true;
+    }
+    return false;
+  }
   // 死亡掉落：蛇尸体每隔一节变成食物（上限 FOOD_MAX）
   dropFoodFromBody(p){
     for (let i=0;i<p.body.length;i+=2){
       if (this.foods.length >= FOOD_MAX) break;
       const s = p.body[i];
+      // 压在别的活蛇身下的格子吃不到，别生成食物白占位
+      if (this.bodyOfLiving(s.x, s.y, p.id)) continue;
       if (!this.foods.some(f=>f.x===s.x&&f.y===s.y)) this.foods.push({x:s.x,y:s.y});
     }
   }
@@ -1470,7 +1498,9 @@ class Room {
       }
     }
     for (const idx of [...eats.values()].sort((a,b)=>b-a)) this.foods.splice(idx,1);
-    while (this.foods.length < FOOD_TARGET) this.spawnFood();
+    // 棋盘被蛇身占满时 spawnFood 会一直找不到空格，加个上限免得死循环把整个进程卡住
+    let spawnGuard = FOOD_TARGET * 3;
+    while (this.foods.length < FOOD_TARGET && spawnGuard-- > 0) this.spawnFood();
 
     this.broadcastState();
   }
@@ -1547,7 +1577,17 @@ class Room {
   }
 
   removePlayer(player){
+    // 活着直接退房也要把本局分数记进排行榜，不然只有撞死才算
+    if (player && player.alive && !player.isBot && player.score > 0){
+      player.alive = false;
+      updateScore(player.name, player.score);
+    }
     this.players.delete(player.id);
+    // 房主走了就把房主交给下一位真人，否则这间房再也没人能调速度
+    if (player.name === this.owner){
+      const next = [...this.players.values()].find(p => !p.isBot);
+      if (next) this.owner = next.name;
+    }
     this.broadcast(JSON.stringify({t:'chat', from:'系统', sys:1, key:'sysLeft', args:{name:player.name}, text:player.name+' 离开了房间'}));
     this.broadcastState();
     // 单人房：真人走了就整间销毁，别留一个空房间给机器人自己玩
@@ -2361,6 +2401,7 @@ async function handleApi(req, res, urlPath){
     const body = await readBody(req) || {};
     const u = newGuestName(body.lang || req.headers['accept-language'] || 'zh');
     guests.add(u);
+    guestSeen.set(u, Date.now());
     const token = newToken(u, req);
     return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token)});
   }
@@ -3451,6 +3492,7 @@ function handleWsMessage(ws, text){
       const user = tokenUser(msg.token) || (ws.cookieToken ? tokenUser(ws.cookieToken) : null);
       if (user){
         ws.user = user;
+        touchGuest(user);
         loggedInSockets.add(ws);
         addSocket(ws);           // 好友在线状态 / 实时消息靠它找到人
         ws.sendText(JSON.stringify({t:'auth_ok', user}));
@@ -3481,7 +3523,7 @@ function handleWsMessage(ws, text){
       const name = String(msg.name||'').trim().slice(0, 20);
       if (!name) return ws.sendText(JSON.stringify({t:'sys',msg:'房间名不能为空', key:'needRoomName'}));
       if (hasBannedWord(name)) return ws.sendText(JSON.stringify({t:'sys',msg:'房间名含有不允许的字词', key:'badRoomName'}));
-      if (rooms.size >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
+      if ([...rooms.values()].filter(r => !r.isSolo).length >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
       const id = roomId();
       const pass = msg.pass ? String(msg.pass).slice(0,32) : null;
       const r = new Room(id, name, ws.user, pass);
@@ -3495,7 +3537,7 @@ function handleWsMessage(ws, text){
     // 单人模式：开一间私密房，塞一个派派进去陪打
     if (msg.t === 'solo'){
       if (isGuest(ws.user)) return ws.sendText(JSON.stringify({t:'sys',msg:'游客不能开房间，进别人的房间就能玩', key:'guestNoCreate2'}));
-      if (rooms.size >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
+      if ([...rooms.values()].filter(r => !r.isSolo).length >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
       const id = roomId();
       const name = (ws.user + ' 的单人房').slice(0, 20);
       const r = new Room(id, name, ws.user, null);
@@ -3547,7 +3589,7 @@ function handleWsMessage(ws, text){
   const player = room.players.get(ws.playerId);
 
   if (msg.t === 'leave_room'){
-    room.removePlayer(player);
+    if (player) room.removePlayer(player);
     ws.room = null; ws.playerId = null;
     broadcastRooms();
     // 房间没人就销毁
@@ -3619,7 +3661,11 @@ function handleWsMessage(ws, text){
 }
 
 function onConnection(ws){
-  ws.onMessage = text => handleWsMessage(ws, text);
+  // 单条消息解析出的异常不能把整个进程带走
+  ws.onMessage = text => {
+    try { handleWsMessage(ws, text); }
+    catch (e){ console.log('WebSocket 消息处理异常：' + (e && e.message)); }
+  };
   ws.onClose = () => {}; // close() 里已经做了全部清理
 }
 
@@ -3730,7 +3776,14 @@ const server = http.createServer(async (req, res) => {
     apiHits.set(ip, rec);
     if (apiHits.size > 2000) for (const [k, v] of apiHits) if (now - v.t > 300000) apiHits.delete(k);
   }
-  if (urlPath.startsWith('/api/')) return handleApi(req, res, urlPath);
+  if (urlPath.startsWith('/api/')) return handleApi(req, res, urlPath).catch(e => {
+    // 异步接口里（发信 / 转发 / 备份）抛错不能变成未捕获的 Promise 拒绝把进程打挂
+    console.log('API 处理异常 ' + urlPath + '：' + (e && e.message));
+    try {
+      if (!res.headersSent) sendJSON(res, 500, { ok:false, msg:'服务器内部错误，请稍后再试' });
+      else res.end();
+    } catch {}
+  });
 
   // 论坛上传的图片 / 视频（存在 data/forum-uploads）
   if (urlPath.startsWith('/u/')) return forum.serveUpload(req, res, urlPath);

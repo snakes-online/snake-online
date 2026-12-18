@@ -412,7 +412,10 @@ function updateHUD(){
 
 const DIRS_MAP = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
 
+let rafId = 0;
 function render(){
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
   if (currentPanel !== 'game') return;
   resizeCanvas();
   const cw = 840/COLS, ch = 600/ROWS;
@@ -460,7 +463,7 @@ function render(){
       ctx.fill();
     }
   }
-  requestAnimationFrame(render);
+  rafId = requestAnimationFrame(render);
 }
 
 function roundRect(x,y,w,h,r){

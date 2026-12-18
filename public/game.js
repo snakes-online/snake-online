@@ -456,7 +456,10 @@ function updateMemberList(){
 
 // —— 渲染循环（和 snake-ext.js / mobile.js 一致：外推渲染）——
 const DIRS = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+let rafId = 0;
 function render(){
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
   if (currentPanel !== 'game') return;
   resizeCanvas();
   const W = canvas.clientWidth, H = canvas.clientHeight;
@@ -517,7 +520,7 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
       ctx.fill();
     }
   }
-  requestAnimationFrame(render);
+  rafId = requestAnimationFrame(render);
 }
 
 function roundRect(c,x,y,w,h,r){

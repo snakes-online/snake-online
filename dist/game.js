@@ -2149,7 +2149,12 @@ function updateMemberList(){
 
 // —— 渲染循环（和 snake-ext.js / mobile.js 一致：外推渲染）——
 const DIRS = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+let rafId = 0;
 function render(){
+  // onState 每帧也会直接调 render，这里先取消上一次挂起的 rAF，
+  // 保证全局只有一条渲染循环（否则每来一条 state 就多一条循环，越玩越卡）
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
   if (currentPanel !== 'game') return;
   resizeCanvas();
   const W = canvas.clientWidth, H = canvas.clientHeight;
@@ -2218,7 +2223,7 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
       if (window.Festive && Festive.hat) Festive.hat(ctx, hx, hy, cell, d);
     }
   }
-  requestAnimationFrame(render);
+  rafId = requestAnimationFrame(render);
 }
 
 function roundRect(c,x,y,w,h,r){

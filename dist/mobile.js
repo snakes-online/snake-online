@@ -1471,7 +1471,12 @@ function updateHUD(){
 
 const DIRS_MAP = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
 
+let rafId = 0;
 function render(){
+  // onState 每条 state 都会直接调 render，先取消上一次挂起的 rAF，
+  // 保证只有一条渲染循环，避免循环越叠越多导致越来越卡
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
   if (currentPanel !== 'game') return;
   resizeCanvas();
   const cw = 840/COLS, ch = 600/ROWS;
@@ -1522,7 +1527,7 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
       if (window.Festive && Festive.hat) Festive.hat(ctx, hx, hy, cell, d);
     }
   }
-  requestAnimationFrame(render);
+  rafId = requestAnimationFrame(render);
 }
 
 function roundRect(x,y,w,h,r){
