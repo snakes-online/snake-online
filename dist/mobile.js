@@ -148,9 +148,9 @@ async function api(path, opts={}){
 
 let authTab = 'login';
 function setAuthTab(tab){
-  authTab = tab === 'register' ? 'register' : 'login';
+  authTab = tab === 'register' ? 'register' : (tab === 'code' ? 'code' : 'login');
   document.querySelectorAll('.auth-tabs .tab').forEach(x => x.classList.toggle('active', x.dataset.tab === authTab));
-  if ($('authBtn')) $('authBtn').textContent = authTab === 'login' ? t('login') : t('register');
+  if ($('authBtn')) $('authBtn').textContent = authTab === 'login' ? t('login') : (authTab === 'code' ? tt('codeLogin', '验证码登录') : t('register'));
   if ($('authErr')) $('authErr').textContent = '';
   applyRegExtra();
   if ($('authPass')) $('authPass').autocomplete = authTab === 'login' ? 'current-password' : 'new-password';
@@ -158,6 +158,7 @@ function setAuthTab(tab){
 }
 $('authBtn').addEventListener('click', doAuth);
 $('authPass').addEventListener('keydown', e => { if (e.key==='Enter') doAuth(); });
+if ($('loginCode')) $('loginCode').addEventListener('keydown', e => { if (e.key==='Enter') doAuth(); });
 document.querySelectorAll('.auth-tabs .tab').forEach(b => {
   b.addEventListener('click', () => {
     setAuthTab(b.dataset.tab);
@@ -172,6 +173,14 @@ const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A
 let captchaId = '';
 function applyRegExtra(){
   const reg = authTab === 'register';
+  const codeMode = authTab === 'code';
+  // 验证码登录：只要邮箱 + 验证码，用户名和密码都藏起来
+  if ($('authUser')) $('authUser').classList.toggle('hidden', codeMode);
+  if ($('authPass')) $('authPass').classList.toggle('hidden', codeMode);
+  const apw = $('authPass') && $('authPass').closest('.pwd-wrap');
+  if (apw) apw.classList.toggle('hidden', codeMode);
+  if ($('codeLoginBox')) $('codeLoginBox').classList.toggle('hidden', !codeMode);
+  if ($('passkeyLoginBtn')) $('passkeyLoginBtn').classList.toggle('hidden', codeMode);
   // 邮箱一直是必填（用于封号追溯）；验证码行只在邮件服务真的可用时才出现
   $('regExtra').classList.toggle('hidden', !reg);
   $('mailCodeBox').classList.toggle('hidden', !(reg && mailReady === true));
@@ -229,6 +238,41 @@ $('sendCodeBtn').addEventListener('click', async () => {
         clearInterval(codeTimer);
         btn.disabled = false; btn.textContent = t('resend');
       } else btn.textContent = t('seconds', { n: codeLeft });
+    }, 1000);
+  } catch (e){
+    $('authErr').textContent = t('errCodeNet');
+    btn.disabled = false; btn.textContent = t('sendCode');
+  }
+});
+
+// —— 验证码登录：发送邮箱验证码（60 秒冷却）——
+let loginCodeLeft = 0, loginCodeTimer = null;
+if ($('loginSendBtn')) $('loginSendBtn').addEventListener('click', async () => {
+  if (loginCodeLeft > 0) return;
+  const email = $('loginEmail').value.trim();
+  const btn = $('loginSendBtn');
+  if (!email) { $('authErr').textContent = t('errEmail'); return; }
+  if (!EMAIL_RE.test(email)) { $('authErr').textContent = t('errEmailFormat'); return; }
+  $('authErr').textContent = '';
+  $('loginCodeTip').textContent = '';
+  btn.disabled = true; btn.textContent = t('sending');
+  try {
+    const r = await api('/api/login-code/send', { method:'POST', body: JSON.stringify({ email }) });
+    if (!r.ok){
+      $('authErr').textContent = errMsg(r, t('sendFailed'));
+      btn.disabled = false; btn.textContent = t('sendCode');
+      return;
+    }
+    $('loginCodeTip').textContent = r.msg || t('codeSent', { email });
+    loginCodeLeft = 60;
+    btn.textContent = t('seconds', { n: loginCodeLeft });
+    clearInterval(loginCodeTimer);
+    loginCodeTimer = setInterval(() => {
+      loginCodeLeft--;
+      if (loginCodeLeft <= 0){
+        clearInterval(loginCodeTimer);
+        btn.disabled = false; btn.textContent = t('resend');
+      } else btn.textContent = t('seconds', { n: loginCodeLeft });
     }, 1000);
   } catch (e){
     $('authErr').textContent = t('errCodeNet');
@@ -560,6 +604,24 @@ async function doAuth(){
           ? tt('hcInFrame', '浮窗里人机验证加载不出来：点「游客试玩」直接玩，或点右上角 ⧉ 在新标签页登录')
           : tt('hcLoading', '人机验证还在加载，等它出来点一下再登录'))
       : tt('hcNeed', '请先完成上方的人机验证');
+    return;
+  }
+  if (authTab === 'code'){
+    const lemail = $('loginEmail').value.trim();
+    const lcode = $('loginCode').value.trim();
+    if (!lemail) { $('authErr').textContent = t('errEmail'); return; }
+    if (!EMAIL_RE.test(lemail)) { $('authErr').textContent = t('errEmailFormat'); return; }
+    if (!lcode) { $('authErr').textContent = t('errNeedCode'); return; }
+    try {
+      const r = await api('/api/login-code', { method:'POST', body: JSON.stringify({ email: lemail, code: lcode, ...cap }) });
+      if (!r.ok){
+        $('authErr').textContent = errMsg(r, t('opFailed'));
+        hcReset();
+        if (r.key === 'errHcaptcha') ensureCaptcha();
+        return;
+      }
+      saveAuth(r);
+    } catch (e) { $('authErr').textContent = t('networkError'); }
     return;
   }
   if (authTab === 'register'){
@@ -1556,9 +1618,11 @@ let myBest = 0, lastRooms = [], lastRank = [], roomsLoaded = false;
 function refreshI18nText(){
   if (window.applyI18n) applyI18n(document);
   const cap = $('captchaImg'); if (cap) cap.alt = t('captchaAlt');
-  const authBtn = $('authBtn'); if (authBtn) authBtn.textContent = authTab === 'login' ? t('login') : t('register');
+  const authBtn = $('authBtn'); if (authBtn) authBtn.textContent = authTab === 'login' ? t('login') : (authTab === 'code' ? tt('codeLogin', '验证码登录') : t('register'));
   const codeBtn = $('sendCodeBtn');
   if (codeBtn && !codeBtn.disabled && codeLeft <= 0) codeBtn.textContent = t('sendCode');
+  const loginCodeBtn = $('loginSendBtn');
+  if (loginCodeBtn && !loginCodeBtn.disabled && loginCodeLeft <= 0) loginCodeBtn.textContent = t('sendCode');
   if ($('lobbyBest')) $('lobbyBest').textContent = t('best', { n: fmtNum(myBest) });
   if (dmWith) $('dmTitle').innerHTML = '💬 ' + avHtml(dmWith, 'av-sm') + escHtml(dispName(dmWith));
   if (roomsLoaded) renderRooms(lastRooms);
