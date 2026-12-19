@@ -472,6 +472,31 @@ body.is-guest #deleteAcctBtn { display:none; }
 .set-row { display:flex; gap:8px; flex-wrap:wrap; }
 .set-row input { flex:1; min-width:140px; }
 .set-row .speed-btn, .set-row .theme-btn { flex:1; min-width:70px; }
+
+/* 设置弹窗里的普通输入框和主按钮（跟随深色/浅色主题） */
+.modal-card input {
+  padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+  background:rgba(12,17,34,.75); color:var(--text); font-size:14px; outline:none;
+  box-sizing:border-box; transition:border-color .18s, box-shadow .18s, background .18s;
+}
+.modal-card input::placeholder { color:#6b7599; }
+.modal-card input:focus { border-color:var(--accent); background:rgba(14,20,40,.95); box-shadow:var(--glow); }
+.modal-card .set-row > button:not(.ghost-btn):not(.theme-btn):not(.speed-btn):not(.pwd-eye) {
+  padding:10px 14px; border-radius:10px; border:none; cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),#7c5bff); color:#fff;
+  font-size:13px; font-weight:600; white-space:nowrap;
+  box-shadow:0 6px 16px rgba(91,140,255,.24);
+  transition:transform .15s, filter .15s;
+}
+.modal-card .set-row > button:not(.ghost-btn):not(.theme-btn):not(.speed-btn):not(.pwd-eye):hover {
+  transform:translateY(-1px); filter:brightness(1.06);
+}
+.modal-card .set-row > button:not(.ghost-btn):not(.theme-btn):not(.speed-btn):not(.pwd-eye):disabled {
+  opacity:.6; cursor:default; transform:none; filter:none;
+}
+html[data-theme="light"] .modal-card input { background:#fff; color:var(--text); }
+html[data-theme="light"] .modal-card input::placeholder { color:#93a0b8; }
+html[data-theme="light"] .modal-card input:focus { background:#fff; }
 .theme-btn {
   padding:9px 12px; border:1px solid var(--line); border-radius:10px;
   background:var(--panel2); color:var(--muted); font-size:13px; cursor:pointer; transition:.15s;

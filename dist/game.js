@@ -2647,7 +2647,7 @@ if ($('avFile')) $('avFile').addEventListener('change', async e => {
   catch (_) { showToast(t('avatarFail')); }
 });
 if ($('avResetBtn')) $('avResetBtn').addEventListener('click', () => saveAvatar(''));
-document.addEventListener('snakelangchange', () => paintAvPreview());
+window.addEventListener('snakelangchange', () => { paintAvPreview(); renderFrameGrid(); });
 paintAvPreview();
 
 
