@@ -2655,6 +2655,33 @@ paintAvPreview();
 (function(){
   var EYE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.16 4.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  var PWD_L = {
+    en: { show: 'Show password', hide: 'Hide password' },
+    'zh-CN': { show: '显示密码', hide: '隐藏密码' },
+    'zh-TW': { show: '顯示密碼', hide: '隱藏密碼' },
+    ja: { show: 'パスワードを表示', hide: 'パスワードを隠す' },
+    ko: { show: '비밀번호 표시', hide: '비밀번호 숨기기' }
+  };
+  function pwdLang(){
+    var l = '';
+    try { l = String((window.getLang && window.getLang()) || document.documentElement.lang || ''); } catch (e) {}
+    if (!l) { try { l = String(navigator.language || ''); } catch (e) {} }
+    if (l.indexOf('zh-TW') === 0 || l.indexOf('zh-HK') === 0) return 'zh-TW';
+    if (l.indexOf('zh') === 0) return 'zh-CN';
+    if (l.indexOf('ja') === 0) return 'ja';
+    if (l.indexOf('ko') === 0) return 'ko';
+    return 'en';
+  }
+  function pwdLabel(show){
+    var d = PWD_L[pwdLang()] || PWD_L.en;
+    return show ? d.hide : d.show;
+  }
+  function setEye(btn, show){
+    btn.innerHTML = show ? EYE_OFF : EYE;
+    btn.title = pwdLabel(show);
+    btn.setAttribute('aria-label', btn.title);
+    btn.classList.toggle('on', show);
+  }
   function enhancePwd(inp){
     if (!inp || inp.dataset.pwdEye) return;
     inp.dataset.pwdEye = '1';
@@ -2663,22 +2690,26 @@ paintAvPreview();
     inp.parentNode.insertBefore(wrap, inp);
     wrap.appendChild(inp);
     var btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'pwd-eye'; btn.innerHTML = EYE;
-    btn.title = '显示密码'; btn.setAttribute('aria-label', '显示密码');
+    btn.type = 'button'; btn.className = 'pwd-eye';
     wrap.appendChild(btn);
+    setEye(btn, false);
     btn.addEventListener('click', function(e){
       e.preventDefault();
       var show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
-      btn.innerHTML = show ? EYE_OFF : EYE;
-      btn.title = show ? '隐藏密码' : '显示密码';
-      btn.setAttribute('aria-label', btn.title);
-      btn.classList.toggle('on', show);
+      setEye(btn, show);
+    });
+  }
+  function refreshEyes(){
+    Array.prototype.forEach.call(document.querySelectorAll('.pwd-eye'), function(btn){
+      var inp = btn.parentNode && btn.parentNode.querySelector('input');
+      if (inp) setEye(btn, inp.type !== 'password');
     });
   }
   function init(){
     Array.prototype.forEach.call(document.querySelectorAll('input[type="password"]'), enhancePwd);
   }
+  window.addEventListener('snakelangchange', refreshEyes);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
@@ -2705,7 +2736,7 @@ paintAvPreview();
       inp.value = pwd;
       inp.type = 'text';              // 直接明文显示，方便用户记下来
       var eye = inp.closest('.pwd-wrap') && inp.closest('.pwd-wrap').querySelector('.pwd-eye');
-      if (eye) { eye.classList.add('on'); eye.title = '隐藏密码'; }
+      if (eye) { eye.dispatchEvent(new Event('snakelangchange', { bubbles: true })); }
       btn.dataset.genDone = '1';
       btn.textContent = tt('genPassDone', '🎲 数字 {d} → SHA-256（已填入）').replace('{d}', digits);
       inp.focus();

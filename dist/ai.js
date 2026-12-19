@@ -359,7 +359,7 @@
   document.head.appendChild(style);
 
   const fab = document.createElement('div');
-  fab.id = 'aiFab'; fab.textContent = '🤖'; fab.title = S('name');
+  fab.id = 'aiFab'; fab.textContent = '🤖'; fab.title = S('name'); fab.setAttribute('aria-label', S('name'));
   const panel = document.createElement('div');
   panel.id = 'aiPanel'; panel.className = 'hidden';
   panel.innerHTML =
@@ -381,6 +381,7 @@
 
   const $ = (id) => document.getElementById(id);
   function applyLabels() {
+    fab.title = S('name'); fab.setAttribute('aria-label', S('name'));
     $('aiTitle').textContent = S('title');
     $('aiInput').placeholder = S('ph');
     $('aiSendBtn').textContent = S('send');
