@@ -3845,6 +3845,8 @@ const server = http.createServer(async (req, res) => {
     }
     const ext = path.extname(filePath);
     const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Vary': 'Accept-Encoding' };
+    // Gandi 扩展编辑器用 fetch 跨域拉取扩展脚本，缺 CORS 头会直接 Failed to fetch
+    if (urlPath === '/snake-ext.js') headers['Access-Control-Allow-Origin'] = '*';
     // 页面每次校验（改了立刻生效）；脚本/样式带 ?v= 版本号，可以放心长缓存一天
     // 页面里的 ?v= 改成静态资源时间戳，脚本一改、地址就变，浏览器必须重新取
     if (ext === '.html') data = Buffer.from(data.toString('utf8').replace(/(\?v=)[0-9A-Za-z._-]+/g, '$1' + ASSET_STAMP));
