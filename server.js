@@ -43,6 +43,7 @@ const ASSET_STAMP = (() => {
   } catch { return 'v1'; }
 })();
 let DATA_DIR = path.join(__dirname, 'data');
+let CLUSTER = null;   // 多实例模式：设了 REDIS_URL 才有值，见 cluster.js
 
 const COLS = 42, ROWS = 30;
 const START_LEN = 3, FOOD_TARGET = 7, FOOD_MAX = 60;
@@ -311,6 +312,7 @@ function atomicWrite(file, data){
   const tmp = file + '.new';
   fs.writeFileSync(tmp, JSON.stringify(data));
   fs.renameSync(tmp, file);
+  if (CLUSTER && CLUSTER.isLeader()) { try { CLUSTER.scheduleSnapshot(); } catch {} }
 }
 
 // ============================================================
@@ -1214,6 +1216,7 @@ function sweepGuests(){
     if (now - (guestSeen.get(u) || 0) < GUEST_TTL) continue;
     guests.delete(u);
     guestSeen.delete(u);
+    if (CLUSTER) { try { CLUSTER.forgetGuest(u); } catch {} }
     for (const [t, name] of tokens) if (name === u){ tokens.delete(t); tokenTs.delete(t); }
   }
 }
@@ -1235,6 +1238,7 @@ function newToken(user, req, force){
   const t = crypto.randomBytes(24).toString('hex');
   tokens.set(t, user);
   tokenTs.set(t, Date.now());
+  if (CLUSTER) { try { CLUSTER.rememberToken(t, user, tokenTs.get(t)); } catch {} }
   return t;
 }
 
@@ -1246,6 +1250,7 @@ function tokenUser(t){
   const ts = tokenTs.get(t) || 0;
   if (ts && Date.now() - ts > TOKEN_TTL){
     tokens.delete(t); tokenTs.delete(t);
+    if (CLUSTER) { try { CLUSTER.forgetToken(t); } catch {} }
     return null;
   }
   return u;
@@ -2401,6 +2406,7 @@ async function handleApi(req, res, urlPath){
     const body = await readBody(req) || {};
     const u = newGuestName(body.lang || req.headers['accept-language'] || 'zh');
     guests.add(u);
+    if (CLUSTER) { try { CLUSTER.rememberGuest(u); } catch {} }
     guestSeen.set(u, Date.now());
     const token = newToken(u, req);
     return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token)});
@@ -3383,6 +3389,23 @@ function encodeFrame(str, opcode=0x1){
   return Buffer.concat([header, payload]);
 }
 
+// 连接断开后的统一清理：真实 socket 和 Leader 上的远端代理 socket 共用
+function cleanupSocket(ws){
+  if (ws && ws._cleaned) return;
+  if (ws) ws._cleaned = true;
+  if (ws && ws.user) loggedInSockets.delete(ws);
+  if (ws && ws.user) removeSocket(ws);
+  if (ws && ws.room && ws.playerId !== undefined){
+    const player = ws.room.players.get(ws.playerId);
+    if (player) ws.room.removePlayer(player);
+  }
+  // 房间没人就销毁
+  for (const [id, r] of rooms.entries()){
+    if (r.count === 0){ r.destroy(); rooms.delete(id); }
+  }
+  broadcastRooms();
+}
+
 class WSSocket {
   constructor(raw){
     this.raw = raw; this.buf = Buffer.alloc(0); this.closed = false;
@@ -3400,17 +3423,7 @@ class WSSocket {
   close(){
     if (this.closed) return; this.closed = true;
     try { this.raw.end(); } catch {}
-    if (this.user) loggedInSockets.delete(this);
-    if (this.user) removeSocket(this);
-    if (this.room && this.playerId !== undefined){
-      const player = this.room.players.get(this.playerId);
-      if (player) this.room.removePlayer(player);
-    }
-    // 房间没人就销毁
-    for (const [id, r] of rooms.entries()){
-      if (r.count === 0){ r.destroy(); rooms.delete(id); }
-    }
-    broadcastRooms();
+    cleanupSocket(this);
     if (this.onClose) this.onClose();
   }
   _onData(chunk){
@@ -3763,6 +3776,9 @@ const server = http.createServer(async (req, res) => {
   try { urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname); }
   catch { res.writeHead(400); return res.end('Bad Request'); }
 
+  // 多实例模式：Follower 只发静态文件，接口和上传内容转给 Leader
+  if (CLUSTER && !CLUSTER.isLeader() && (urlPath.startsWith('/api/') || urlPath.startsWith('/u/'))) return CLUSTER.proxyHttp(req, res);
+
   // 代理模式：接口交给主服务，账号数据自然就是同一份
   if (UPSTREAM && urlPath.startsWith('/api/')) return proxyHttp(req, res, urlPath);
 
@@ -3884,6 +3900,8 @@ server.on('upgrade', (req, socket) => {
       return;
     }
   }
+  // 多实例模式：Follower 把 WebSocket 转给 Leader，保证所有玩家在同一批房间里
+  if (CLUSTER && !CLUSTER.isLeader()) return CLUSTER.proxyUpgrade(req, socket);
   // 代理模式：实时连接也转给主服务，两个域名进的是同一批房间
   if (UPSTREAM) return proxyUpgrade(req, socket);
   const accept = crypto.createHash('sha1').update(headers['sec-websocket-key'] + WS_GUID).digest('base64');
@@ -3905,12 +3923,67 @@ function lanIPs(){
   return result;
 }
 
+// 多实例模式：从 Redis 快照重载所有内存数据
+function reloadAllData(){
+  try { loadUsers(); } catch {}
+  try { loadScores(); } catch {}
+  try { loadItems(); } catch {}
+  try { loadCodes(); } catch {}
+  try { loadSocial(); } catch {}
+  try { loadGroups(); } catch {}
+  try { loadBanned(); } catch {}
+  try { passkey.setAccounts(accounts); } catch {}
+  try {
+    const f = path.join(DATA_DIR, 'forum.json');
+    if (fs.existsSync(f)) forum.load(JSON.parse(fs.readFileSync(f, 'utf8')), true);
+  } catch {}
+}
+function restoreSession(tokMap, guestList){
+  try {
+    tokens.clear(); tokenTs.clear();
+    for (const [t, v] of tokMap || []){
+      if (v && v.u){ tokens.set(t, v.u); tokenTs.set(t, v.ts || Date.now()); }
+    }
+    guests.clear();
+    const now = Date.now();
+    for (const g of guestList || []){ if (g){ guests.add(g); guestSeen.set(g, now); } }
+  } catch {}
+}
+function initCluster(){
+  const { createCluster } = require('./cluster.js');
+  return createCluster({
+    redisUrl: process.env.REDIS_URL || '',
+    dataDir: DATA_DIR, port: PORT,
+    wsGuid: WS_GUID,
+    createLocalWS(socket, cookieToken){
+      const ws = new WSSocket(socket);
+      ws.cookieToken = cookieToken || '';
+      return ws;
+    },
+    cookieTokenOf(req){ return parseCookies(req)[AUTH_COOKIE] || ''; },
+    onConnection, cleanupSocket,
+    onReload: reloadAllData,
+    onRestoreSession: restoreSession
+  });
+}
+
 // 先从云备份恢复账号数据，空库再从私有仓库自举，最后开始监听
 cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).then(function(){
   setInterval(syncJsonSnapshot, JSON_SYNC_GAP).unref();
-}).finally(() => {
+}).finally(async () => {
   ensureOfficialScore();   // 官方号不参与排行榜
   applyCleanupList();      // 一次性清掉早期测试账号（不拉黑）
+  if (process.env.REDIS_URL){
+    try {
+      CLUSTER = initCluster();
+      const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('Redis 连接超时')), 8000));
+      await Promise.race([CLUSTER.start(), timeout]);
+      console.log('  Redis 多实例模式：' + (CLUSTER.isLeader() ? 'Leader' : 'Follower') + '（' + CLUSTER.nodeId + '）');
+    } catch (e) {
+      console.log('  [ha] Redis 不可用，退回单实例模式：' + (e && e.message));
+      CLUSTER = null;
+    }
+  }
   server.listen(PORT, () => {
     console.log('');
     console.log('  🐍 多人联机贪吃蛇（完整版：账号+房间+排行榜+聊天）');

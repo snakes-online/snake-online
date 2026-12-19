@@ -2,8 +2,9 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-COPY package.json ./
-COPY server.js mail.js passkey.js ai-coach.js forum.js ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY server.js mail.js passkey.js ai-coach.js forum.js cluster.js ./
 COPY bot ./bot
 COPY dist ./dist
 
