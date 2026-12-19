@@ -817,7 +817,7 @@ html[data-theme="light"] .tut-spot{ box-shadow:0 0 0 9999px rgba(20,30,55,.45), 
 .pwd-wrap input{ width:100%; box-sizing:border-box; padding-right:34px !important; margin-bottom:0 !important; }
 .set-row .pwd-wrap{ margin-bottom:0; }
 .auth-body button.pwd-eye, .auth-foot button.pwd-eye, .set-row button.pwd-eye, .row button.pwd-eye, button.pwd-eye{
-  position:absolute !important; right:8px !important; top:50% !important; left:auto !important; bottom:auto !important;
+  position:absolute !important; right:8px !important; top:calc(50% - 3px) !important; left:auto !important; bottom:auto !important;
   transform:translateY(-50%) !important; width:22px !important; height:22px !important; min-width:0 !important;
   margin:0 !important; padding:2px !important; border:0 !important; border-radius:4px !important;
   background:transparent !important; box-shadow:none !important; filter:none !important;
