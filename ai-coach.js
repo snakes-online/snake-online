@@ -88,7 +88,7 @@ module.exports = function createAiCoach(ctx) {
 
   // 模型偶尔爱自作主张：问个问题也塞 [[act:solo]]。这里兜底——没明确让你动手就剥掉标记
   function askedToAct(text) {
-    return /(帮我|替我|给我|请你|帮忙|麻烦|开一局|开个|开一把|打开|启动|关掉|关闭|退出|退出去|复活|重开|再来一局|切换|改成|改为|换成|界面语言|更改语言|\bleave\b|\bopen\b|\bstart\b|\bturn (on|off)\b|\benable\b|\bdisable\b|\brespawn\b|\brestart\b|\b(switch|change|set)\b.*\b(language|interface|ui)\b|\bswitch to\b)/i.test(String(text || ''));
+    return /(帮我|替我|给我|请你|帮忙|麻烦|开一局|开个|开一把|打开|启动|关掉|关闭|退出|退出去|复活|重开|再来一局|切换|改成|改为|换成|界面语言|更改语言|\bleave\b|\bopen\b|\bstart\b|\bturn (on|off)\b|\benable\b|\bdisable\b|\brespawn\b|\brestart\b|\b(switch|change|set)\b.*\b(language|interface|ui)\b|\bswitch to\b|音乐|背景音乐|\bmusic\b|\bbgm\b|静音|\bmute\b)/i.test(String(text || ''));
   }
   function stripMarks(reply, text) {
     const t = String(reply || '');
@@ -121,6 +121,7 @@ module.exports = function createAiCoach(ctx) {
       '  [[act:assist_on]] 开副驾、[[act:assist_off]] 关副驾（副驾只在单人局有效）',
       '  [[act:respawn]] 死后再来一局、[[act:leave]] 退出房间回大厅',
       '  [[act:lang:en]] 切换整个界面语言（把 en 换成目标语言代码，如 zh-CN、zh-TW、ja、ko、fr、de、es、ru、pt-PT、pt-BR、it、nl、pl、tr、vi、ar 等）',
+      '  [[act:music_off]] 关闭背景音乐、[[act:music_on]] 打开背景音乐',
       '一次最多给一个标记，放在最后一行。做不到的事（比如替你按方向键、改分数）就直说做不到，别编。',
       '只有玩家明确让你做事（例如「帮我开一局」「把副驾打开」「退出去」）才加标记；提问、闲聊、复盘、让我分析走位，一律不加标记。',
       '规矩：只聊这款游戏（走位、吃食、道具、战绩、心态），别跑题；建议要具体到格子或方向，别讲空话；每次回答尽量 120 字以内。',

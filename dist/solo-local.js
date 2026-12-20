@@ -197,6 +197,38 @@
     return /^zh/i.test(lang || 'zh') ? C.name : (C.nameEn || C.name);
   }
 
+  // —— 闯关进度存档：刷新/切语言/重进后接着当前关卡和位置 ——
+  const CAMP_SAVE_KEY = 'snakeCampaignSave';
+  function campSaveLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(CAMP_SAVE_KEY) || 'null');
+      if (!o || !Number.isInteger(o.level) || o.level < 0 || o.level >= CAMPAIGN_LEVELS.length) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function campCellOk(C, x, y) {
+    return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < C.w && y < C.h && C.rows[y][x] !== '#';
+  }
+  function campSaveWrite() {
+    if (!S || S.mode !== 'campaign' || !S.camp || S.won) return;
+    try {
+      const C = S.camp, p = S.me;
+      if (!p || !p.body || !p.body.length) return;
+      localStorage.setItem(CAMP_SAVE_KEY, JSON.stringify({
+        level: C.level,
+        score: p.score || 0,
+        moves: C.moves || 0,
+        campApples: C.campApples || 0,
+        apples: C.apples.map((a) => [a.x, a.y]),
+        body: p.body.map((q) => [q.x, q.y]),
+        dir: p.dir || 'right'
+      }));
+    } catch (e) {}
+  }
+  function campSaveClear() {
+    try { localStorage.removeItem(CAMP_SAVE_KEY); } catch (e) {}
+  }
+
   // 死掉：掉食物 + 报死因；自己死了顺手结算本地最高分（只写 localStorage）
   function die(p, reason) {
     p.alive = false;
@@ -469,12 +501,27 @@
       deadEndKey: '', deadEndAt: 0,
       warp: null, startedAt: 0, levelStartedAt: 0, name: '', nameEn: ''
     };
-    loadCampLevel(S.camp, 0);
+    const saved = o.fresh ? null : campSaveLoad();
+    loadCampLevel(S.camp, saved ? saved.level : 0);
+    const C0 = S.camp;
     const me = {
       id: 1, name: meName, color: o.color || COLORS[0], skin: o.skin || 'classic',
-      body: [{ x: S.camp.start.x, y: S.camp.start.y }], queue: [], dir: 'right',
+      body: [{ x: C0.start.x, y: C0.start.y }], queue: [], dir: 'right',
       alive: true, score: 0, deathReason: '', seq: 0, isBot: false
     };
+    if (saved) {
+      const apples = Array.isArray(saved.apples) ? saved.apples.filter((a) => Array.isArray(a) && campCellOk(C0, a[0], a[1])).map((a) => ({ x: a[0], y: a[1] })) : null;
+      if (apples && apples.length <= C0.totalApples) {
+        C0.apples = apples;
+        C0.collected = Math.max(0, C0.totalApples - apples.length);
+      }
+      const body = Array.isArray(saved.body) ? saved.body.filter((q) => Array.isArray(q) && campCellOk(C0, q[0], q[1])).map((q) => ({ x: q[0], y: q[1] })) : [];
+      if (body.length) { me.body = body; C0.prevBody = body.map((q) => ({ x: q.x, y: q.y })); }
+      if (DIRS[saved.dir]) me.dir = saved.dir;
+      me.score = Math.max(0, Math.floor(Number(saved.score) || 0));
+      C0.moves = Math.max(0, Math.floor(Number(saved.moves) || 0));
+      C0.campApples = Math.max(0, Math.floor(Number(saved.campApples) || 0));
+    }
     S.players = [me];
     S.playerMap = new Map([[me.id, me]]);
     S.me = me;
@@ -486,8 +533,10 @@
         cols: CAMP_W, rows: CAMP_H, tickMs: S.tickMs, offline: true, campaign: true
       });
     }
+    campSaveWrite();
     if (S.onState) S.onState(snapshot());
-    emitChat('🏁 闯关模式开始：第 1 关 · ' + S.camp.name, 'campaignStart', { n: 1, name: campChatName(S.camp), nameZh: S.camp.name, nameEn: S.camp.nameEn || S.camp.name });
+    const lvNo = S.camp.level + 1;
+    emitChat('🏁 闯关模式开始：第 ' + lvNo + ' 关 · ' + S.camp.name, 'campaignStart', { n: lvNo, name: campChatName(S.camp), nameZh: S.camp.name, nameEn: S.camp.nameEn || S.camp.name });
     return S;
   }
 
@@ -565,6 +614,7 @@
           S.won = true;
           const b = bestGet('campaign');
           if (p.score > b) bestSet('campaign', p.score);
+          campSaveClear();
           emitChat('🏆 全部通关！总分 ' + p.score, 'campaignWin', { n: p.score });
           if (S.onState) S.onState(snapshot());
           return;
@@ -574,11 +624,13 @@
         p.dir = 'right';
         p.alive = true;
         p.seq++;
+        campSaveWrite();
         if (S.onState) S.onState(snapshot());
         emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: campChatName(C), nameZh: C.name, nameEn: C.nameEn || C.name });
       }, 1100);
       return;
     }
+    campSaveWrite();
     if (S.onState) S.onState(snapshot());
   }
 
@@ -694,6 +746,7 @@
 
   window.Solo = {
     start, stop, dir, respawn, chat, setSpeed, useItem, setAssist,
+    clearCampaignSave: campSaveClear,
     assist: () => !!(S && S.mode !== 'campaign' && S.assist),
     inv: () => (S ? Object.assign({}, S.inv) : null),
     best: (d) => bestGet(d || (S && S.diff) || 'normal'),

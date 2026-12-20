@@ -1377,7 +1377,7 @@ if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
 });
 const campaignBtnEl = $('campaignBtn');
 if (campaignBtnEl) campaignBtnEl.addEventListener('click', startCampaign);
-if ($('ccRestart')) $('ccRestart').addEventListener('click', () => { $('campaignComplete').classList.add('hidden'); startCampaign(); });
+if ($('ccRestart')) $('ccRestart').addEventListener('click', () => { $('campaignComplete').classList.add('hidden'); if (window.Solo && Solo.clearCampaignSave) Solo.clearCampaignSave(); startCampaign(); });
 if ($('ccLobby')) $('ccLobby').addEventListener('click', leaveLocalSolo);
 // 深链接 #campaign：自动开闯关模式（演示 / 截图用）
 if (location.hash === '#campaign'){
@@ -2616,6 +2616,15 @@ micLabel();
     if (p && p.catch) p.catch(function(){});
   }
   function apply(){ if (on) play(); else bgm.pause(); label(); }
+  window.SnakeBgm = {
+    enabled: function(){ return on; },
+    set: function(v){
+      on = !!v;
+      try { localStorage.setItem('snakeBgm', on ? 'on' : 'off'); } catch (e) {}
+      apply();
+      return on;
+    }
+  };
 
   for (var i = 0; i < btns.length; i++){
     btns[i].addEventListener('click', function(){
