@@ -30,7 +30,7 @@ const WEB_FILES = [
 const PKG = {
   dmg: { file: '贪吃蛇.dmg', out: 'SnakeOnline.dmg' },
   ipa: { file: '贪吃蛇-unsigned.ipa', out: 'SnakeOnline-unsigned.ipa' },
-  win: { file: '贪吃蛇-win64.zip', out: 'SnakeOnline-win64.zip' },
+  win: { file: '贪吃蛇-win64.zip', out: 'SnakeOnline-Setup.exe' },
   apk: { file: '贪吃蛇.apk', out: 'SnakeOnline.apk' },
   deb: { file: '贪吃蛇.deb', out: 'SnakeOnline.deb' }
 }
@@ -203,18 +203,34 @@ location.replace(url);
 function buildWin() {
   const dir = path.join(WORK, 'win')
   run('unzip', ['-q', path.join(BASE, PKG.win.file), '-d', dir], { quiet: true })
-  syncWeb(path.join(dir, 'Snake-win64', 'html'))
-  writeEntry(path.join(dir, 'Snake-win64', 'html'))
-  shrinkFavicon(path.join(dir, 'Snake-win64', 'html'))
-  dropSiteOnly(path.join(dir, 'Snake-win64', 'html'))
-  shrinkIco(path.join(dir, 'Snake-win64', 'icon.ico'))
-  const out = path.join(DIST, PKG.win.file)
-  fs.rmSync(out, { force: true })
+  const appDir = path.join(dir, 'Snake-win64')
+  syncWeb(path.join(appDir, 'html'))
+  writeEntry(path.join(appDir, 'html'))
+  shrinkFavicon(path.join(appDir, 'html'))
+  dropSiteOnly(path.join(appDir, 'html'))
+  shrinkIco(path.join(appDir, 'icon.ico'))
+  // 把整个程序目录打进 Setup.exe，安装时解压到用户选择的目录
+  const payload = path.join(WORK, 'payload.zip')
+  fs.rmSync(payload, { force: true })
   const cwd = process.cwd()
-  process.chdir(dir)
+  process.chdir(appDir)
   try {
-    run('zip', ['-q', '-r', '-X', out, 'Snake-win64'], { quiet: true })
+    run('zip', ['-q', '-r', '-X', payload, '.'], { quiet: true })
   } finally { process.chdir(cwd) }
+  const out = path.join(DIST, PKG.win.out)
+  fs.rmSync(out, { force: true })
+  run('mcs', [
+    '-target:winexe', '-codepage:65001', '-optimize+',
+    '-r:System.Windows.Forms.dll', '-r:System.Drawing.dll', '-r:System.IO.Compression.dll',
+    '-win32icon:' + path.join(appDir, 'icon.ico'),
+    '-resource:' + payload + ',payload.zip',
+    '-out:' + out,
+    path.join(ROOT, 'pack', 'win-setup.cs')
+  ], { quiet: true })
+  // 自检：把内嵌的程序解压到临时目录，确认主程序存在
+  const checkDir = path.join(WORK, 'win-check')
+  run('mono', [out, '--extract-only', checkDir], { quiet: true })
+  if (!fs.existsSync(path.join(checkDir, 'Snake.exe'))) throw new Error('Setup.exe 自检失败：缺少 Snake.exe')
   return out
 }
 
@@ -262,10 +278,30 @@ function buildDmg() {
   fs.rmSync(stage, { recursive: true, force: true })
   fs.mkdirSync(stage, { recursive: true })
   run('cp', ['-R', app, path.join(stage, '贪吃蛇.app')], { quiet: true })
+  // 标准拖拽安装：应用程序文件夹快捷方式
+  run('ln', ['-s', '/Applications', path.join(stage, 'Applications')], { quiet: true })
+  // 打不开时双击这个修复程序（清除隔离属性并重新打开）
+  const repair = path.join(stage, '打不开点我修复.command')
+  fs.writeFileSync(repair, `#!/bin/bash
+APP="/Applications/贪吃蛇.app"
+[ -d "$APP" ] || APP="$HOME/Applications/贪吃蛇.app"
+if [ ! -d "$APP" ]; then
+  /usr/bin/osascript -e 'display dialog "请先把「贪吃蛇」拖到右边的 Applications（应用程序）文件夹，再双击本修复程序。" buttons {"好"} default button 1 with icon caution' >/dev/null 2>&1
+  exit 1
+fi
+xattr -cr "$APP"
+chmod +x "$APP/Contents/MacOS/"* 2>/dev/null
+xattr -cr "$APP"
+/usr/bin/osascript -e 'display dialog "已修复「贪吃蛇」，现在可以正常打开了。" buttons {"好"} default button 1 with icon note' >/dev/null 2>&1
+open "$APP"
+`, { mode: 0o755 })
+  fs.chmodSync(repair, 0o755)
 
   const out = path.join(DIST, PKG.dmg.file)
   fs.rmSync(out, { force: true })
   run('hdiutil', ['create', '-quiet', '-volname', '联机贪吃蛇', '-srcfolder', stage, '-ov', '-format', 'UDZO', out], { quiet: true })
+  // 同时更新英文名那份，网站直接发的是 dist/SnakeOnline.dmg
+  fs.copyFileSync(out, path.join(DIST, PKG.dmg.out))
   return out
 }
 
@@ -364,7 +400,7 @@ function ensureRelease(tag, files) {
 function gitShip() {
   const isRepo = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' })
   if (isRepo.status !== 0) { log('  跳过 git：当前目录不是仓库'); return }
-  run('git', ['add', 'dist', '打包.js', 'package.json', '.gitignore', 'LICENSE', 'mail.js', 'ios/SnakeOnline/Info.plist'], { quiet: true })
+  run('git', ['add', 'dist', 'pack/win-setup.cs', '打包.js', 'server.js', 'package.json', '.gitignore', 'LICENSE', 'mail.js', 'ios/SnakeOnline/Info.plist'], { quiet: true })
   const diff = spawnSync('git', ['diff', '--cached', '--quiet'])
   const d = new Date()
   const pad = (n) => String(n).padStart(2, '0')

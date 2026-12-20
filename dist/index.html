@@ -245,16 +245,16 @@
       <div class="card" data-platform="mac">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🍎 <bdi>macOS</bdi></div>
-        <div class="meta" data-i18n="dlMacMeta">贪吃蛇.app · DMG 安装包 · 原生 WKWebView 窗口</div>
+        <div class="meta" data-i18n="dlMacMeta">贪吃蛇.app · DMG · 拖到「应用程序」安装 · 附修复程序</div>
         <div class="fname" data-fname="mac">SnakeOnline.dmg</div>
         <a data-key="mac" href="/SnakeOnline.dmg?v=20261118d"><span data-i18n="dlDownload">下载</span> DMG</a>
       </div>
       <div class="card" data-platform="win">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🖥️ <bdi>Windows</bdi></div>
-        <div class="meta" data-i18n="dlWinMeta">Snake.exe · Win64 ZIP · 需安装 WebView2 Runtime</div>
-        <div class="fname" data-fname="win">SnakeOnline-win64.zip</div>
-        <a data-key="win" href="/SnakeOnline-win64.zip?v=20261118d"><span data-i18n="dlDownload">下载</span> ZIP</a>
+        <div class="meta" data-i18n="dlWinMeta">Setup.exe · Win64 安装包 · 需安装 WebView2 Runtime</div>
+        <div class="fname" data-fname="win">SnakeOnline-Setup.exe</div>
+        <a data-key="win" href="/SnakeOnline-Setup.exe?v=20261220a"><span data-i18n="dlDownload">下载</span> Setup</a>
       </div>
       <div class="card" data-platform="linux">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
@@ -370,7 +370,7 @@
   var BASE = location.origin + '/';
   var MAP = {
     mac:     { name: 'macOS',   icon: '🍎', href: BASE + 'SnakeOnline.dmg?v=20261118d',         ext: 'DMG' },
-    win:     { name: 'Windows', icon: '🖥️', href: BASE + 'SnakeOnline-win64.zip?v=20261118d',   ext: 'ZIP' },
+    win:     { name: 'Windows', icon: '🖥️', href: BASE + 'SnakeOnline-Setup.exe?v=20261220a',   ext: 'EXE' },
     linux:   { name: 'Linux',   icon: '🐧', href: BASE + 'SnakeOnline.deb?v=20261118d',         ext: 'DEB' },
     android: { name: 'Android', icon: '🤖', href: BASE + 'SnakeOnline.apk?v=20261118d',         ext: 'APK' },
     ios:     { name: 'iOS',     icon: '📱', href: BASE + 'SnakeOnline-unsigned.ipa?v=20261118d', ext: 'IPA' }
@@ -378,7 +378,7 @@
   /* ---------- 文件名跟随界面语言切换 ---------- */
   /* 名字直接取当前语言界面里的游戏名（TRANSLATIONS[lang].dlHead），和界面完全一致；
      扩展名固定 ASCII，下载下来的文件和卡片上写的是同一个名字。 */
-  var FN_SUFFIX = { mac: '.dmg', win: '-win64.zip', linux: '.deb',
+  var FN_SUFFIX = { mac: '.dmg', win: '-Setup.exe', linux: '.deb',
                     android: '.apk', ios: '-unsigned.ipa', sb3: '.sb3' };
   var FN_SHORT  = { 'zh-CN': '贪吃蛇', 'zh-TW': '貪吃蛇' };   // 中文沿用惯用短名
   function fnBase(){
