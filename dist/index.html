@@ -391,7 +391,7 @@
     // 有些语言的 dlHead 直接照抄了英文名（Snake Online），这种改用该语言的完整标题
     if (lang !== 'en' && s === enHead && d.appTitle) s = d.appTitle;
     s = String(s)
-      .replace(/^[^\p{L}\p{N}]+/u, '')      // 去开头表情/符号
+      .replace(/^[^0-9A-Za-z\u00AA\u00B5\u00BA\u00C0-\u02FF\u0370-\u1FFF\u2C00-\uD7FF\uE000-\uFFFF]+/, '')      // 去开头表情/符号（兼容 Firefox 52，不用 \p{L}）
       .replace(/[\\/:*?"<>|]+/g, '')        // 去文件名非法字符
       .replace(/\s+/g, ' ')                  // 空格保留，压成一个
       .replace(/^[\s.]+|[\s.]+$/g, '');      // Windows 不允许结尾空格/点
