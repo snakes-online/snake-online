@@ -1243,6 +1243,7 @@ function startSolo(diff){
   if (!window.Solo) { sendWS({ t:'solo', diff:d }); return; }
   localSolo = true;
   document.body.classList.add('solo-local');
+  if ($('roomChat')) $('roomChat').innerHTML = '';
   halfRtt = 0;
   Solo.start({
     diff: d,
@@ -1264,6 +1265,7 @@ function startCampaign(){
   campFx.flashAt = 0;
   campMapCache.key = ''; campMapCache.cv = null;
   document.body.classList.add('solo-local', 'campaign-mode');
+  if ($('roomChat')) $('roomChat').innerHTML = '';
   halfRtt = 0;
   deadShown = false;
   $('dead').classList.add('hidden');

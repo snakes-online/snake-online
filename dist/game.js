@@ -1588,6 +1588,7 @@ function startSolo(diff){
   if (!window.Solo) { sendWS({ t:'solo', diff:d }); return; }   // 老页面兜底
   localSolo = true;
   document.body.classList.add('solo-local');
+  if ($('roomChat')) $('roomChat').innerHTML = '';
   halfRtt = 0;
   Solo.start({
     diff: d,
@@ -1610,6 +1611,7 @@ function startCampaign(){
   campMapCache.key = ''; campMapCache.cv = null;
   document.body.classList.add('solo-local', 'campaign-mode');
   document.body.dataset.solo = 'campaign';
+  if ($('roomChat')) $('roomChat').innerHTML = '';
   halfRtt = 0;
   deadShown = false;
   $('dead').classList.add('hidden');

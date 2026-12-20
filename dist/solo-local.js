@@ -191,6 +191,11 @@
   function emitChat(text, key, args) {
     if (S.onChat) S.onChat({ t: 'chat', from: '系统', sys: 1, text: text, key: key, args: args });
   }
+  function campChatName(C) {
+    let lang = '';
+    try { lang = window.getLang ? getLang() : (window.I18n && I18n.getLang ? I18n.getLang() : (document.documentElement.lang || '')); } catch (e) {}
+    return /^zh/i.test(lang || 'zh') ? C.name : (C.nameEn || C.name);
+  }
 
   // 死掉：掉食物 + 报死因；自己死了顺手结算本地最高分（只写 localStorage）
   function die(p, reason) {
@@ -482,7 +487,7 @@
       });
     }
     if (S.onState) S.onState(snapshot());
-    emitChat('🏁 闯关模式开始：第 1 关 · ' + S.camp.name, 'campaignStart', { n: 1, name: S.camp.name });
+    emitChat('🏁 闯关模式开始：第 1 关 · ' + S.camp.name, 'campaignStart', { n: 1, name: campChatName(S.camp) });
     return S;
   }
 
@@ -570,7 +575,7 @@
         p.alive = true;
         p.seq++;
         if (S.onState) S.onState(snapshot());
-        emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: C.name });
+        emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: campChatName(C) });
       }, 1100);
       return;
     }
