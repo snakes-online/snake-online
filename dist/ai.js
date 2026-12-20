@@ -33,7 +33,7 @@
       dEasy: '简单', dNormal: '普通', dHard: '困难', dNightmare: '噩梦',
       deadWall: '撞墙了', deadSelf: '咬到自己了', deadOther: '撞到对手了',
       name: '小蛇', noSoloEntry: '页面没提供单人入口', noSoloEngine: '这一页没有本地单人引擎',
-      notInGame: '现在不在对局里', notInRoom: '现在没在房间里', unknownAct: '不认识这个动作：{m}', noCampaignAssist: '闯关模式不能用副驾，经典单人局里才有效。'
+      notInGame: '现在不在对局里', notInRoom: '现在没在房间里', unknownAct: '不认识这个动作：{m}', noCampaignAssist: '闯关模式不能用副驾，经典单人局里才有效。', langSwitched: '界面语言已切换为 {name}。'
     },
     'zh-TW': {
       title: '🤖 小蛇 · AI 助教', ph: '問點什麼，例如「我怎麼老是自己咬自己」', send: '傳送',
@@ -53,7 +53,7 @@
       dEasy: '簡單', dNormal: '普通', dHard: '困難', dNightmare: '噩夢',
       deadWall: '撞牆了', deadSelf: '咬到自己了', deadOther: '撞到對手了',
       name: '小蛇', noSoloEntry: '頁面沒提供單人入口', noSoloEngine: '這一頁沒有本地單人引擎',
-      notInGame: '現在不在對局裡', notInRoom: '現在沒在房間裡', unknownAct: '不認識這個動作：{m}', noCampaignAssist: '闖關模式不能用副駕，經典單人局裡才有效。'
+      notInGame: '現在不在對局裡', notInRoom: '現在沒在房間裡', unknownAct: '不認識這個動作：{m}', noCampaignAssist: '闖關模式不能用副駕，經典單人局裡才有效。', langSwitched: '介面語言已切換為 {name}。'
     },
     en: {
       title: '🤖 Xiao She · AI coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
@@ -73,7 +73,7 @@
       dEasy: 'Easy', dNormal: 'Normal', dHard: 'Hard', dNightmare: 'Nightmare',
       deadWall: 'hit the wall', deadSelf: 'bit itself', deadOther: 'crashed into a snake',
       name: 'Xiao She', noSoloEntry: 'this page has no solo entry', noSoloEngine: 'no local solo engine on this page',
-      notInGame: 'not in a game right now', notInRoom: 'not in a room right now', unknownAct: 'unknown action: {m}', noCampaignAssist: 'Co-pilot is not available in Campaign — it only works in classic Solo.'
+      notInGame: 'not in a game right now', notInRoom: 'not in a room right now', unknownAct: 'unknown action: {m}', noCampaignAssist: 'Co-pilot is not available in Campaign — it only works in classic Solo.', langSwitched: 'Interface language switched to {name}.'
     },
     ja: {
       title: '🤖 小蛇 · AI コーチ', ph: '例：「なぜ自分の体にぶつかるの？」', send: '送信',
@@ -90,7 +90,7 @@
       dEasy: '易しい', dNormal: '普通', dHard: '難しい', dNightmare: '悪夢',
       deadWall: '壁に衝突', deadSelf: '自分を噛んだ', deadOther: '相手に衝突',
       name: '小蛇', noSoloEntry: 'このページにソロ入口がありません', noSoloEngine: 'このページにローカルソロがありません',
-      notInGame: 'いま対戦中ではありません', notInRoom: 'いま部屋にいません', unknownAct: '不明な動作：{m}', noCampaignAssist: 'キャンペーンでは副操縦は使えません（クラシックソロのみ）。'
+      notInGame: 'いま対戦中ではありません', notInRoom: 'いま部屋にいません', unknownAct: '不明な動作：{m}', noCampaignAssist: 'キャンペーンでは副操縦は使えません（クラシックソロのみ）。', langSwitched: '表示言語を {name} に切り替えました。'
     },
     ko: {
       title: '🤖 小蛇 · AI 코치', ph: '예: "왜 자꾸 제 몸에 부딪히죠?"', send: '보내기',
@@ -107,7 +107,7 @@
       dEasy: '쉬움', dNormal: '보통', dHard: '어려움', dNightmare: '악몽',
       deadWall: '벽에 충돌', deadSelf: '자신을 물었음', deadOther: '상대와 충돌',
       name: '小蛇', noSoloEntry: '이 페이지에는 솔로 입구가 없습니다', noSoloEngine: '이 페이지에는 로컬 솔로 엔진이 없습니다',
-      notInGame: '지금 대전 중이 아닙니다', notInRoom: '지금 방에 없습니다', unknownAct: '알 수 없는 동작: {m}', noCampaignAssist: '캠페인에서는 부조종을 사용할 수 없습니다. 클래식 솔로에서만 동작합니다.'
+      notInGame: '지금 대전 중이 아닙니다', notInRoom: '지금 방에 없습니다', unknownAct: '알 수 없는 동작: {m}', noCampaignAssist: '캠페인에서는 부조종을 사용할 수 없습니다. 클래식 솔로에서만 동작합니다.', langSwitched: '인터페이스 언어를 {name}(으)로 전환했습니다.'
     }
   };
   function uiLang() {
@@ -140,6 +140,106 @@
     if (vars) for (const key in vars) s = String(s).split('{' + key + '}').join(vars[key]);
     return s;
   };
+
+  // —— 让 AI 能真正切换界面语言（不是只换回复语言） ——
+  const LANG_ALIAS = {
+    'zh-CN': ['简体中文', '简体', '中文', '汉语', '普通话', 'simplified chinese', 'chinese', 'zh-cn', 'zh'],
+    'zh-TW': ['繁体中文', '繁體中文', '繁體', '繁体', '繁體中文', 'traditional chinese', 'zh-tw', 'zh-hk'],
+    'en': ['英文', '英语', 'english', 'en-us', 'en'],
+    'en-GB': ['英式英语', '英国英语', 'british english', 'english (uk)', 'en-gb'],
+    'ja': ['日文', '日语', '日本語', 'japanese', 'ja'],
+    'ko': ['韩文', '韩语', '한국어', 'korean', 'ko'],
+    'fr': ['法文', '法语', 'français', 'francais', 'french', 'fr'],
+    'de': ['德文', '德语', 'deutsch', 'german', 'de'],
+    'es': ['西班牙文', '西班牙语', 'español', 'espanol', 'spanish', 'es'],
+    'ru': ['俄文', '俄语', 'русский', 'russian', 'ru'],
+    'pt-BR': ['巴西葡萄牙语', 'português (brasil)', 'portuguese (brazil)', 'pt-br'],
+    'pt-PT': ['葡萄牙语', 'português', 'portuguese', 'pt-pt', 'pt'],
+    'it': ['意大利语', 'italiano', 'italian', 'it'],
+    'nl': ['荷兰语', 'nederlands', 'dutch', 'nl'],
+    'pl': ['波兰语', 'polski', 'polish', 'pl'],
+    'tr': ['土耳其语', 'türkçe', 'turkce', 'turkish', 'tr'],
+    'vi': ['越南语', 'tiếng việt', 'vietnamese', 'vi'],
+    'ar': ['阿拉伯语', 'العربي', 'arabic', 'ar'],
+    'uk': ['乌克兰语', 'українська', 'ukrainian', 'uk'],
+    'cs': ['捷克语', 'čeština', 'czech', 'cs'],
+    'hu': ['匈牙利语', 'magyar', 'hungarian', 'hu'],
+    'id': ['印尼语', 'Indonesian', 'id'],
+    'fa': ['波斯语', 'فارسی', 'persian', 'fa'],
+    'th': ['泰语', 'ไทย', 'thai', 'th']
+  };
+  function allLangs() {
+    try { return Array.isArray(window.LANG_LIST) ? window.LANG_LIST : []; } catch (e) { return []; }
+  }
+  function normLangCode(code) {
+    const want = String(code || '').trim().toLowerCase();
+    if (!want) return null;
+    const arr = allLangs();
+    for (const x of arr) if (String(x.code).toLowerCase() === want) return x.code;
+    return null;
+  }
+  function langName(code) {
+    const arr = allLangs();
+    const hit = arr.find((x) => String(x.code).toLowerCase() === String(code).toLowerCase());
+    return hit ? hit.name : code;
+  }
+  function langAliases() {
+    const m = new Map();
+    const add = (code, alias) => {
+      const real = normLangCode(code);
+      const a = String(alias || '').trim().toLowerCase();
+      if (real && a && !m.has(a)) m.set(a, real);
+    };
+    for (const x of allLangs()) { add(x.code, x.code); add(x.code, x.name); }
+    for (const code in LANG_ALIAS) for (const a of LANG_ALIAS[code]) add(code, a);
+    return [...m.entries()].map(([alias, code]) => ({ alias, code })).sort((a, b) => b.alias.length - a.alias.length);
+  }
+  function langSwitchCode(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    if (/(怎么说|怎么读|什么意思|翻译|how (do|to|can) (you|i) say|what does .* mean|translate)/i.test(raw)) return null;
+    const t = raw.toLowerCase();
+    const hasLangWord = /语言|界面|language|\bui\b/i.test(raw);
+    const hasSwitch = /(切换|改成|改为|换成|换为|变成|设置为|设置成|设为|设成|更改)/.test(raw)
+      || /(switch|change|set|convert)/i.test(raw)
+      || (/(用|使用|讲|显示)/.test(raw) && hasLangWord)
+      || (/(use|speak|talk|reply|respond|display|show)/i.test(raw) && (hasLangWord || /\bin\b/i.test(raw)));
+    const matches = [];
+    for (const { alias, code } of langAliases()) {
+      if (/^[a-z0-9 ()-]+$/i.test(alias)) {
+        const re = new RegExp('(?:^|[^a-z0-9])' + alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^a-z0-9])', 'gi');
+        let m;
+        while ((m = re.exec(t))) {
+          matches.push({ pos: m.index + m[0].length - alias.length, len: alias.length, code, alias });
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      } else {
+        let from = 0, idx;
+        while ((idx = t.indexOf(alias, from)) >= 0) {
+          matches.push({ pos: idx, len: alias.length, code, alias });
+          from = idx + alias.length;
+        }
+      }
+    }
+    if (!matches.length) return null;
+    matches.sort((a, b) => (b.pos - a.pos) || (b.len - a.len));
+    const top = matches[0];
+    const rest = t.slice(0, top.pos) + t.slice(top.pos + top.len);
+    const leftover = rest.replace(/[\s,，。.!！?？、]/g, '')
+      .replace(/请|帮我|麻烦|please|界面|模式|ui|language|语言|切换|更改|改成|改为|换成|换为|设置为|设置成|设为|设成|变成|用|使用/g, '');
+    if (!hasSwitch && leftover.length) return null;
+    return top.code;
+  }
+  function switchUiLang(code) {
+    const hit = normLangCode(code);
+    if (!hit) return null;
+    const name = langName(hit);
+    try { if (typeof window.setLang === 'function') window.setLang(hit); } catch (e) {}
+    try { if (window.Router && typeof window.Router.setLang === 'function') window.Router.setLang(hit); } catch (e) {}
+    try { if (typeof window.applyI18n === 'function') window.applyI18n(document); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('snakelangchange', { detail: { lang: hit } })); } catch (e) {}
+    return { code: hit, name: name };
+  }
 
   // —— 单人最高分跨设备：登录后拿服务端的，取两边大的 ——
   async function syncBest() {
@@ -179,6 +279,11 @@
   function doAct(name, arg) {
     const fail = (m) => ({ ok: false, msg: SA('actCant', { m: m }) });
     try {
+      if (name === 'lang') {
+        const sw = switchUiLang(arg);
+        if (!sw) return fail(S('unknownAct', { m: arg || 'lang' }));
+        return { ok: true, msg: S('langSwitched', { name: sw.name }) };
+      }
       if (name === 'solo') {
         const d = pickDiff(arg);
         if (!window.startSolo) return fail(S('noSoloEntry'));
@@ -393,16 +498,21 @@
     $('aiChipClear').textContent = S('clear');
     $('aiCpLabel').textContent = S('cp');
     $('aiCpTip').textContent = S('cpTip');
-    document.querySelectorAll('#aiLog [data-ai-key]').forEach((el) => { el.textContent = SA(el.dataset.aiKey); });
+    document.querySelectorAll('#aiLog [data-ai-key]').forEach((el) => {
+      let args = null;
+      try { args = el.dataset.aiArgs ? JSON.parse(el.dataset.aiArgs) : null; } catch (e) {}
+      el.textContent = SA(el.dataset.aiKey, args);
+    });
   }
   applyLabels();
   window.addEventListener('snakelangchange', applyLabels);
 
-  function log(cls, text, key) {
+  function log(cls, text, key, args) {
     const d = document.createElement('div');
     d.className = 'ai-msg ' + (cls || '');
     d.textContent = text;
     if (key) d.dataset.aiKey = key;
+    if (args) { try { d.dataset.aiArgs = JSON.stringify(args); } catch (e) {} }
     $('aiLog').appendChild(d);
     $('aiLog').scrollTop = $('aiLog').scrollHeight;
     return d;
@@ -449,6 +559,16 @@
     if (!text || busy) return;
     busy = true;
     if (!quiet) log('ai-me', text);
+    const wantLang = langSwitchCode(text);
+    if (wantLang) {
+      const sw = switchUiLang(wantLang);
+      if (sw) {
+        const msg = S('langSwitched', { name: sw.name });
+        log('ai-sys', msg, 'langSwitched', { name: sw.name });
+        busy = false;
+        return;
+      }
+    }
     const act = localAct(text);          // 明显的动作请求：本地直接做，不等模型
     if (act) {
       const r = doAct(act.name, act.arg);
