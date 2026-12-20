@@ -281,18 +281,20 @@ function buildDmg() {
   // 标准拖拽安装：应用程序文件夹快捷方式
   run('ln', ['-s', '/Applications', path.join(stage, 'Applications')], { quiet: true })
   // 打不开时双击这个修复程序（清除隔离属性并重新打开）
-  const repair = path.join(stage, '打不开点我修复.command')
+  const repair = path.join(stage, 'Repair.command')
   fs.writeFileSync(repair, `#!/bin/bash
 APP="/Applications/贪吃蛇.app"
 [ -d "$APP" ] || APP="$HOME/Applications/贪吃蛇.app"
 if [ ! -d "$APP" ]; then
-  /usr/bin/osascript -e 'display dialog "请先把「贪吃蛇」拖到右边的 Applications（应用程序）文件夹，再双击本修复程序。" buttons {"好"} default button 1 with icon caution' >/dev/null 2>&1
+  echo "Please drag Snake (贪吃蛇) to Applications first, then run Repair.command again."
+  /usr/bin/osascript -e 'display dialog "Please drag Snake to the Applications folder first, then run Repair.command again." buttons {"OK"} default button 1 with icon caution' >/dev/null 2>&1
   exit 1
 fi
 xattr -cr "$APP"
 chmod +x "$APP/Contents/MacOS/"* 2>/dev/null
 xattr -cr "$APP"
-/usr/bin/osascript -e 'display dialog "已修复「贪吃蛇」，现在可以正常打开了。" buttons {"好"} default button 1 with icon note' >/dev/null 2>&1
+echo "Repaired. Opening Snake..."
+/usr/bin/osascript -e 'display dialog "Repaired. Snake is ready to open." buttons {"OK"} default button 1 with icon note' >/dev/null 2>&1
 open "$APP"
 `, { mode: 0o755 })
   fs.chmodSync(repair, 0o755)
