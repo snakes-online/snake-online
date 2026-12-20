@@ -169,6 +169,7 @@ DATA_DIR = pickDataDir();
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const SCORES_FILE = path.join(DATA_DIR, 'scores.json');
 const ITEMS_FILE = path.join(DATA_DIR, 'items.json');
+const TOKENS_FILE = path.join(DATA_DIR, 'tokens.json');
 
 // —— 消耗道具（按次购买，用一次扣一次）——
 const ITEM_SKUS = ['revive', 'speed', 'through'];
@@ -363,6 +364,20 @@ async function cloudRestore(){
     if (plain.banned && (!fs.existsSync(BANNED_FILE) || force)){ fs.writeFileSync(BANNED_FILE, plain.banned); loadBanned(); }
     if (plain.forum && typeof forum.load === 'function'){ forum.load(plain.forum, force); }
     if (plain.groups && (!fs.existsSync(GROUPS_FILE) || force)){ fs.writeFileSync(GROUPS_FILE, plain.groups); loadGroups(); }
+    if (plain.tokens && (tokens.size === 0 || force)){
+      try {
+        const list = JSON.parse(plain.tokens);
+        if (Array.isArray(list)){
+          tokens.clear(); tokenTs.clear();
+          for (const row of list){
+            if (!Array.isArray(row)) continue;
+            const [t,u,ts] = row;
+            if (t && u && (accounts.has(u) || u === OFFICIAL_NAME)){ tokens.set(t,u); tokenTs.set(t, ts || Date.now()); }
+          }
+          saveTokens();
+        }
+      } catch {}
+    }
     console.log('云备份恢复完成：' + accounts.size + ' 个账号，' + leaderboard.length + ' 条分数' + (force ? '（强制恢复）' : ''));
   } catch (e) { console.log('云备份恢复出错：' + e.message); }
 }
@@ -465,7 +480,8 @@ function cloudBackup(){
         friends: fs.existsSync(FRIENDS_FILE) ? fs.readFileSync(FRIENDS_FILE, 'utf8') : null,
         banned: fs.existsSync(BANNED_FILE) ? fs.readFileSync(BANNED_FILE, 'utf8') : null,
         forum: (typeof forum !== 'undefined' && forum.dump) ? forum.dump() : null,
-        groups: fs.existsSync(GROUPS_FILE) ? fs.readFileSync(GROUPS_FILE, 'utf8') : null
+        groups: fs.existsSync(GROUPS_FILE) ? fs.readFileSync(GROUPS_FILE, 'utf8') : null,
+        tokens: JSON.stringify([...tokens.entries()].filter(([,u])=>accounts.has(u)||u===OFFICIAL_NAME).map(([t,u])=>[t,u,tokenTs.get(t)||0]))
       }, null, 0);
       const content = Buffer.from(JSON.stringify({ v: 1, data: encryptBackup(plain) })).toString('base64');
       const kb = Math.round(content.length / 1024);
@@ -1232,6 +1248,28 @@ function newGuestName(lang){
 const tokenTs = new Map();          // token -> 签发时间
 const TOKEN_TTL = 30 * 24 * 3600 * 1000;   // 30 天不用就失效
 
+function loadTokens(){
+  try {
+    if (!fs.existsSync(TOKENS_FILE)) return;
+    const list = JSON.parse(fs.readFileSync(TOKENS_FILE, 'utf8'));
+    if (!Array.isArray(list)) return;
+    tokens.clear(); tokenTs.clear();
+    for (const row of list){
+      if (!Array.isArray(row)) continue;
+      const [t, u, ts] = row;
+      if (!t || !u) continue;
+      if (!accounts.has(u) && u !== OFFICIAL_NAME) continue;
+      if (ts && Date.now() - ts > TOKEN_TTL) continue;
+      tokens.set(t, u); tokenTs.set(t, ts || Date.now());
+    }
+  } catch {}
+}
+function saveTokens(){
+  try {
+    const list = [...tokens.entries()].filter(([,u])=>accounts.has(u)||u===OFFICIAL_NAME).map(([t,u])=>[t,u,tokenTs.get(t)||0]);
+    atomicWrite(TOKENS_FILE, JSON.stringify(list));
+  } catch {}
+}
 function newToken(user, req, force){
   // 官方账号不给门禁外的请求发令牌；force 只给「管理员密钥已校验通过」的路径用
   if (user === OFFICIAL_NAME && !force && !officialAllowed(req)) return null;
@@ -1239,6 +1277,7 @@ function newToken(user, req, force){
   tokens.set(t, user);
   tokenTs.set(t, Date.now());
   if (CLUSTER) { try { CLUSTER.rememberToken(t, user, tokenTs.get(t)); } catch {} }
+  saveTokens(); cloudBackup();
   return t;
 }
 
@@ -1251,6 +1290,7 @@ function tokenUser(t){
   if (ts && Date.now() - ts > TOKEN_TTL){
     tokens.delete(t); tokenTs.delete(t);
     if (CLUSTER) { try { CLUSTER.forgetToken(t); } catch {} }
+    saveTokens();
     return null;
   }
   return u;
@@ -2473,7 +2513,11 @@ async function handleApi(req, res, urlPath){
     const h = (req.headers.authorization || '').trim();
     const bearer = h.startsWith('Bearer ') ? h.slice(7) : '';
     const tok = bearer || parseCookies(req)[AUTH_COOKIE] || '';
-    if (tok){ tokens.delete(tok); tokenTs.delete(tok); }
+    if (tok){
+      tokens.delete(tok); tokenTs.delete(tok);
+      if (CLUSTER) { try { CLUSTER.forgetToken(tok); } catch {} }
+      saveTokens(); cloudBackup();
+    }
     return sendJSON(res, 200, {ok:true}, {'Set-Cookie': AUTH_COOKIE_CLEAR});
   }
   // 注销账号：需 token + 密码确认，删除账号/排行榜/所有登录态
@@ -2493,7 +2537,11 @@ async function handleApi(req, res, urlPath){
     cleanupGroups(u);
     leaderboard = leaderboard.filter(x=>x.u!==u);
     saveScores();
-    for (const [t, user] of [...tokens.entries()]) if (user===u) tokens.delete(t);
+    for (const [t, user] of [...tokens.entries()]) if (user===u){
+      tokens.delete(t); tokenTs.delete(t);
+      if (CLUSTER) { try { CLUSTER.forgetToken(t); } catch {} }
+    }
+    saveTokens(); cloudBackup();
     return sendJSON(res, 200, {ok:true}, {'Set-Cookie': AUTH_COOKIE_CLEAR});
   }
   // 设置 / 清空头像（只收小图，前端已经缩到 128px）
@@ -3947,6 +3995,7 @@ function restoreSession(tokMap, guestList){
     guests.clear();
     const now = Date.now();
     for (const g of guestList || []){ if (g){ guests.add(g); guestSeen.set(g, now); } }
+    saveTokens();
   } catch {}
 }
 function initCluster(){
@@ -3967,7 +4016,8 @@ function initCluster(){
   });
 }
 
-// 先从云备份恢复账号数据，空库再从私有仓库自举，最后开始监听
+// 先从本地 / 云备份恢复账号与登录态，空库再从私有仓库自举，最后开始监听
+try { loadTokens(); } catch {}
 cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).then(function(){
   setInterval(syncJsonSnapshot, JSON_SYNC_GAP).unref();
 }).finally(async () => {

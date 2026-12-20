@@ -13,6 +13,114 @@
   const START_LEN_BY_DIFF = { easy: 3, normal: 3, hard: 5, nightmare: 8 };
   const COLORS = ['#5b8cff', '#f8b26a', '#4ade80', '#f472b6', '#a78bfa', '#38bdf8'];
 
+
+  // —— 闯关模式：21×15 手工迷宫（# 墙 / . 路 / S 起点 / * 苹果 / P 传送门）——
+  const CAMPAIGN_LEVELS = [
+    { name: '青苔回廊', nameEn: 'Mossy Halls', rows: [
+      '#####################',
+      '#S..#...............#',
+      '#.#.#########.#####.#',
+      '#.#...#.......#.....#',
+      '#.###.#.#######.#####',
+      '#.......#....*#.#...#',
+      '#.#######.###*#.#.#.#',
+      '#.......#...#.#.#.#*#',
+      '#.###.#.###.#.#.#.#.#',
+      '#...#.#...#.#...#.#P#',
+      '###.#.###.#.#####.###',
+      '#.#.#.....#.....#...#',
+      '#.#.#.#########.###.#',
+      '#...#...............#',
+      '#####################'
+    ]},
+    { name: '折光岔路', nameEn: 'Refracted Fork', rows: [
+      '#####################',
+      '#S....#.............#',
+      '#.###.#.###.###.###.#',
+      '#...........#*#.....#',
+      '#.###########.#####.#',
+      '#.........#.........#',
+      '#.#######.#.#########',
+      '#.#.......#...#P#...#',
+      '#.#.#####.###.#.#.#.#',
+      '#*#.#...#..*#.#...#.#',
+      '###.#.#.#####.#####.#',
+      '#...#.#.......#...#.#',
+      '#.###.#########.#.#.#',
+      '#...............#...#',
+      '#####################'
+    ]},
+    { name: '回音长廊', nameEn: 'Echoing Corridor', rows: [
+      '#####################',
+      '#S..#...#...#*....#*#',
+      '#.#.#.#.#.#.###.#.#.#',
+      '#.#.#.#...#.#...#...#',
+      '#.#.#.#####.#.#####.#',
+      '#.#.#...#...#.....#.#',
+      '#.#.###.#.#######.#.#',
+      '#.#.....#.#.....#.#.#',
+      '#.#######.#.###.#.#.#',
+      '#.......#.#.#*....#.#',
+      '#.#####.#.#.#######.#',
+      '#.....#...#...#.....#',
+      '#.###.#######.#.#####',
+      '#.............#....P#',
+      '#####################'
+    ]},
+    { name: '藤蔓深处', nameEn: 'Deep Vines', rows: [
+      '#####################',
+      '#S#.......#.........#',
+      '#.###.###.#.#.#######',
+      '#...#..*#...#.......#',
+      '###.#.#############.#',
+      '#.#.#.#...#.......#.#',
+      '#.#.###.#.#.#####.#.#',
+      '#.#.....#...#.....#.#',
+      '#.###########.#####.#',
+      '#...........#...#...#',
+      '#.###.#####.###.#.#.#',
+      '#...#.....#..*#...#.#',
+      '###.#####.#########.#',
+      '#*.....P#...........#',
+      '#####################'
+    ]},
+    { name: '镜面迷阵', nameEn: 'Mirror Labyrinth', rows: [
+      '#####################',
+      '#S#.....#...........#',
+      '#.###.#.#.#######.#.#',
+      '#.....#.#...#.....#.#',
+      '#######.#.#.#.#####.#',
+      '#.....#...#.#...#...#',
+      '#.###.#####.###.#.###',
+      '#.#*.....P#.....#...#',
+      '#.#################.#',
+      '#.#.......#.........#',
+      '#.#.#####.#.#.#####.#',
+      '#.#...#*#...#.#...#.#',
+      '#.###.#.#####.#.#.#.#',
+      '#..........*#...#...#',
+      '#####################'
+    ]},
+    { name: '终焉之门', nameEn: 'Gate of the End', rows: [
+      '#####################',
+      '#S#.........#.....#*#',
+      '#.#.#####.#.#.###.#.#',
+      '#.#.......#.#.#*....#',
+      '#.#.###.###.#.#####.#',
+      '#.#.#...#.#.#...#*#.#',
+      '#.###.###.#.###.#.#.#',
+      '#...#...#.......#...#',
+      '###.###.###########.#',
+      '#.#...#...........#.#',
+      '#.###.#####.#####.#.#',
+      '#.#...#...#.....#.#.#',
+      '#.#.###.#.#######.#.#',
+      '#.......#.........#P#',
+      '#####################'
+    ]}
+  ];
+  const CAMP_W = 21, CAMP_H = 15;
+
   let S = null;
   let assistWanted = false;   // 副驾开关：跨局记住，下次开单人仍然生效
 
@@ -278,13 +386,181 @@
         score: p.score, mic: false, alive: p.alive, dir: p.dir, seq: p.seq || 0,
         deathReason: p.deathReason || '', body: p.body.map((s) => [s.x, s.y])
       })),
-      foods: S.foods.map((f) => [f.x, f.y])
+      foods: S.foods.map((f) => [f.x, f.y]),
+      campaign: S.mode === 'campaign' && S.camp ? {
+        level: S.camp.level + 1, total: CAMPAIGN_LEVELS.length,
+        name: S.camp.name, nameEn: S.camp.nameEn,
+        rows: S.camp.rows, w: S.camp.w, h: S.camp.h,
+        apples: S.camp.apples.map((a) => [a.x, a.y]),
+        portal: [S.camp.portal.x, S.camp.portal.y],
+        collected: S.camp.collected, totalApples: S.camp.totalApples,
+        allCollected: S.camp.campApples, allApples: S.camp.campTotal,
+        moves: S.camp.moves,
+        warp: S.camp.warp ? { startedAt: S.camp.warp.startedAt, duration: S.camp.warp.duration, x: S.camp.warp.x, y: S.camp.warp.y } : null,
+        stepAt: S.camp.stepAt || 0,
+        prevBody: (S.camp.prevBody || []).map((q) => [q.x, q.y]),
+        bumpAt: S.camp.bumpAt || 0, bumpDir: S.camp.bumpDir || '',
+        won: !!S.won, levelKey: S.camp.level + '-' + S.camp.startedAt,
+        levelStartedAt: S.camp.levelStartedAt || 0
+      } : null
     };
+  }
+
+  // ============================================================
+  //  闯关模式：一格一格走迷宫，吃苹果，进传送门下一关
+  // ============================================================
+  function loadCampLevel(C, idx) {
+    const def = CAMPAIGN_LEVELS[idx];
+    const rows = def.rows;
+    let start = { x: 1, y: 1 }, portal = { x: 1, y: 1 };
+    const apples = [];
+    for (let y = 0; y < rows.length; y++) {
+      for (let x = 0; x < rows[y].length; x++) {
+        const ch = rows[y][x];
+        if (ch === 'S') start = { x, y };
+        else if (ch === 'P') portal = { x, y };
+        else if (ch === '*') apples.push({ x, y });
+      }
+    }
+    C.level = idx;
+    C.name = def.name;
+    C.nameEn = def.nameEn || def.name;
+    C.rows = rows;
+    C.w = rows[0].length;
+    C.h = rows.length;
+    C.start = start;
+    C.portal = portal;
+    C.apples = apples;
+    C.totalApples = apples.length;
+    C.collected = 0;
+    C.stepAt = 0;
+    C.prevBody = [{ x: start.x, y: start.y }];
+    C.lastMoveAt = 0;
+    C.lastBumpAt = 0;
+    C.bumpAt = 0;
+    C.bumpDir = '';
+    C.warp = null;
+    C.startedAt = performance.now();
+    C.levelStartedAt = C.startedAt;
+  }
+
+  function startCampaignWith(o) {
+    const meName = o.name || '我';
+    S = {
+      mode: 'campaign', diff: 'campaign', tickMs: 120, tick: 0, foods: [],
+      players: [], playerMap: new Map(), assist: false,
+      onState: o.onState || null, onChat: o.onChat || null,
+      timer: null, campTimer: null, inv: {}, used: new Set(), won: false
+    };
+    const campTotal = CAMPAIGN_LEVELS.reduce((n, lv) => n + lv.rows.join('').split('*').length - 1, 0);
+    S.camp = {
+      level: 0, rows: [], w: CAMP_W, h: CAMP_H, apples: [], totalApples: 0, collected: 0,
+      campApples: 0, campTotal: campTotal, moves: 0,
+      portal: { x: 1, y: 1 }, start: { x: 1, y: 1 },
+      prevBody: [], stepAt: 0, lastMoveAt: 0, lastBumpAt: 0, bumpAt: 0, bumpDir: '',
+      warp: null, startedAt: 0, levelStartedAt: 0, name: '', nameEn: ''
+    };
+    loadCampLevel(S.camp, 0);
+    const me = {
+      id: 1, name: meName, color: o.color || COLORS[0], skin: o.skin || 'classic',
+      body: [{ x: S.camp.start.x, y: S.camp.start.y }], queue: [], dir: 'right',
+      alive: true, score: 0, deathReason: '', seq: 0, isBot: false
+    };
+    S.players = [me];
+    S.playerMap = new Map([[me.id, me]]);
+    S.me = me;
+    S.bot = null;
+    if (o.onJoined) {
+      o.onJoined({
+        t: 'joined_room', roomId: 'local-campaign', roomName: '闯关模式',
+        solo: true, soloOf: meName, id: me.id,
+        cols: CAMP_W, rows: CAMP_H, tickMs: S.tickMs, offline: true, campaign: true
+      });
+    }
+    if (S.onState) S.onState(snapshot());
+    emitChat('🏁 闯关模式开始：第 1 关 · ' + S.camp.name, 'campaignStart', { n: 1, name: S.camp.name });
+    return S;
+  }
+
+  function campaignBump(C) {
+    const now = performance.now();
+    if (now - C.lastBumpAt < 90) return;
+    C.lastBumpAt = now;
+    C.bumpAt = now;
+    C.bumpDir = C._pendingDir || '';
+    if (S.onState) S.onState(snapshot());
+  }
+
+  function campaignMove(d) {
+    if (!S || S.mode !== 'campaign' || S.won) return;
+    const C = S.camp;
+    const now = performance.now();
+    if (C.warp || now - C.lastMoveAt < 68) return;
+    const v = DIRS[d];
+    const p = S.me;
+    if (!v || !p || !p.alive) return;
+    const h = p.body[0];
+    const nx = h.x + v.x, ny = h.y + v.y;
+    if (nx < 0 || ny < 0 || nx >= C.w || ny >= C.h || C.rows[ny][nx] === '#') {
+      C._pendingDir = d; campaignBump(C); return;
+    }
+    const appleIdx = C.apples.findIndex((a) => a.x === nx && a.y === ny);
+    const eating = appleIdx >= 0;
+    const hitSelf = p.body.slice(0, p.body.length - (eating ? 0 : 1)).some((s) => s.x === nx && s.y === ny);
+    if (hitSelf) { C._pendingDir = d; campaignBump(C); return; }
+
+    C.lastMoveAt = now;
+    C.moves++;
+    C.stepAt = now;
+    C.prevBody = p.body.map((s) => ({ x: s.x, y: s.y }));
+    C.bumpAt = 0;
+    p.body.unshift({ x: nx, y: ny });
+    p.dir = d;
+    p.seq = (p.seq || 0) + 1;
+    C.lastDir = d;
+    if (eating) {
+      C.apples.splice(appleIdx, 1);
+      C.collected++;
+      C.campApples++;
+      p.score += 10;
+    } else {
+      p.body.pop();
+    }
+
+    // 进传送门：先播 1.1 秒传送动画，再切下一关
+    if (nx === C.portal.x && ny === C.portal.y) {
+      C.warp = { startedAt: now, duration: 1100, x: nx, y: ny };
+      if (S.onState) S.onState(snapshot());
+      if (S.campTimer) clearTimeout(S.campTimer);
+      S.campTimer = setTimeout(() => {
+        if (!S || S.mode !== 'campaign' || S.camp !== C) return;
+        S.campTimer = null;
+        if (C.level >= CAMPAIGN_LEVELS.length - 1) {
+          C.warp = null;
+          S.won = true;
+          const b = bestGet('campaign');
+          if (p.score > b) bestSet('campaign', p.score);
+          emitChat('🏆 全部通关！总分 ' + p.score, 'campaignWin', { n: p.score });
+          if (S.onState) S.onState(snapshot());
+          return;
+        }
+        loadCampLevel(C, C.level + 1);
+        p.body = [{ x: C.start.x, y: C.start.y }];
+        p.dir = 'right';
+        p.alive = true;
+        p.seq++;
+        if (S.onState) S.onState(snapshot());
+        emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: C.name });
+      }, 1100);
+      return;
+    }
+    if (S.onState) S.onState(snapshot());
   }
 
   function start(opts) {
     const o = opts || {};
     stop();
+    if (o.mode === 'campaign') return startCampaignWith(o);
     const diff = ['easy', 'normal', 'hard', 'nightmare'].includes(String(o.diff)) ? o.diff : 'normal';
     const meName = o.name || '我';
 
@@ -331,11 +607,13 @@
 
   function stop() {
     if (S && S.timer) clearInterval(S.timer);
+    if (S && S.campTimer) clearTimeout(S.campTimer);
     S = null;
   }
 
   function dir(d) {
     if (!S || !S.me) return;
+    if (S.mode === 'campaign') { campaignMove(d); return; }
     const p = S.me;
     if (!p.alive || !DIRS[d]) return;
     const last = p.queue.length ? p.queue[p.queue.length - 1] : p.dir;
@@ -346,7 +624,7 @@
   }
 
   function respawn() {
-    if (!S || !S.me || S.me.alive) return;
+    if (!S || !S.me || S.me.alive || S.mode === 'campaign') return;
     resetPlayer(S.me);
     S.used = new Set();
     if (S.onState) S.onState(snapshot());
@@ -356,6 +634,7 @@
   const ITEM_TEXT = { revive: 'soloItemRevive', speed: 'soloItemSpeed', through: 'soloItemThrough' };
   function useItem(sku) {
     if (!S || !S.me) return { ok: false, key: 'notInRoom' };
+    if (S.mode === 'campaign') return { ok: false, key: 'noItem' };
     if (!Object.prototype.hasOwnProperty.call(S.inv, sku)) return { ok: false, key: 'noItem' };
     const p = S.me;
     if (sku === 'revive' && p.alive) return { ok: false, key: 'stillAlive' };
@@ -389,6 +668,7 @@
     assist: () => !!(S && S.assist),
     inv: () => (S ? Object.assign({}, S.inv) : null),
     best: (d) => bestGet(d || (S && S.diff) || 'normal'),
+    mode: () => (S ? (S.mode || 'classic') : null),
     isRunning: () => !!S,
     speed: () => (S ? S.tickMs : 150),
     COLS, ROWS

@@ -1599,29 +1599,82 @@ function startSolo(diff){
   });
   renderSoloItems(); updateSoloBest();
 }
+function startCampaign(){
+  if (!window.Solo){ showToast('闯关模式需要本地单人模块'); return; }
+  clearTimeout(campFx.bannerTimer);
+  localSolo = true;
+  campaignActive = true;
+  campaignLast = null;
+  campFx.introAt = 0;
+  campFx.flashAt = 0;
+  campMapCache.key = ''; campMapCache.cv = null;
+  document.body.classList.add('solo-local', 'campaign-mode');
+  document.body.dataset.solo = 'campaign';
+  halfRtt = 0;
+  deadShown = false;
+  $('dead').classList.add('hidden');
+  $('campaignComplete').classList.add('hidden');
+  $('campaignHud').classList.remove('hidden');
+  $('campaignBanner').classList.add('hidden');
+  $('campaignBanner').classList.remove('show');
+  Solo.start({
+    mode: 'campaign',
+    tickMs: 120,
+    name: authUser || '我',
+    onJoined: (msg) => { onJoinedRoom(msg); $('menu').classList.add('hidden'); $('campaignComplete').classList.add('hidden'); updateHUD(); },
+    onState: (msg) => onState(msg),
+    onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }
+  });
+  updateSoloBest();
+}
 function leaveLocalSolo(){
   if (window.Solo) Solo.stop();
   localSolo = false;
-  document.body.classList.remove('solo-local');
+  campaignActive = false;
+  campaignLast = null;
+  clearTimeout(campFx.bannerTimer);
+  document.body.classList.remove('solo-local', 'campaign-mode');
+  document.body.dataset.solo = '';
+  if ($('campaignHud')) $('campaignHud').classList.add('hidden');
+  if ($('campaignBanner')) { $('campaignBanner').classList.remove('show'); $('campaignBanner').classList.add('hidden'); }
+  if ($('campaignComplete')) $('campaignComplete').classList.add('hidden');
+  campMapCache.key = ''; campMapCache.cv = null;
   wsPlayerId = null;
   myRoom = null;
   players.clear();
   foods = [];
   deadShown = false;
   $('dead').classList.add('hidden');
-  window.startSolo && (document.body.dataset.solo = '');
   showPanel('lobby');
   // 地址栏也要跟着回大厅：之前调的是不存在的 Router.panel，本地单人局退出后一直停在 /play/room/onlyme
   if (window.Router){ if (Router.left) Router.left(); else if (Router.panel) Router.panel('lobby'); }
   updateSoloBest();
 }
 window.startSolo = startSolo;
+window.startCampaign = startCampaign;
 
 // 外部入口（Scratch 扩展 / 链接分享）：/play/home?solo=hard 直接开单人局
 (function soloFromQuery(){
   let want = '';
   try { want = new URLSearchParams(location.search).get('solo') || ''; } catch (e) { return; }
   if (!want) return;
+  if (want === 'campaign') {
+    let tries = 0, done = false;
+    const goCamp = () => {
+      if (done || !window.startCampaign) return false;
+      done = true;
+      try { window.startCampaign(); history.replaceState(null, '', location.pathname); } catch (e) {}
+      setTimeout(() => {
+        if (!document.body.classList.contains('solo-local')) {
+          try { window.startCampaign(); history.replaceState(null, '', location.pathname); } catch (e) {}
+        }
+      }, 1200);
+      return true;
+    };
+    const tickCamp = () => { if (goCamp()) return; if (++tries < 60) setTimeout(tickCamp, 300); };
+    setTimeout(tickCamp, 300);
+    return;
+  }
   const diff = ['easy', 'normal', 'hard', 'nightmare'].indexOf(want) >= 0 ? want : 'normal';
   let tries = 0, done = false;
   const go = () => {
@@ -1670,6 +1723,21 @@ document.querySelectorAll('#soloItems .solo-item').forEach(b => b.addEventListen
 if (soloBtnEl) soloBtnEl.addEventListener('click', () => {
   startSolo();
 });
+const campaignBtnEl = $('campaignBtn');
+if (campaignBtnEl) campaignBtnEl.addEventListener('click', startCampaign);
+if ($('ccRestart')) $('ccRestart').addEventListener('click', () => { $('campaignComplete').classList.add('hidden'); startCampaign(); });
+if ($('ccLobby')) $('ccLobby').addEventListener('click', leaveLocalSolo);
+// 深链接 #campaign：自动开闯关模式（演示 / 截图用）
+if (location.hash === '#campaign'){
+  setTimeout(() => { try { startCampaign(); } catch(_){} }, 1200);
+  let tries = 0;
+  const t = setInterval(() => {
+    const m = document.getElementById('menu');
+    const b = document.getElementById('enterBtn');
+    if (b && m && !m.classList.contains('hidden')) { b.click(); }
+    if (++tries > 12) clearInterval(t);
+  }, 500);
+}
 // 深链接 #solo：自动开一局单人模式并进入（演示 / 截图用）
 if (location.hash === '#solo'){
   setTimeout(() => { try { soloBtnEl && soloBtnEl.click(); } catch(_){} }, 1200);
@@ -1695,7 +1763,7 @@ function onRoomCreated(msg){ /* server 会自动 addPlayer → joined_room 消�
 function onJoinedRoom(msg){
   myRoom = msg;
   wsPlayerId = msg.id;  // 关键：记录自己的玩家 ID，否则键盘监听不生效
-  const roomLabel = msg.solo ? t('soloRoomName', { name: msg.soloOf || authUser }) : msg.roomName;
+  const roomLabel = msg.campaign ? (t('campaignRoomName') || '闯关模式') : (msg.solo ? t('soloRoomName', { name: msg.soloOf || authUser }) : msg.roomName);
   $('curRoomName').textContent = roomLabel;
   $('enterRoomName').textContent = roomLabel;
   $('menuError').textContent = '';
@@ -1800,6 +1868,11 @@ let stateGap = 0;   // state 帧间隔滑动平均：帧抖时不再让蛇抽搐
 let pingMs = 0, halfRtt = 0;
 let inputSeq = 0, pendingTurns = [];
 let deadShown = false;
+// —— 闯关模式（离线迷宫）——
+let campaignActive = false;
+let campaignLast = null;
+let campFx = { introAt: 0, flashAt: 0, bannerTimer: null, ac: null };
+let campMapCache = { key: '', cv: null };
 // —— 设置：默认速度 / 主题 / 改名（存在本机，换设备不跟着走）——
 function loadSettings(){
   try { return JSON.parse(localStorage.getItem('snakeSettings') || '{}') || {}; } catch { return {}; }
@@ -1985,6 +2058,7 @@ $('setNameBtn').addEventListener('click', async () => {
 });
 
 function doRespawn(){
+  if (campaignActive) return;
   if (localSolo) { if (window.Solo) Solo.respawn(); $('dead').classList.add('hidden'); return; }
   sendWS({t:'respawn'}); $('dead').classList.add('hidden');
 }
@@ -2052,6 +2126,8 @@ const KEYMAP = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'r
 function sendDir(dir){
   // 愚人节：上→下、下→上、左→右、右→左（神圣的反转只作用于玩家输入）
   if (window.Festive && Festive.dir) dir = Festive.dir(dir);
+  // 闯关模式：逐格移动，不走经典模式的转向队列和反向过滤
+  if (campaignActive) { if (window.Solo) Solo.dir(dir); return; }
   const me = players.get(wsPlayerId);
   if (!me || !me.alive) return;
   const last = pendingTurns.length ? pendingTurns[pendingTurns.length-1].dir : me.dir;
@@ -2069,7 +2145,7 @@ window.addEventListener('keydown', e => {
   const tag = (el && el.tagName) || '';
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (el && el.isContentEditable)) return;
   if (!wsPlayerId) return;
-  if (e.key === ' ') { doRespawn(); e.preventDefault(); return; }
+  if (e.key === ' ') { if (!campaignActive) doRespawn(); e.preventDefault(); return; }
   if (e.key === 'Escape') { $('leaveBtn').click(); return; }
   const d = KEYMAP[e.key]; if (d) { sendDir(d); e.preventDefault(); }
 });
@@ -2082,6 +2158,99 @@ function onPong(msg){ pingMs = Math.max(0, Date.now()-msg.ts); halfRtt = Math.mi
 // ============================================================
 //  渲染
 // ============================================================
+// ============================================================
+//  闯关模式：HUD / 横幅 / 结算 / 音效
+// ============================================================
+function campNameOf(c){
+  const lang = (window.getLang ? getLang() : (document.documentElement.lang || 'zh'));
+  return /^zh/i.test(lang || 'zh') ? c.name : (c.nameEn || c.name);
+}
+function playCampSfx(kind){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!campFx.ac) campFx.ac = new AC();
+    const ac = campFx.ac;
+    if (ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime;
+    const tone = (freq, dur, type, vol, at, slideTo) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, at);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, at + dur);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.08, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(at); o.stop(at + dur + 0.03);
+    };
+    if (kind === 'apple') {
+      tone(880, 0.09, 'sine', 0.055, t0);
+      tone(1320, 0.13, 'triangle', 0.045, t0 + 0.06);
+    } else if (kind === 'portal') {
+      tone(180, 0.95, 'sawtooth', 0.032, t0, 1080);
+      tone(360, 0.95, 'sine', 0.05, t0, 1620);
+      tone(720, 0.9, 'triangle', 0.032, t0 + 0.12, 2160);
+      tone(1200, 0.5, 'sine', 0.04, t0 + 0.62, 2600);
+    } else if (kind === 'level') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.3, 'sine', 0.05, t0 + i * 0.085));
+    } else if (kind === 'win') {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => tone(f, 0.46, 'triangle', 0.055, t0 + i * 0.11));
+    }
+  } catch (e) {}
+}
+function showCampaignBanner(c){
+  const b = $('campaignBanner'); if (!b) return;
+  $('campaignBannerKicker').textContent = c.won ? '🏆 通关' : ('第 ' + c.level + ' / ' + c.total + ' 关');
+  $('campaignBannerTitle').textContent = c.won ? '全部通关！' : campNameOf(c);
+  b.classList.remove('hidden', 'show');
+  void b.offsetWidth;
+  b.classList.add('show');
+  clearTimeout(campFx.bannerTimer);
+  campFx.bannerTimer = setTimeout(() => {
+    b.classList.remove('show');
+    setTimeout(() => b.classList.add('hidden'), 320);
+  }, 1550);
+}
+function updateCampaignHud(c){
+  const lv = $('campaignLevelNum'), nm = $('campaignName'), ap = $('campaignApples'), mv = $('campaignMoves');
+  if (lv) lv.textContent = c.won ? '🏆 全部通关' : ('第 ' + c.level + ' / ' + c.total + ' 关');
+  if (nm) nm.textContent = c.won ? '' : campNameOf(c);
+  if (ap) ap.textContent = '🍎 ' + c.collected + ' / ' + c.totalApples;
+  if (mv) mv.textContent = '👣 ' + (c.moves || 0);
+}
+function showCampaignComplete(c){
+  const me = players.get(wsPlayerId);
+  const sub = $('ccSub'), sc = $('ccScore'), ap = $('ccApples');
+  if (sub) sub.textContent = '你走完了全部 ' + c.total + ' 关迷宫 · 共走 ' + (c.moves || 0) + ' 步';
+  if (sc) sc.textContent = me ? me.score : 0;
+  if (ap) ap.textContent = (c.allCollected || 0) + ' / ' + (c.allApples || 0);
+  $('campaignComplete').classList.remove('hidden');
+}
+function handleCampaignState(c){
+  const prev = campaignLast;
+  const now = performance.now();
+  if (!prev) {
+    campFx.introAt = now;
+    showCampaignBanner(c);
+    playCampSfx('level');
+  } else {
+    if (c.collected > prev.collected) playCampSfx('apple');
+    if (c.level !== prev.level || c.levelKey !== prev.levelKey) {
+      campFx.introAt = now;
+      campFx.flashAt = now;
+      showCampaignBanner(c);
+      if (!c.won) playCampSfx('level');
+    }
+    if (c.won && !prev.won) playCampSfx('win');
+    if (c.warp && !prev.warp) playCampSfx('portal');
+  }
+  campaignLast = c;
+  updateCampaignHud(c);
+  if (c.won) showCampaignComplete(c);
+  else $('campaignComplete').classList.add('hidden');
+}
+
 const canvas = $('game'); const ctx = canvas.getContext('2d');
 
 function resizeCanvas(){
@@ -2095,6 +2264,17 @@ window.addEventListener('resize', () => { if (currentPanel==='game') resizeCanva
 
 function onState(msg){
   window.__lastState = msg;   // AI 陪玩拿它算拍数/复盘
+  // 闯关模式：独立状态与渲染分支
+  const wasCampaign = campaignActive;
+  campaignActive = !!(msg && msg.campaign);
+  if (campaignActive) {
+    document.body.classList.add('campaign-mode');
+    handleCampaignState(msg.campaign);
+  } else if (wasCampaign) {
+    document.body.classList.remove('campaign-mode');
+    if ($('campaignHud')) $('campaignHud').classList.add('hidden');
+    if ($('campaignComplete')) $('campaignComplete').classList.add('hidden');
+  }
   if (msg.tickMs) TICK_MS = msg.tickMs;
   const _an = performance.now();
 if (curAt) { const _dt = _an - curAt; if (_dt > 30 && _dt < 1200) stateGap = stateGap ? stateGap*0.82 + _dt*0.18 : _dt; }
@@ -2130,8 +2310,13 @@ function updateHUD(){
       }
     } else { deadShown = false; $('dead').classList.add('hidden'); }
   }
-  $('online').textContent = t('online', { n: players.size });
-  $('ping').textContent = t('ping', { n: Math.round(halfRtt*2) });
+  if (campaignActive){
+    $('online').textContent = t('campaignModeTag') || '🏁 闯关模式';
+    $('ping').textContent = '';
+  } else {
+    $('online').textContent = t('online', { n: players.size });
+    $('ping').textContent = t('ping', { n: Math.round(halfRtt*2) });
+  }
 }
 
 function updateMemberList(){
@@ -2158,6 +2343,11 @@ function render(){
   if (currentPanel !== 'game') return;
   resizeCanvas();
   const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (campaignActive && window.__lastState && window.__lastState.campaign){
+    drawCampaignScene(window.__lastState.campaign, W, H, performance.now());
+    rafId = requestAnimationFrame(render);
+    return;
+  }
   const cw = W / COLS, ch = H / ROWS;
   ctx.fillStyle = '#0a0e1c'; ctx.fillRect(0,0,W,H);
   // 网格
@@ -2224,6 +2414,348 @@ const frac = Math.min(1.05, Math.max(0, (now - curAt - Math.min(40, _T*0.25)) / 
     }
   }
   rafId = requestAnimationFrame(render);
+}
+
+// ============================================================
+//  闯关模式：迷宫 + 传送门 + 过场动画
+// ============================================================
+function campRR(g, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
+  g.closePath();
+}
+function getCampaignBg(c, W, H, cw, ch, dpr){
+  const key = c.levelKey + '|' + Math.round(W) + 'x' + Math.round(H) + '|' + dpr;
+  if (campMapCache.key === key && campMapCache.cv) return campMapCache.cv;
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(W * dpr));
+  cv.height = Math.max(1, Math.round(H * dpr));
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#050916'); bg.addColorStop(0.55, '#0a1226'); bg.addColorStop(1, '#070c1c');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  let rg = g.createRadialGradient(W * 0.2, H * 0.15, 0, W * 0.2, H * 0.15, W * 0.7);
+  rg.addColorStop(0, 'rgba(56,189,248,.10)'); rg.addColorStop(1, 'rgba(56,189,248,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  rg = g.createRadialGradient(W * 0.85, H * 0.85, 0, W * 0.85, H * 0.85, W * 0.6);
+  rg.addColorStop(0, 'rgba(168,85,247,.12)'); rg.addColorStop(1, 'rgba(168,85,247,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  const rows = c.rows;
+  for (let y = 0; y < c.h; y++){
+    const row = rows[y] || '';
+    for (let x = 0; x < c.w; x++){
+      const chv = row[x] || '#';
+      const X = x * cw, Y = y * ch;
+      if (chv === '#'){
+        const grad = g.createLinearGradient(X, Y, X, Y + ch);
+        grad.addColorStop(0, '#35589c'); grad.addColorStop(0.45, '#213a70'); grad.addColorStop(1, '#101e40');
+        campRR(g, X + cw * 0.035, Y + ch * 0.035, cw * 0.93, ch * 0.93, Math.min(6, cw * 0.18));
+        g.fillStyle = grad; g.fill();
+        g.strokeStyle = 'rgba(165,216,255,.30)'; g.lineWidth = 1; g.stroke();
+        g.strokeStyle = 'rgba(224,242,254,.32)'; g.beginPath();
+        g.moveTo(X + cw * 0.17, Y + ch * 0.12); g.lineTo(X + cw * 0.83, Y + ch * 0.12); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath();
+        g.moveTo(X + cw * 0.17, Y + ch * 0.88); g.lineTo(X + cw * 0.83, Y + ch * 0.88); g.stroke();
+        // 墙面小铆钉，增加块状质感
+        g.fillStyle = 'rgba(186,230,253,.16)';
+        g.beginPath(); g.arc(X + cw / 2, Y + ch / 2, Math.max(1.2, cw * 0.045), 0, Math.PI * 2); g.fill();
+      } else {
+        const alt = (x + y) % 2 === 0;
+        campRR(g, X + cw * 0.105, Y + ch * 0.105, cw * 0.79, ch * 0.79, Math.min(5, cw * 0.15));
+        g.fillStyle = alt ? 'rgba(4,9,20,.82)' : 'rgba(7,14,28,.76)'; g.fill();
+        g.strokeStyle = 'rgba(103,232,249,.13)'; g.lineWidth = 1; g.stroke();
+        g.fillStyle = 'rgba(125,211,252,.20)';
+        g.beginPath(); g.arc(X + cw / 2, Y + ch / 2, Math.max(1, cw * 0.028), 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
+  g.strokeStyle = 'rgba(103,232,249,.22)'; g.lineWidth = 1.5;
+  g.strokeRect(1.5, 1.5, W - 3, H - 3);
+  campMapCache = { key, cv };
+  return cv;
+}
+function drawCampaignApple(g, cx, cy, cell, t, idx){
+  const bob = Math.sin(t / 420 + idx * 1.7) * cell * 0.05;
+  const pulse = 0.9 + Math.sin(t / 300 + idx) * 0.1;
+  const r = cell * 0.27;
+  g.save();
+  g.translate(cx, cy + bob);
+  const halo = g.createRadialGradient(0, 0, 0, 0, 0, cell * 0.58);
+  halo.addColorStop(0, 'rgba(255,110,110,.34)'); halo.addColorStop(1, 'rgba(255,110,110,0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(0, 0, cell * 0.58, 0, Math.PI * 2); g.fill();
+  g.shadowColor = 'rgba(255,80,80,.75)'; g.shadowBlur = cell * 0.42;
+  const grad = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+  grad.addColorStop(0, '#ff9a9a'); grad.addColorStop(0.45, '#ff4757'); grad.addColorStop(1, '#b81d3a');
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(0, 0, r * pulse, 0, Math.PI * 2); g.fill();
+  g.shadowBlur = 0;
+  g.strokeStyle = '#8b5a2b'; g.lineWidth = Math.max(1.5, cell * 0.05); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, -r * 0.8); g.quadraticCurveTo(cell * 0.03, -r * 1.12, cell * 0.06, -r * 1.24); g.stroke();
+  g.fillStyle = '#4ade80';
+  g.save(); g.translate(r * 0.24, -r * 0.98); g.rotate(-0.55);
+  g.beginPath(); g.ellipse(0, 0, r * 0.44, r * 0.22, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.68)';
+  g.beginPath(); g.ellipse(-r * 0.36, -r * 0.36, r * 0.2, r * 0.34, -0.55, 0, Math.PI * 2); g.fill();
+  const tw = Math.sin(t / 230 + idx * 2) * 0.5 + 0.5;
+  if (tw > 0.55){
+    const a = (tw - 0.55) / 0.45;
+    const sx = r * 0.72, sy = -r * 0.72, ss = cell * 0.11;
+    g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.lineWidth = Math.max(1, cell * 0.025); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(sx - ss, sy); g.lineTo(sx + ss, sy); g.moveTo(sx, sy - ss); g.lineTo(sx, sy + ss); g.stroke();
+  }
+  g.restore();
+}
+function drawCampaignPortal(g, cx, cy, cell, t){
+  g.save();
+  g.translate(cx, cy);
+  const pulse = 0.5 + 0.5 * Math.sin(t / 380);
+  const halo = g.createRadialGradient(0, 0, cell * 0.1, 0, 0, cell * (1.0 + 0.12 * pulse));
+  halo.addColorStop(0, 'rgba(103,232,249,.42)');
+  halo.addColorStop(0.4, 'rgba(168,85,247,.28)');
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(0, 0, cell * 1.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#030615'; g.beginPath(); g.arc(0, 0, cell * 0.42, 0, Math.PI * 2); g.fill();
+  const ring = (r, color, lw, dash, spd, dir) => {
+    g.save(); g.rotate(t / 1000 * spd * dir);
+    g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round';
+    g.setLineDash(dash); g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  };
+  ring(cell * 0.40, 'rgba(103,232,249,.92)', cell * 0.065, [cell * 0.26, cell * 0.18], 1.8, 1);
+  ring(cell * 0.30, 'rgba(192,132,252,.88)', cell * 0.045, [cell * 0.18, cell * 0.14], 2.4, -1);
+  ring(cell * 0.19, 'rgba(255,255,255,.7)', cell * 0.026, [cell * 0.08, cell * 0.12], 3.2, 1);
+  g.save(); g.rotate(t / 1000 * 1.15);
+  for (let k = 0; k < 3; k++){
+    g.rotate(Math.PI * 2 / 3);
+    g.beginPath();
+    for (let i = 0; i <= 18; i++){
+      const u = i / 18, ang = u * 3.2, rad = cell * (0.38 * (1 - u) + 0.05 * u);
+      const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.strokeStyle = 'rgba(165,243,252,.58)'; g.lineWidth = cell * 0.036; g.lineCap = 'round'; g.stroke();
+  }
+  g.restore();
+  const core = g.createRadialGradient(0, 0, 0, 0, 0, cell * 0.28);
+  core.addColorStop(0, 'rgba(255,255,255,.96)');
+  core.addColorStop(0.35, 'rgba(103,232,249,.66)');
+  core.addColorStop(1, 'rgba(103,232,249,0)');
+  g.fillStyle = core;
+  g.beginPath(); g.arc(0, 0, cell * 0.28 * (0.85 + 0.15 * Math.sin(t / 180)), 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 10; i++){
+    const ang = t / 1000 * (1.2 + (i % 3) * 0.35) + i * 0.628;
+    const rr = cell * (0.42 - 0.12 * ((i % 4) / 4)) + Math.sin(t / 260 + i) * cell * 0.025;
+    g.fillStyle = i % 2 ? '#a5f3fc' : '#e9d5ff';
+    g.shadowColor = i % 2 ? '#67e8f9' : '#c084fc'; g.shadowBlur = cell * 0.24;
+    g.beginPath(); g.arc(Math.cos(ang) * rr, Math.sin(ang) * rr, cell * 0.036, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+function drawCampaignSnake(g, p, c, cw, ch, now, cell){
+  const cells = p.body;
+  if (!cells || !cells.length) return;
+  const prev = c.prevBody || [];
+  const dur = 118;
+  let a = 1;
+  if (c.stepAt) a = Math.max(0, Math.min(1, (now - c.stepAt) / dur));
+  const ease = 1 - Math.pow(1 - a, 3);
+  const pts = cells.map((pos, i) => {
+    let sx = pos[0], sy = pos[1];
+    if (a < 1){
+      const pv = prev[i] || prev[prev.length - 1] || pos;
+      sx = pv[0] + (pos[0] - pv[0]) * ease;
+      sy = pv[1] + (pos[1] - pv[1]) * ease;
+    }
+    return [sx * cw + cw / 2, sy * ch + ch / 2];
+  });
+  g.save();
+  const w = c.warp;
+  if (w){
+    const wp = Math.max(0, Math.min(1, (now - w.startedAt) / w.duration));
+    const px = w.x * cw + cw / 2, py = w.y * ch + ch / 2;
+    g.translate(px, py);
+    g.rotate(wp * wp * 6.5);
+    const sc = 1 - wp * 0.82;
+    g.scale(sc, sc);
+    g.globalAlpha = 1 - wp * 0.92;
+    g.translate(-px, -py);
+  }
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  if (pts.length > 1){
+    const path = () => {
+      g.beginPath();
+      g.moveTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      for (let i = pts.length - 2; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1]);
+    };
+    g.shadowColor = 'rgba(34,197,94,.75)'; g.shadowBlur = cell * 0.55;
+    g.strokeStyle = 'rgba(34,197,94,.28)'; g.lineWidth = cell * 0.78;
+    path(); g.stroke();
+    g.shadowBlur = 0;
+    const grad = g.createLinearGradient(pts[pts.length - 1][0], pts[pts.length - 1][1], pts[0][0], pts[0][1]);
+    grad.addColorStop(0, '#15803d'); grad.addColorStop(0.55, '#22c55e'); grad.addColorStop(1, '#86efac');
+    g.strokeStyle = grad; g.lineWidth = cell * 0.56;
+    path(); g.stroke();
+    g.strokeStyle = 'rgba(220,252,231,.22)'; g.lineWidth = cell * 0.14;
+    path(); g.stroke();
+  }
+  const head = pts[0];
+  const dir = DIRS[p.dir] || { x: 1, y: 0 };
+  const r = cell * 0.37;
+  g.shadowColor = 'rgba(74,222,128,.9)'; g.shadowBlur = cell * 0.5;
+  const hg = g.createRadialGradient(head[0] - r * 0.3, head[1] - r * 0.35, r * 0.1, head[0], head[1], r);
+  hg.addColorStop(0, '#bbf7d0'); hg.addColorStop(0.55, '#34d399'); hg.addColorStop(1, '#15803d');
+  g.fillStyle = hg;
+  g.beginPath(); g.arc(head[0], head[1], r, 0, Math.PI * 2); g.fill();
+  g.shadowBlur = 0;
+  const px = -dir.y, py = dir.x;
+  const eo = cell * 0.145, fo = cell * 0.13;
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(head[0] + dir.x * fo + px * eo, head[1] + dir.y * fo + py * eo, cell * 0.095, 0, Math.PI * 2);
+  g.arc(head[0] + dir.x * fo - px * eo, head[1] + dir.y * fo - py * eo, cell * 0.095, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#052e16';
+  g.beginPath();
+  g.arc(head[0] + dir.x * fo * 1.35 + px * eo, head[1] + dir.y * fo * 1.35 + py * eo, cell * 0.048, 0, Math.PI * 2);
+  g.arc(head[0] + dir.x * fo * 1.35 - px * eo, head[1] + dir.y * fo * 1.35 - py * eo, cell * 0.048, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+function drawCampaignWarp(g, w, W, H, cw, ch, cell, now){
+  const p = Math.max(0, Math.min(1, (now - w.startedAt) / w.duration));
+  const px = w.x * cw + cw / 2, py = w.y * ch + ch / 2;
+  const ease = p * p * (3 - 2 * p);
+  const maxR = Math.hypot(Math.max(px, W - px), Math.max(py, H - py)) + 40;
+  g.save();
+  const openR = cell * (0.5 + ease * 1.5);
+  const veil = g.createRadialGradient(px, py, openR * 0.2, px, py, maxR);
+  veil.addColorStop(0, 'rgba(8,15,40,0)');
+  veil.addColorStop(0.35, 'rgba(45,20,90,' + (0.28 * ease) + ')');
+  veil.addColorStop(1, 'rgba(2,6,23,' + (0.72 * ease) + ')');
+  g.fillStyle = veil; g.fillRect(0, 0, W, H);
+  // 旋转射线
+  g.lineCap = 'round';
+  for (let i = 0; i < 54; i++){
+    const seed = i * 2.399963;
+    const ang = seed + Math.sin(i * 3.1) * 0.5 + ease * 2.4;
+    const phase = (ease * 2.2 + (i % 7) * 0.13) % 1;
+    const d1 = maxR * (1 - phase * 0.75);
+    const d2 = d1 - maxR * (0.08 + 0.1 * ((i % 3) / 3));
+    const a = Math.min(1, phase * 2) * Math.sin(phase * Math.PI) * 0.55;
+    g.strokeStyle = i % 3 === 0 ? 'rgba(165,243,252,' + a + ')' : (i % 3 === 1 ? 'rgba(216,180,254,' + a + ')' : 'rgba(255,255,255,' + (a * 0.8) + ')');
+    g.lineWidth = 1 + (i % 3) * 0.9;
+    g.beginPath();
+    g.moveTo(px + Math.cos(ang) * d1, py + Math.sin(ang) * d1);
+    g.lineTo(px + Math.cos(ang) * d2, py + Math.sin(ang) * d2);
+    g.stroke();
+  }
+  // 扩散光环
+  for (let k = 0; k < 3; k++){
+    const q = (ease + k * 0.24) % 1;
+    const rr = cell * (0.45 + q * 3.4);
+    g.strokeStyle = 'rgba(' + (k === 1 ? '192,132,252' : '103,232,249') + ',' + ((1 - q) * 0.55) + ')';
+    g.lineWidth = cell * 0.09 * (1 - q * 0.6);
+    g.beginPath(); g.arc(px, py, rr, 0, Math.PI * 2); g.stroke();
+  }
+  // 螺旋能量弧
+  g.save(); g.translate(px, py); g.rotate(ease * ease * 9);
+  for (let k = 0; k < 4; k++){
+    g.rotate(Math.PI / 2);
+    g.beginPath();
+    for (let i = 0; i <= 40; i++){
+      const u = i / 40, ang = u * 4.6, rad = cell * (0.35 + ease * 3.8) * (0.15 + u * 0.85);
+      const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.strokeStyle = 'rgba(165,243,252,' + (0.18 + 0.22 * ease) + ')';
+    g.lineWidth = cell * 0.055 * (0.5 + ease);
+    g.stroke();
+  }
+  g.restore();
+  // 中心白闪 / 虹膜扩散
+  if (p > 0.5){
+    const q = (p - 0.5) / 0.5, qq = q * q;
+    const rr = cell * (0.6 + qq * maxR * 1.15);
+    const core = g.createRadialGradient(px, py, 0, px, py, rr);
+    core.addColorStop(0, 'rgba(255,255,255,' + Math.min(1, qq * 1.2) + ')');
+    core.addColorStop(0.45, 'rgba(165,243,252,' + Math.min(0.95, qq * 0.9) + ')');
+    core.addColorStop(0.8, 'rgba(139,92,246,' + Math.min(0.75, qq * 0.7) + ')');
+    core.addColorStop(1, 'rgba(8,15,40,0)');
+    g.fillStyle = core;
+    g.beginPath(); g.arc(px, py, rr, 0, Math.PI * 2); g.fill();
+  }
+  // 吸入粒子
+  for (let i = 0; i < 26; i++){
+    const ang = i * 0.873 + ease * 5;
+    const rad = cell * (0.2 + ease * 2.6) * (((i % 5) + 1) / 5);
+    const a = Math.sin(Math.min(1, p * 2.5) * Math.PI) * 0.85;
+    g.fillStyle = 'rgba(' + (i % 2 ? '224,242,254' : '233,213,255') + ',' + a + ')';
+    g.beginPath();
+    g.arc(px + Math.cos(ang) * rad, py + Math.sin(ang) * rad, Math.max(1, cell * 0.045 * (1 - ease * 0.5)), 0, Math.PI * 2);
+    g.fill();
+  }
+  // 末尾全屏白闪
+  if (p > 0.82){
+    const q = (p - 0.82) / 0.18;
+    g.fillStyle = 'rgba(240,249,255,' + (q * q * 0.92) + ')';
+    g.fillRect(0, 0, W, H);
+  }
+  g.restore();
+}
+function drawCampaignScene(c, W, H, now){
+  const cw = W / c.w, ch = H / c.h;
+  const cell = Math.min(cw, ch);
+  const g = ctx;
+  const dpr = window.devicePixelRatio || 1;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const introDur = 680;
+  let intro = 1;
+  if (campFx.introAt){
+    intro = Math.max(0, Math.min(1, (now - campFx.introAt) / introDur));
+    intro = 1 - Math.pow(1 - intro, 3);
+  }
+  g.save();
+  if (intro < 1){
+    const s = 1.045 - 0.045 * intro;
+    g.globalAlpha = 0.3 + 0.7 * intro;
+    g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-W / 2, -H / 2);
+  }
+  const bg = getCampaignBg(c, W, H, cw, ch, dpr);
+  g.drawImage(bg, 0, 0, W, H);
+  c.apples.forEach((pos, i) => drawCampaignApple(g, pos[0] * cw + cw / 2, pos[1] * ch + ch / 2, cell, now, i));
+  drawCampaignPortal(g, c.portal[0] * cw + cw / 2, c.portal[1] * ch + ch / 2, cell, now);
+  const p = players.get(wsPlayerId);
+  if (p){
+    let shx = 0, shy = 0;
+    if (c.bumpAt){
+      const bt = now - c.bumpAt;
+      if (bt >= 0 && bt < 150){
+        const amp = Math.sin(bt / 150 * Math.PI) * cell * 0.16;
+        const d = DIRS[c.bumpDir] || { x: 0, y: 0 };
+        shx = d.x * amp; shy = d.y * amp;
+      }
+    }
+    g.save(); g.translate(shx, shy);
+    drawCampaignSnake(g, p, c, cw, ch, now, cell);
+    g.restore();
+  }
+  g.restore();
+  if (campFx.flashAt){
+    const ft = now - campFx.flashAt;
+    if (ft >= 0 && ft < 430){
+      const k = 1 - ft / 430;
+      g.fillStyle = 'rgba(224,247,255,' + (k * k * 0.85) + ')';
+      g.fillRect(0, 0, W, H);
+    }
+  }
+  if (c.warp) drawCampaignWarp(g, c.warp, W, H, cw, ch, cell, now);
 }
 
 function roundRect(c,x,y,w,h,r){

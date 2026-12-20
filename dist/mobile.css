@@ -547,3 +547,75 @@ html[data-theme="light"] .sms-login-btn { border-color: #d7e3f6; background: #ff
 .frame-row .frame-chip em{ font-style:normal; }
 .frame-row .frame-chip i{ font-style:normal; font-size:10px; color:#fbbf24; }
 .frame-row .frame-chip i.free{ color:#4ade80; }
+
+
+/* ============================================================
+   闯关模式（手机版）：入口 / HUD / 横幅 / 结算
+   ============================================================ */
+.primary-btn.campaign-launch{
+  margin-top:8px;
+  background:linear-gradient(135deg,#16a34a,#0ea5e9 52%,#7c3aed);
+  box-shadow:0 6px 18px rgba(34,197,94,.28);
+  border:1px solid rgba(103,232,249,.35);
+}
+body.campaign-mode #soloItems{ display:none !important; }
+
+#campaignHud{
+  position:absolute; left:0; right:0; top:6px; z-index:12; pointer-events:none;
+  padding:0 8px; display:flex; justify-content:center;
+}
+#campaignHud.hidden{ display:none; }
+.campaign-hud-row{ display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:center; }
+.camp-chip{
+  background:rgba(8,15,32,.82); border:1px solid rgba(103,232,249,.28); border-radius:999px;
+  padding:3px 9px; color:#dff7ff; font-size:11px; font-weight:700;
+  backdrop-filter:blur(8px); box-shadow:0 3px 10px rgba(0,0,0,.35);
+}
+.camp-chip.campaign-level{ color:#86efac; border-color:rgba(74,222,128,.45); }
+.camp-chip.camp-apples{ color:#fecaca; border-color:rgba(251,113,133,.4); }
+.camp-chip.camp-moves{ color:#bae6fd; border-color:rgba(125,211,252,.32); }
+.camp-name{
+  color:#e9d5ff; font-size:11px; font-weight:800; letter-spacing:.04em;
+  text-shadow:0 0 10px rgba(192,132,252,.5);
+}
+.campaign-banner{
+  position:absolute; left:50%; top:40%; transform:translate(-50%,-50%);
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  pointer-events:none; opacity:0; padding:12px 24px; border-radius:16px; white-space:nowrap;
+  background:linear-gradient(135deg,rgba(6,12,28,.92),rgba(18,28,60,.88));
+  border:1px solid rgba(103,232,249,.45); z-index:13;
+  box-shadow:0 0 32px rgba(56,189,248,.28), inset 0 0 26px rgba(139,92,246,.12);
+  backdrop-filter:blur(10px);
+}
+.campaign-banner.hidden{ display:none; }
+.campaign-banner.show{ display:flex; animation:campBannerInM 1.7s cubic-bezier(.2,.9,.2,1) both; }
+.campaign-banner .cb-kicker{ font-size:10px; letter-spacing:.22em; color:#7dd3fc; font-weight:800; }
+.campaign-banner .cb-title{
+  font-size:23px; font-weight:900; letter-spacing:.05em;
+  background:linear-gradient(90deg,#bbf7d0,#7dd3fc,#d8b4fe);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 0 12px rgba(125,211,252,.5));
+}
+@keyframes campBannerInM{
+  0%{ opacity:0; transform:translate(-50%,-42%) scale(.78); filter:blur(8px); }
+  18%{ opacity:1; transform:translate(-50%,-50%) scale(1.04); filter:blur(0); }
+  32%{ transform:translate(-50%,-50%) scale(1); }
+  78%{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  100%{ opacity:0; transform:translate(-50%,-56%) scale(.96); }
+}
+.campaign-complete-panel{
+  width:min(320px,88%); border:1px solid rgba(103,232,249,.45);
+  box-shadow:0 0 46px rgba(56,189,248,.32), inset 0 0 26px rgba(139,92,246,.1);
+}
+.cc-trophy{
+  font-size:44px; margin-bottom:2px; filter:drop-shadow(0 0 16px rgba(250,204,21,.65));
+  animation:ccPopM .8s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes ccPopM{ from{ transform:scale(.3) rotate(-18deg); opacity:0; } to{ transform:scale(1) rotate(0); opacity:1; } }
+.cc-stats{ font-size:13px; color:#dbeafe; margin:5px 0; }
+.cc-btns{ display:flex; gap:8px; justify-content:center; margin-top:10px; }
+.cc-btns button{
+  flex:1; width:auto !important; min-width:0; margin-top:0 !important;
+  padding:10px 8px !important; font-size:13px !important; border-radius:10px;
+}
+.cc-btns .ghost-btn{ background:rgba(12,17,34,.75) !important; border:1px solid var(--line) !important; box-shadow:none !important; }

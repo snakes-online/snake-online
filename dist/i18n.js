@@ -1861,6 +1861,29 @@
     }
   })();
 
+  // 补丁 2.0：闯关模式（迷宫 / 苹果 / 传送门）
+  var CAMPAIGN_PATCH = {
+    campaignBtn: { 'zh-CN':'🏁 闯关模式 · 迷宫传送门', 'zh-TW':'🏁 闖關模式 · 迷宮傳送門', 'en':'🏁 Campaign · Maze Portals' },
+    campaignRoomName: { 'zh-CN':'🏁 闯关模式', 'zh-TW':'🏁 闖關模式', 'en':'🏁 Campaign' },
+    campaignModeTag: { 'zh-CN':'🏁 闯关模式', 'zh-TW':'🏁 闖關模式', 'en':'🏁 Campaign' },
+    campaignWinTitle: { 'zh-CN':'全部通关！', 'zh-TW':'全部通關！', 'en':'All cleared!' },
+    campaignScore: { 'zh-CN':'总得分', 'zh-TW':'總得分', 'en':'Total score' },
+    campaignRestart: { 'zh-CN':'再闯一次', 'zh-TW':'再闖一次', 'en':'Play again' },
+    campaignLobby: { 'zh-CN':'返回大厅', 'zh-TW':'返回大廳', 'en':'Back to lobby' },
+    campaignStart: { 'zh-CN':'🏁 闯关模式开始：第 {n} 关 · {name}', 'zh-TW':'🏁 闖關模式開始：第 {n} 關 · {name}', 'en':'🏁 Campaign started: Level {n} · {name}' },
+    campaignLevel: { 'zh-CN':'🌀 进入第 {n} 关 · {name}', 'zh-TW':'🌀 進入第 {n} 關 · {name}', 'en':'🌀 Level {n} · {name}' },
+    campaignWin: { 'zh-CN':'🏆 全部通关！总分 {n}', 'zh-TW':'🏆 全部通關！總分 {n}', 'en':'🏆 All cleared! Total score: {n}' }
+  };
+  (function () {
+    for (var ck in CAMPAIGN_PATCH) {
+      if (!Object.prototype.hasOwnProperty.call(CAMPAIGN_PATCH, ck)) continue;
+      for (var clk in TRANSLATIONS) {
+        if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, clk)) continue;
+        TRANSLATIONS[clk][ck] = CAMPAIGN_PATCH[ck][clk] || CAMPAIGN_PATCH[ck].en;
+      }
+    }
+  })();
+
   (function () {
     for (var k in HC_PATCH) {
       if (!Object.prototype.hasOwnProperty.call(HC_PATCH, k)) continue;

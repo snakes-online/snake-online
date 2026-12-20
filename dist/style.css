@@ -882,3 +882,76 @@ html[data-theme="light"] input:-webkit-autofill:active {
   border:1px solid rgba(91,140,255,.25) !important; line-height:1.4;
 }
 .auth-body button.gen-pass-btn:hover{ transform:none !important; background:rgba(91,140,255,.2) !important; box-shadow:none !important; }
+
+
+/* ============================================================
+   闯关模式：入口按钮 / 迷宫 HUD / 关卡横幅 / 通关结算
+   ============================================================ */
+.campaign-launch{
+  width:100%; margin-top:8px; padding:11px 12px; border-radius:12px; cursor:pointer;
+  border:1px solid rgba(103,232,249,.45); color:#e0f7ff; font-weight:800; font-size:14px;
+  background:linear-gradient(135deg,rgba(34,197,94,.22),rgba(56,189,248,.18) 48%,rgba(139,92,246,.26));
+  box-shadow:0 0 18px rgba(56,189,248,.12), inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.campaign-launch:hover{ transform:translateY(-1px); border-color:rgba(103,232,249,.82); box-shadow:0 0 26px rgba(56,189,248,.28), inset 0 1px 0 rgba(255,255,255,.18); }
+.campaign-launch:active{ transform:translateY(0) scale(.99); }
+body.campaign-mode #soloItems{ display:none !important; }
+
+#campaignHud{
+  position:absolute; left:0; right:0; top:0; z-index:14; pointer-events:none;
+  padding:12px 14px; display:flex; flex-direction:column; align-items:center; gap:8px;
+}
+#campaignHud.hidden{ display:none; }
+.campaign-hud-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+.camp-chip{
+  background:rgba(8,15,32,.78); border:1px solid rgba(103,232,249,.25); border-radius:999px;
+  padding:5px 12px; color:#dff7ff; font-size:13px; font-weight:700;
+  backdrop-filter:blur(8px); box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+.camp-chip.campaign-level{ color:#86efac; border-color:rgba(74,222,128,.42); }
+.camp-chip.camp-apples{ color:#fecaca; border-color:rgba(251,113,133,.38); }
+.camp-chip.camp-moves{ color:#bae6fd; border-color:rgba(125,211,252,.3); }
+.camp-name{
+  color:#e9d5ff; font-size:14px; font-weight:800; letter-spacing:.08em;
+  text-shadow:0 0 12px rgba(192,132,252,.5);
+}
+.campaign-banner{
+  position:absolute; left:50%; top:42%; transform:translate(-50%,-50%);
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  pointer-events:none; opacity:0; padding:16px 34px; border-radius:18px; white-space:nowrap;
+  background:linear-gradient(135deg,rgba(6,12,28,.9),rgba(18,28,60,.86));
+  border:1px solid rgba(103,232,249,.45);
+  box-shadow:0 0 40px rgba(56,189,248,.25), inset 0 0 30px rgba(139,92,246,.12);
+  backdrop-filter:blur(12px);
+}
+.campaign-banner.hidden{ display:none; }
+.campaign-banner.show{ display:flex; animation:campBannerIn 1.7s cubic-bezier(.2,.9,.2,1) both; }
+.campaign-banner .cb-kicker{ font-size:12px; letter-spacing:.25em; color:#7dd3fc; font-weight:800; }
+.campaign-banner .cb-title{
+  font-size:30px; font-weight:900; letter-spacing:.06em;
+  background:linear-gradient(90deg,#bbf7d0,#7dd3fc,#d8b4fe);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 0 14px rgba(125,211,252,.5));
+}
+@keyframes campBannerIn{
+  0%{ opacity:0; transform:translate(-50%,-42%) scale(.78); filter:blur(8px); }
+  18%{ opacity:1; transform:translate(-50%,-50%) scale(1.04); filter:blur(0); }
+  32%{ transform:translate(-50%,-50%) scale(1); }
+  78%{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  100%{ opacity:0; transform:translate(-50%,-56%) scale(.96); }
+}
+.campaign-complete-panel{
+  text-align:center; border:1px solid rgba(103,232,249,.45);
+  box-shadow:0 0 50px rgba(56,189,248,.3), inset 0 0 30px rgba(139,92,246,.1);
+  position:relative; overflow:hidden;
+}
+.cc-trophy{
+  font-size:52px; margin-bottom:4px; filter:drop-shadow(0 0 18px rgba(250,204,21,.65));
+  animation:ccPop .8s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes ccPop{ from{ transform:scale(.3) rotate(-18deg); opacity:0; } to{ transform:scale(1) rotate(0); opacity:1; } }
+.cc-stats{ font-size:15px; color:#dbeafe; margin:6px 0; }
+.cc-btns{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
+.cc-btns button{ min-width:112px; }
+.cc-btns .ghost-btn{ padding:10px 16px; border-radius:10px; }

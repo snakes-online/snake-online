@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
 <link rel="icon" type="image/png" href="favicon.png?v=20261219g">
 <link rel="apple-touch-icon" href="favicon.png?v=20261219g">
-<link rel="stylesheet" href="style.css?v=20261219b">
+<link rel="stylesheet" href="style.css?v=20261220a">
 <script>
 // 提前应用主题，避免先闪一下深色再变浅色
 try {
@@ -224,6 +224,7 @@ body.solo-local #soloItems{display:flex}
             </select>
             <button id="soloBtn" style="flex:1" data-i18n="solo">🤖 单人模式</button>
           </div>
+          <button id="campaignBtn" class="campaign-launch" data-i18n="campaignBtn">🏁 闯关模式 · 迷宫传送门</button>
           <p class="set-tip" data-i18n="soloBoxTip">不连服务器、0 延迟，游客也能玩；分数只算本局，不上排行榜。</p>
           <p class="set-tip" id="soloBest"></p>
         </div>
@@ -413,6 +414,20 @@ body.solo-local #soloItems{display:flex}
       <div id="canvasWrap">
         <canvas id="game" width="840" height="600"></canvas>
 
+        <!-- 闯关模式 HUD + 关卡横幅 -->
+        <div id="campaignHud" class="hidden">
+          <div class="campaign-hud-row">
+            <span class="camp-chip campaign-level" id="campaignLevelNum">第 1 / 6 关</span>
+            <span class="camp-name" id="campaignName"></span>
+            <span class="camp-chip camp-apples" id="campaignApples">🍎 0 / 3</span>
+            <span class="camp-chip camp-moves" id="campaignMoves">👣 0</span>
+          </div>
+        </div>
+        <div id="campaignBanner" class="campaign-banner hidden">
+          <span class="cb-kicker" id="campaignBannerKicker"></span>
+          <span class="cb-title" id="campaignBannerTitle"></span>
+        </div>
+
         <!-- 加入房间菜单（选择速度 + 服务器） -->
         <div id="menu" class="overlay">
           <div class="panel">
@@ -435,6 +450,20 @@ body.solo-local #soloItems{display:flex}
             <p id="deadReason" class="sub"></p>
             <p><span data-i18n="roundScore">本局得分：</span><b id="deadScore">0</b></p>
             <button id="respawnBtn" data-i18n="respawn">马上重生（空格）</button>
+          </div>
+        </div>
+
+        <!-- 闯关模式：全部通关结算 -->
+        <div id="campaignComplete" class="overlay hidden">
+          <div class="panel small campaign-complete-panel">
+            <div class="cc-trophy">🏆</div>
+            <h2 data-i18n="campaignWinTitle">全部通关！</h2>
+            <p id="ccSub" class="sub"></p>
+            <p class="cc-stats"><span data-i18n="campaignScore">总得分</span> <b id="ccScore">0</b> · 🍎 <b id="ccApples">0 / 0</b></p>
+            <div class="cc-btns">
+              <button id="ccRestart" data-i18n="campaignRestart">再闯一次</button>
+              <button id="ccLobby" class="ghost-btn" data-i18n="campaignLobby">返回大厅</button>
+            </div>
           </div>
         </div>
 
@@ -517,15 +546,15 @@ body.solo-local #soloItems{display:flex}
 })();
 </script>
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
-<script src="i18n.js?v=20261215b"></script>
+<script src="i18n.js?v=20261220a"></script>
 <script src="lang-late.js?v=20261217g"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261206b"></script>
 <script src="pai-table.js?v=20261215a"></script>
 <script src="pai.js?v=20261215a"></script>
-<script src="solo-local.js?v=20261212c"></script>
+<script src="solo-local.js?v=20261220a"></script>
 <script src="ai.js?v=20261219a"></script>
-<script src="game.js?v=20261219a"></script>
+<script src="game.js?v=20261220a"></script>
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261206c"></script>
