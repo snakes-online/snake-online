@@ -1772,7 +1772,7 @@ function onJoinedRoom(msg){
   $('menu').classList.remove('hidden');
   $('dead').classList.add('hidden');
   showPanel('game');
-  if (window.Router) Router.joined(msg.solo ? 'onlyme' : msg.roomName);
+  if (window.Router) Router.joined(msg.campaign ? 'campaign' : (msg.solo ? 'onlyme' : msg.roomName));
 }
 
 $('enterBtn').addEventListener('click', () => {

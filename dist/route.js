@@ -6,6 +6,7 @@
  *   /play/home             大厅
  *   /play/room/<房间名>     直接进房间
  *   /play/room/onlyme      单人房（固定地址，不进房间列表）
+ *   /play/room/campaign    闯关模式（固定地址，直接开闯关）
  *   /play/#<用户名>         私聊窗口
  *   /play/#group+<群名>     群聊窗口
  * 手机版把 play 换成 mobile，其余完全一样。
@@ -102,16 +103,22 @@
     if (typeof global.setAuthTab === 'function') global.setAuthTab(tab === 'register' ? 'register' : 'login');
   }
 
-  // 单人房的固定地址尾巴：/play/room/onlyme
+  // 单人房 / 闯关模式的固定地址尾巴：/play/room/onlyme、/play/room/campaign
   var SOLO_SLUG = 'onlyme';
+  var CAMPAIGN_SLUG = 'campaign';
 
   // 房间列表里有同名房间就直接进；没有就等下一次列表
   function tryJoin(name){
     if (!name) return false;
-    // 单人房不是真房间，不在列表里，直接开一局单人
-    if (String(name).toLowerCase() === SOLO_SLUG){
+    // 单人房和闯关模式不是真房间，不在列表里，直接开局
+    var slug = String(name).toLowerCase();
+    if (slug === SOLO_SLUG){
       if (typeof global.startSolo !== 'function') return false;
       try { global.startSolo(); return true; } catch (e) { return false; }
+    }
+    if (slug === CAMPAIGN_SLUG){
+      if (typeof global.startCampaign !== 'function') return false;
+      try { global.startCampaign(); return true; } catch (e) { return false; }
     }
     if (!roomCache) return false;
     var want = String(name).toLowerCase();
