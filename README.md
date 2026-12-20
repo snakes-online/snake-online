@@ -38,7 +38,7 @@ Grab your platform's package from [Releases](https://github.com/snakes-online/sn
 
 | Platform | File | Notes |
 |---|---|---|
-| macOS | `SnakeOnline.dmg` | Drag 贪吃蛇.app to Applications; includes a repair script (`xattr -cr`) |
+| macOS | `SnakeOnline.dmg` | Drag Snake Online.app to Applications; includes a repair script (`xattr -cr`) |
 | Windows | `SnakeOnline-Setup.exe` | Setup installer (no admin required); needs the WebView2 Runtime (bundled with Windows 11) |
 | Linux | `SnakeOnline.deb` | Debian / Ubuntu / Deepin |
 | Android | `SnakeOnline.apk` | Android 5.0+ |
@@ -188,7 +188,7 @@ node server.js
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| macOS | `SnakeOnline.dmg` | 把 贪吃蛇.app 拖到应用程序；附打不开修复程序（`xattr -cr`） |
+| macOS | `SnakeOnline.dmg` | 把 Snake Online.app 拖到应用程序；附打不开修复程序（`xattr -cr`） |
 | Windows | `SnakeOnline-Setup.exe` | Setup 安装程序（无需管理员权限），需要 WebView2 Runtime（Win11 自带） |
 | Linux | `SnakeOnline.deb` | Debian / Ubuntu / Deepin |
 | Android | `SnakeOnline.apk` | 安卓 5.0 以上 |

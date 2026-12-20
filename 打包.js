@@ -172,6 +172,24 @@ function stampCopyright(plist) {
   if (ok.status !== 0) spawnSync(pb, ['-c', 'Add :NSHumanReadableCopyright string ' + v, plist], { encoding: 'utf8' })
 }
 
+// 把 macOS 应用改名为 Snake Online（bundle 名、显示名、内部可执行文件名）
+function renameMacApp(app) {
+  const plist = path.join(app, 'Contents', 'Info.plist')
+  const pb = '/usr/libexec/PlistBuddy'
+  const set = (key, val) => {
+    spawnSync(pb, ['-c', `Set :${key} "${val}"`, plist], { encoding: 'utf8' })
+    const r = spawnSync(pb, ['-c', `Print :${key}`, plist], { encoding: 'utf8' })
+    if (r.status !== 0) spawnSync(pb, ['-c', `Add :${key} string "${val}"`, plist], { encoding: 'utf8' })
+  }
+  const oldExe = path.join(app, 'Contents', 'MacOS', '贪吃蛇')
+  const newExe = path.join(app, 'Contents', 'MacOS', 'SnakeOnline')
+  if (fs.existsSync(oldExe)) fs.renameSync(oldExe, newExe)
+  set('CFBundleExecutable', 'SnakeOnline')
+  set('CFBundleName', 'Snake Online')
+  set('CFBundleDisplayName', 'Snake Online')
+  set('CFBundleIdentifier', 'com.htmlpack.SnakeOnline')
+}
+
 // 包里用不到的站点文件
 function dropSiteOnly(htmlDir) {
   for (const f of ['robots.txt', 'admin.html']) {
@@ -269,6 +287,7 @@ function buildDmg() {
   dropSiteOnly(path.join(app, 'Contents', 'Resources', 'html'))
   rebuildIcns(path.join(app, 'Contents', 'Resources'))
   stampCopyright(path.join(app, 'Contents', 'Info.plist'))
+  renameMacApp(app)
   // 改过内容，原签名失效，重新临时签名
   try { fs.rmSync(path.join(app, 'Contents', '_CodeSignature'), { recursive: true, force: true }) } catch {}
   run('codesign', ['--force', '--deep', '--sign', '-', app], { quiet: true })
@@ -277,17 +296,17 @@ function buildDmg() {
   const stage = path.join(WORK, 'stage')
   fs.rmSync(stage, { recursive: true, force: true })
   fs.mkdirSync(stage, { recursive: true })
-  run('cp', ['-R', app, path.join(stage, '贪吃蛇.app')], { quiet: true })
+  run('cp', ['-R', app, path.join(stage, 'Snake Online.app')], { quiet: true })
   // 标准拖拽安装：应用程序文件夹快捷方式
   run('ln', ['-s', '/Applications', path.join(stage, 'Applications')], { quiet: true })
   // 打不开时双击这个修复程序（清除隔离属性并重新打开）
   const repair = path.join(stage, 'Repair.command')
   fs.writeFileSync(repair, `#!/bin/bash
-APP="/Applications/贪吃蛇.app"
-[ -d "$APP" ] || APP="$HOME/Applications/贪吃蛇.app"
+APP="/Applications/Snake Online.app"
+[ -d "$APP" ] || APP="$HOME/Applications/Snake Online.app"
 if [ ! -d "$APP" ]; then
-  echo "Please drag Snake (贪吃蛇) to Applications first, then run Repair.command again."
-  /usr/bin/osascript -e 'display dialog "Please drag Snake to the Applications folder first, then run Repair.command again." buttons {"OK"} default button 1 with icon caution' >/dev/null 2>&1
+  echo "Please drag Snake Online to Applications first, then run Repair.command again."
+  /usr/bin/osascript -e 'display dialog "Please drag Snake Online to the Applications folder first, then run Repair.command again." buttons {"OK"} default button 1 with icon caution' >/dev/null 2>&1
   exit 1
 fi
 xattr -cr "$APP"
@@ -301,7 +320,7 @@ open "$APP"
 
   const out = path.join(DIST, PKG.dmg.file)
   fs.rmSync(out, { force: true })
-  run('hdiutil', ['create', '-quiet', '-volname', '联机贪吃蛇', '-srcfolder', stage, '-ov', '-format', 'UDZO', out], { quiet: true })
+  run('hdiutil', ['create', '-quiet', '-volname', 'Snake Online', '-srcfolder', stage, '-ov', '-format', 'UDZO', out], { quiet: true })
   // 同时更新英文名那份，网站直接发的是 dist/SnakeOnline.dmg
   fs.copyFileSync(out, path.join(DIST, PKG.dmg.out))
   return out
