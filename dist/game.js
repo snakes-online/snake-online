@@ -1766,7 +1766,14 @@ function onJoinedRoom(msg){
   myRoom = msg;
   wsPlayerId = msg.id;  // 关键：记录自己的玩家 ID，否则键盘监听不生效
   const roomLabel = msg.campaign ? (t('campaignRoomName') || '闯关模式') : (msg.solo ? t('soloRoomName', { name: msg.soloOf || authUser }) : msg.roomName);
-  $('curRoomName').textContent = roomLabel;
+  const cr = $('curRoomName');
+  if (cr) {
+    cr.removeAttribute('data-i18n');
+    cr.dataset.roomKind = msg.campaign ? 'campaign' : (msg.solo ? 'solo' : 'room');
+    cr.dataset.roomName = msg.roomName || '';
+    cr.dataset.soloOf = msg.soloOf || '';
+    cr.textContent = roomLabel;
+  }
   $('enterRoomName').textContent = roomLabel;
   $('menuError').textContent = '';
   $('menu').classList.remove('hidden');
@@ -1811,6 +1818,27 @@ function escape(s){ return escHtml(s); }
 // ============================================================
 //  聊天（大厅 + 房间共用 renderChat）
 // ============================================================
+function chatLangArgs(args){
+  if (!args || typeof args !== 'object') return args;
+  const out = Object.assign({}, args);
+  if (out.nameEn && out.nameZh) {
+    let lang = '';
+    try { lang = window.getLang ? getLang() : (document.documentElement.lang || 'zh'); } catch (e) {}
+    out.name = /^zh/i.test(lang || 'zh') ? out.nameZh : out.nameEn;
+  }
+  return out;
+}
+function relocalizeChat(boxId){
+  const box = $(boxId); if (!box) return;
+  box.querySelectorAll('.msg[data-chat-key]').forEach((div) => {
+    let args = null;
+    try { args = div.dataset.chatArgs ? JSON.parse(div.dataset.chatArgs) : null; } catch (e) {}
+    const fromEl = div.querySelector('.from');
+    if (fromEl && fromEl.classList.contains('sys')) fromEl.textContent = t('sysLabel') + ':';
+    const bodyEl = div.querySelector('.txt');
+    if (bodyEl) bodyEl.textContent = t(div.dataset.chatKey, chatLangArgs(args));
+  });
+}
 function appendChat(boxId, msg){
   const box = $(boxId); if (!box) return;
   const div = document.createElement('div');
@@ -1819,7 +1847,11 @@ function appendChat(boxId, msg){
   // 系统消息：服务端只发 key + 参数，这里按当前语言翻译
   const isSys = !!msg.sys || msg.from === '系统';
   const name = isSys ? t('sysLabel') : dispName(msg.from);
-  const body = msg.key ? t(msg.key, msg.args) : msg.text;
+  if (msg.key) {
+    div.dataset.chatKey = msg.key;
+    if (msg.args) { try { div.dataset.chatArgs = JSON.stringify(msg.args); } catch (e) {} }
+  }
+  const body = msg.key ? t(msg.key, chatLangArgs(msg.args)) : msg.text;
   if (isSys) cls += ' sys';
   else if (msg.from === authUser) cls += ' me';
   if (!isSys) div.insertAdjacentHTML('afterbegin', avHtml(msg.from, 'av-sm'));
@@ -2206,8 +2238,8 @@ function playCampSfx(kind){
 }
 function showCampaignBanner(c){
   const b = $('campaignBanner'); if (!b) return;
-  $('campaignBannerKicker').textContent = c.won ? '🏆 通关' : ('第 ' + c.level + ' / ' + c.total + ' 关');
-  $('campaignBannerTitle').textContent = c.won ? '全部通关！' : campNameOf(c);
+  $('campaignBannerKicker').textContent = c.won ? t('campaignClearedShort') : t('campaignLevelHud', { n: c.level, total: c.total });
+  $('campaignBannerTitle').textContent = c.won ? t('campaignWinTitle') : campNameOf(c);
   b.classList.remove('hidden', 'show');
   void b.offsetWidth;
   b.classList.add('show');
@@ -2219,7 +2251,7 @@ function showCampaignBanner(c){
 }
 function updateCampaignHud(c){
   const lv = $('campaignLevelNum'), nm = $('campaignName'), ap = $('campaignApples'), mv = $('campaignMoves');
-  if (lv) lv.textContent = c.won ? '🏆 全部通关' : ('第 ' + c.level + ' / ' + c.total + ' 关');
+  if (lv) lv.textContent = c.won ? t('campaignClearHud') : t('campaignLevelHud', { n: c.level, total: c.total });
   if (nm) nm.textContent = c.won ? '' : campNameOf(c);
   if (ap) ap.textContent = '🍎 ' + c.collected + ' / ' + c.totalApples;
   if (mv) mv.textContent = '👣 ' + (c.moves || 0);
@@ -2227,7 +2259,7 @@ function updateCampaignHud(c){
 function showCampaignComplete(c){
   const me = players.get(wsPlayerId);
   const sub = $('ccSub'), sc = $('ccScore'), ap = $('ccApples');
-  if (sub) sub.textContent = '你走完了全部 ' + c.total + ' 关迷宫 · 共走 ' + (c.moves || 0) + ' 步';
+  if (sub) sub.textContent = t('campaignCompleteSub', { total: c.total, moves: c.moves || 0 });
   if (sc) sc.textContent = me ? me.score : 0;
   if (ap) ap.textContent = (c.allCollected || 0) + ' / ' + (c.allApples || 0);
   $('campaignComplete').classList.remove('hidden');
@@ -2842,6 +2874,21 @@ function refreshI18nText(){
   if (lastRank.length) renderLeaderboard(lastRank);
   if (currentPanel === 'lobby'){ renderFriends(); renderPlayers(); }
   if (currentPanel === 'game' && wsPlayerId){ updateHUD(); updateMemberList(); }
+  const cr = $('curRoomName');
+  if (cr && cr.dataset.roomKind){
+    const rl = cr.dataset.roomKind === 'campaign' ? t('campaignRoomName')
+      : (cr.dataset.roomKind === 'solo' ? t('soloRoomName', { name: cr.dataset.soloOf || authUser }) : (cr.dataset.roomName || ''));
+    cr.textContent = rl;
+    if ($('enterRoomName')) $('enterRoomName').textContent = rl;
+  }
+  try {
+    if (campaignActive && campaignLast){
+      updateCampaignHud(campaignLast);
+      if (campaignLast.won) showCampaignComplete(campaignLast);
+    }
+  } catch (e){}
+  relocalizeChat('roomChat');
+  relocalizeChat('lobbyChat');
   // 通行密钥那段是动态塞进去的，换语言也得重画
   try { if (typeof loadPasskeyList === 'function') loadPasskeyList(); } catch (e){}
 }

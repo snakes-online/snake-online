@@ -487,7 +487,7 @@
       });
     }
     if (S.onState) S.onState(snapshot());
-    emitChat('🏁 闯关模式开始：第 1 关 · ' + S.camp.name, 'campaignStart', { n: 1, name: campChatName(S.camp) });
+    emitChat('🏁 闯关模式开始：第 1 关 · ' + S.camp.name, 'campaignStart', { n: 1, name: campChatName(S.camp), nameZh: S.camp.name, nameEn: S.camp.nameEn || S.camp.name });
     return S;
   }
 
@@ -575,7 +575,7 @@
         p.alive = true;
         p.seq++;
         if (S.onState) S.onState(snapshot());
-        emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: campChatName(C) });
+        emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: campChatName(C), nameZh: C.name, nameEn: C.nameEn || C.name });
       }, 1100);
       return;
     }

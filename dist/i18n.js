@@ -1874,7 +1874,11 @@
     campaignLevel: { 'zh-CN':'🌀 进入第 {n} 关 · {name}', 'zh-TW':'🌀 進入第 {n} 關 · {name}', 'en':'🌀 Level {n} · {name}' },
     campaignWin: { 'zh-CN':'🏆 全部通关！总分 {n}', 'zh-TW':'🏆 全部通關！總分 {n}', 'en':'🏆 All cleared! Total score: {n}' },
     campaignBlocked: { 'zh-CN':'🧱 前面走不通，换个方向试试', 'zh-TW':'🧱 前面走不通，換個方向試試', 'en':'🧱 Blocked! Try another direction' },
-    campaignDeadEnd: { 'zh-CN':'🚧 死路！换条路走吧', 'zh-TW':'🚧 死路！換條路走吧', 'en':'🚧 Dead end! Turn back' }
+    campaignDeadEnd: { 'zh-CN':'🚧 死路！换条路走吧', 'zh-TW':'🚧 死路！換條路走吧', 'en':'🚧 Dead end! Turn back' },
+    campaignLevelHud: { 'zh-CN':'第 {n} / {total} 关', 'zh-TW':'第 {n} / {total} 關', 'en':'Level {n} / {total}' },
+    campaignClearedShort: { 'zh-CN':'🏆 通关', 'zh-TW':'🏆 通關', 'en':'🏆 Cleared' },
+    campaignClearHud: { 'zh-CN':'🏆 全部通关', 'zh-TW':'🏆 全部通關', 'en':'🏆 All cleared' },
+    campaignCompleteSub: { 'zh-CN':'你走完了全部 {total} 关迷宫 · 共走 {moves} 步', 'zh-TW':'你走完了全部 {total} 關迷宮 · 共走 {moves} 步', 'en':'You cleared all {total} maze levels · {moves} steps' }
   };
   (function () {
     for (var ck in CAMPAIGN_PATCH) {

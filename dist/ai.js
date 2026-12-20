@@ -519,7 +519,7 @@
   }
   function openPanel() {
     panel.classList.remove('hidden');
-    if (!$('aiLog').children.length) log('ai-sys', S('empty'));
+    if (!$('aiLog').children.length) log('ai-sys', S('empty'), 'empty');
     syncCp();
     syncBest();          // 面板一开就对一次最高分
   }
