@@ -510,8 +510,8 @@
     }
     const appleIdx = C.apples.findIndex((a) => a.x === nx && a.y === ny);
     const eating = appleIdx >= 0;
-    const hitSelf = p.body.slice(0, p.body.length - (eating ? 0 : 1)).some((s) => s.x === nx && s.y === ny);
-    if (hitSelf) { C._pendingDir = d; campaignBump(C); return; }
+    // 闯关模式允许穿过/倒退经过自己身体，避免在单格宽死路里掉不了头被卡死
+    const selfIdx = p.body.findIndex((s) => s.x === nx && s.y === ny);
 
     C.lastMoveAt = now;
     C.moves++;
@@ -527,6 +527,8 @@
       C.collected++;
       C.campApples++;
       p.score += 10;
+    } else if (selfIdx >= 0) {
+      p.body.splice(selfIdx + 1, 1);
     } else {
       p.body.pop();
     }
