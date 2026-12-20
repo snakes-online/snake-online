@@ -18,7 +18,7 @@
     zh: {
       title: '🤖 小蛇 · AI 助教', ph: '问点什么，比如「我怎么老是自己咬自己」', send: '发送',
       stats: '我的战绩', review: '复盘上一局', tips: '教我走位', clear: '清空对话',
-      cp: '副驾（仅单人局）', cpTip: '开启后，要撞墙/咬自己的那一步替你打方向',
+      cp: '副驾（仅单人局）', cpTip: '开启后，要撞墙/咬自己的那一步替你打方向', tipAsk: '这款贪吃蛇怎么走位最不容易死？给我三条能马上用的规则，简短点。',
       guest: '游客也能用，历史记在这个游客账号上；注册后换设备也还在',
       noKey: '服务器还没配 AI key，先看战绩和提示', thinking: '小蛇正在想…',
       wall: '⚠️ 前面 {n} 格是墙，往 {d} 拐', body: '⚠️ 前面 {n} 格是身体，往 {d} 拐', other: '⚠️ 前面 {n} 格是对手，往 {d} 拐',
@@ -38,7 +38,7 @@
     'zh-TW': {
       title: '🤖 小蛇 · AI 助教', ph: '問點什麼，例如「我怎麼老是自己咬自己」', send: '傳送',
       stats: '我的戰績', review: '複盤上一局', tips: '教我走位', clear: '清空對話',
-      cp: '副駕（僅單人局）', cpTip: '開啟後，要撞牆/咬自己的那一步替你打方向',
+      cp: '副駕（僅單人局）', cpTip: '開啟後，要撞牆/咬自己的那一步替你打方向', tipAsk: '這款貪吃蛇怎麼走位最不容易死？給我三條能馬上用的規則，簡短點。',
       guest: '遊客也能用，歷史記在這個遊客帳號上；註冊後換裝置也還在',
       noKey: '伺服器還沒配 AI key，先看戰績和提示', thinking: '小蛇正在想…',
       wall: '⚠️ 前面 {n} 格是牆，往 {d} 拐', body: '⚠️ 前面 {n} 格是身體，往 {d} 拐', other: '⚠️ 前面 {n} 格是對手，往 {d} 拐',
@@ -58,7 +58,7 @@
     en: {
       title: '🤖 Xiao She · AI coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
       stats: 'My stats', review: 'Review last game', tips: 'Teach me spacing', clear: 'Clear',
-      cp: 'Co-pilot (solo only)', cpTip: 'When on, it takes the wheel for a fatal step',
+      cp: 'Co-pilot (solo only)', cpTip: 'When on, it takes the wheel for a fatal step', tipAsk: 'What are the three best movement rules to avoid dying in this snake game? Keep it short.',
       guest: 'Works as a guest — history stays on this guest account; register to carry it across devices',
       noKey: 'No AI key on the server yet; stats and hints still work', thinking: 'Thinking…',
       wall: '⚠️ Wall in {n} cells — turn {d}', body: '⚠️ Your body in {n} — turn {d}', other: '⚠️ Opponent in {n} — turn {d}',
@@ -78,7 +78,7 @@
     ja: {
       title: '🤖 小蛇 · AI コーチ', ph: '例：「なぜ自分の体にぶつかるの？」', send: '送信',
       stats: '戦績', review: '前の一戦を振り返る', tips: '立ち回りを教えて', clear: 'クリア',
-      cp: '副操縦（ソロのみ）', cpTip: 'ONにすると死ぬ一手だけ代わりに曲がります',
+      cp: '副操縦（ソロのみ）', cpTip: 'ONにすると死ぬ一手だけ代わりに曲がります', tipAsk: 'このスネークゲームで死ににくい立ち回りを3つ、短く教えて。',
       guest: 'ゲストでも使えます。履歴はこのゲストに保存（登録すれば端末をまたげます）',
       noKey: 'サーバーに AI キー未設定。戦績とヒントは使えます', thinking: '考え中…',
       wall: '⚠️ {n}マス先が壁。{d} へ', body: '⚠️ {n}マス先が自分の体。{d} へ', other: '⚠️ {n}マス先が相手。{d} へ',
@@ -95,7 +95,7 @@
     ko: {
       title: '🤖 小蛇 · AI 코치', ph: '예: "왜 자꾸 제 몸에 부딪히죠?"', send: '보내기',
       stats: '내 전적', review: '지난 판 복기', tips: '이동법 알려줘', clear: '지우기',
-      cp: '부조종 (솔로 전용)', cpTip: '켜면 죽을 한 수만 대신 꺾어 줍니다',
+      cp: '부조종 (솔로 전용)', cpTip: '켜면 죽을 한 수만 대신 꺾어 줍니다', tipAsk: '이 뱀 게임에서 죽지 않는 이동법 3가지만 짧게 알려줘.',
       guest: '게스트도 사용 가능. 기록은 이 게스트 계정에 남습니다',
       noKey: '서버에 AI 키가 없습니다. 전적과 힌트는 동작합니다', thinking: '생각 중…',
       wall: '⚠️ {n}칸 앞이 벽. {d}로', body: '⚠️ {n}칸 앞이 내 몸. {d}로', other: '⚠️ {n}칸 앞이 상대. {d}로',
@@ -391,14 +391,16 @@
     $('aiChipClear').textContent = S('clear');
     $('aiCpLabel').textContent = S('cp');
     $('aiCpTip').textContent = S('cpTip');
+    document.querySelectorAll('#aiLog [data-ai-key]').forEach((el) => { el.textContent = SA(el.dataset.aiKey); });
   }
   applyLabels();
   window.addEventListener('snakelangchange', applyLabels);
 
-  function log(cls, text) {
+  function log(cls, text, key) {
     const d = document.createElement('div');
     d.className = 'ai-msg ' + (cls || '');
     d.textContent = text;
+    if (key) d.dataset.aiKey = key;
     $('aiLog').appendChild(d);
     $('aiLog').scrollTop = $('aiLog').scrollHeight;
     return d;
@@ -429,7 +431,8 @@
   $('aiCp').addEventListener('change', (e) => {
     if (!window.Solo || typeof Solo.setAssist !== 'function') { e.target.checked = false; return; }
     Solo.setAssist(e.target.checked && soloOn());
-    log('ai-sys', e.target.checked ? '🛞 副驾已开：要撞的那一步我替你拐' : '🛞 副驾已关');
+    const k = e.target.checked ? 'actAssistOn' : 'actAssistOff';
+    log('ai-sys', SA(k), k);
   });
 
   // —— 聊天 ——
@@ -518,7 +521,7 @@
       const k = b.dataset.ai;
       if (k === 'stats') showStats();
       else if (k === 'review') doReview();
-      else if (k === 'tips') ask('这款贪吃蛇怎么走位最不容易死？给我三条能马上用的规则，简短点。');
+      else if (k === 'tips') ask(S('tipAsk'));
       else if (k === 'clear') { $('aiLog').innerHTML = ''; }
     });
   });
