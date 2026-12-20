@@ -293,8 +293,8 @@ fi
 xattr -cr "$APP"
 chmod +x "$APP/Contents/MacOS/"* 2>/dev/null
 xattr -cr "$APP"
-echo "Repaired. Opening Snake..."
-/usr/bin/osascript -e 'display dialog "Repaired. Snake is ready to open." buttons {"OK"} default button 1 with icon note' >/dev/null 2>&1
+echo "OK"
+/usr/bin/osascript -e 'display dialog "OK" buttons {"OK"} default button 1 with icon note' >/dev/null 2>&1
 open "$APP"
 `, { mode: 0o755 })
   fs.chmodSync(repair, 0o755)
