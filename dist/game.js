@@ -2196,6 +2196,9 @@ function playCampSfx(kind){
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.3, 'sine', 0.05, t0 + i * 0.085));
     } else if (kind === 'win') {
       [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => tone(f, 0.46, 'triangle', 0.055, t0 + i * 0.11));
+    } else if (kind === 'bump') {
+      tone(170, 0.11, 'square', 0.028, t0, 75);
+      tone(95, 0.17, 'triangle', 0.045, t0, 55);
     }
   } catch (e) {}
 }
@@ -2244,6 +2247,8 @@ function handleCampaignState(c){
     }
     if (c.won && !prev.won) playCampSfx('win');
     if (c.warp && !prev.warp) playCampSfx('portal');
+    if (c.bumpAt && c.bumpAt !== prev.bumpAt){ showToast(t('campaignBlocked')); playCampSfx('bump'); }
+    if (c.deadEndAt && c.deadEndAt !== prev.deadEndAt){ showToast(t('campaignDeadEnd')); playCampSfx('bump'); }
   }
   campaignLast = c;
   updateCampaignHud(c);
@@ -2733,11 +2738,29 @@ function drawCampaignScene(c, W, H, now){
   drawCampaignPortal(g, c.portal[0] * cw + cw / 2, c.portal[1] * ch + ch / 2, cell, now);
   const p = players.get(wsPlayerId);
   if (p){
+    const head = p.body[0];
+    if (head && c.bumpAt){
+      const bt = now - c.bumpAt;
+      if (bt >= 0 && bt < 300){
+        const bd = DIRS[c.bumpDir] || { x: 0, y: 0 };
+        const bx = (head[0] + bd.x) * cw + cw / 2, by = (head[1] + bd.y) * ch + ch / 2;
+        const k = 1 - bt / 300, rr = cell * (0.16 + 0.16 * k);
+        g.save();
+        g.globalAlpha = Math.min(1, k * 1.8);
+        g.strokeStyle = '#ff5d73'; g.lineWidth = Math.max(2.5, cell * 0.11); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(bx - rr, by - rr); g.lineTo(bx + rr, by + rr);
+        g.moveTo(bx + rr, by - rr); g.lineTo(bx - rr, by + rr); g.stroke();
+        g.globalAlpha = k * 0.7;
+        g.strokeStyle = '#ff9aa8'; g.lineWidth = Math.max(1.5, cell * 0.06);
+        g.beginPath(); g.arc(bx, by, cell * (0.25 + 0.35 * (1 - k)), 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+    }
     let shx = 0, shy = 0;
     if (c.bumpAt){
       const bt = now - c.bumpAt;
-      if (bt >= 0 && bt < 150){
-        const amp = Math.sin(bt / 150 * Math.PI) * cell * 0.16;
+      if (bt >= 0 && bt < 220){
+        const amp = Math.sin(bt / 220 * Math.PI) * cell * 0.24;
         const d = DIRS[c.bumpDir] || { x: 0, y: 0 };
         shx = d.x * amp; shy = d.y * amp;
       }
@@ -2745,6 +2768,23 @@ function drawCampaignScene(c, W, H, now){
     g.save(); g.translate(shx, shy);
     drawCampaignSnake(g, p, c, cw, ch, now, cell);
     g.restore();
+    if (c.deadEndKey && c.deadEndAt){
+      const dt = now - c.deadEndAt;
+      if (dt >= 0 && dt < 1500){
+        const parts = c.deadEndKey.split(',');
+        const dx = (+parts[0]) * cw + cw / 2, dy = (+parts[1]) * ch + ch / 2;
+        const k = 1 - dt / 1500, pulse = 0.82 + 0.18 * Math.sin(now / 90);
+        g.shadowColor = '#ffb020'; g.shadowBlur = cell * 0.55;
+        g.save();
+        g.globalAlpha = Math.min(1, k * 2.2) * pulse;
+        g.strokeStyle = '#ffd166'; g.lineWidth = Math.max(2.5, cell * 0.10);
+        g.beginPath(); g.arc(dx, dy, cell * (0.48 + 0.07 * (1 - k)), 0, Math.PI * 2); g.stroke();
+        g.fillStyle = 'rgba(255,170,40,0.16)'; g.beginPath(); g.arc(dx, dy, cell * 0.48, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = cell * 0.3; g.fillStyle = '#fff6d8'; g.font = '900 ' + Math.round(cell * 0.62) + 'px system-ui,sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', dx, dy + cell * 0.02);
+        g.restore();
+      }
+    }
   }
   g.restore();
   if (campFx.flashAt){

@@ -619,3 +619,6 @@ body.campaign-mode #soloItems{ display:none !important; }
   padding:10px 8px !important; font-size:13px !important; border-radius:10px;
 }
 .cc-btns .ghost-btn{ background:rgba(12,17,34,.75) !important; border:1px solid var(--line) !important; box-shadow:none !important; }
+
+/* 闯关模式：撞墙/死路提示放在画面上方，避免遮住关卡 HUD */
+body.campaign-mode #toast { top: 84px; }

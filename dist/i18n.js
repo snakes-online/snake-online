@@ -1872,7 +1872,9 @@
     campaignLobby: { 'zh-CN':'返回大厅', 'zh-TW':'返回大廳', 'en':'Back to lobby' },
     campaignStart: { 'zh-CN':'🏁 闯关模式开始：第 {n} 关 · {name}', 'zh-TW':'🏁 闖關模式開始：第 {n} 關 · {name}', 'en':'🏁 Campaign started: Level {n} · {name}' },
     campaignLevel: { 'zh-CN':'🌀 进入第 {n} 关 · {name}', 'zh-TW':'🌀 進入第 {n} 關 · {name}', 'en':'🌀 Level {n} · {name}' },
-    campaignWin: { 'zh-CN':'🏆 全部通关！总分 {n}', 'zh-TW':'🏆 全部通關！總分 {n}', 'en':'🏆 All cleared! Total score: {n}' }
+    campaignWin: { 'zh-CN':'🏆 全部通关！总分 {n}', 'zh-TW':'🏆 全部通關！總分 {n}', 'en':'🏆 All cleared! Total score: {n}' },
+    campaignBlocked: { 'zh-CN':'🧱 前面走不通，换个方向试试', 'zh-TW':'🧱 前面走不通，換個方向試試', 'en':'🧱 Blocked! Try another direction' },
+    campaignDeadEnd: { 'zh-CN':'🚧 死路！换条路走吧', 'zh-TW':'🚧 死路！換條路走吧', 'en':'🚧 Dead end! Turn back' }
   };
   (function () {
     for (var ck in CAMPAIGN_PATCH) {

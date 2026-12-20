@@ -400,6 +400,7 @@
         stepAt: S.camp.stepAt || 0,
         prevBody: (S.camp.prevBody || []).map((q) => [q.x, q.y]),
         bumpAt: S.camp.bumpAt || 0, bumpDir: S.camp.bumpDir || '',
+        deadEndKey: S.camp.deadEndKey || '', deadEndAt: S.camp.deadEndAt || 0,
         won: !!S.won, levelKey: S.camp.level + '-' + S.camp.startedAt,
         levelStartedAt: S.camp.levelStartedAt || 0
       } : null
@@ -439,6 +440,8 @@
     C.lastBumpAt = 0;
     C.bumpAt = 0;
     C.bumpDir = '';
+    C.deadEndKey = '';
+    C.deadEndAt = 0;
     C.warp = null;
     C.startedAt = performance.now();
     C.levelStartedAt = C.startedAt;
@@ -458,6 +461,7 @@
       campApples: 0, campTotal: campTotal, moves: 0,
       portal: { x: 1, y: 1 }, start: { x: 1, y: 1 },
       prevBody: [], stepAt: 0, lastMoveAt: 0, lastBumpAt: 0, bumpAt: 0, bumpDir: '',
+      deadEndKey: '', deadEndAt: 0,
       warp: null, startedAt: 0, levelStartedAt: 0, name: '', nameEn: ''
     };
     loadCampLevel(S.camp, 0);
@@ -527,8 +531,22 @@
       p.body.pop();
     }
 
+    // 死路提示：走进只有来路一个出口、且没有苹果/传送门的格子
+    const openN = [[1,0],[-1,0],[0,1],[0,-1]].filter((v) => {
+      const ax = nx + v[0], ay = ny + v[1];
+      return ax >= 0 && ay >= 0 && ax < C.w && ay < C.h && C.rows[ay][ax] !== '#';
+    }).length;
+    const onPortal = nx === C.portal.x && ny === C.portal.y;
+    if (!eating && !onPortal && openN <= 1) {
+      C.deadEndKey = nx + ',' + ny;
+      C.deadEndAt = now;
+    } else {
+      C.deadEndKey = '';
+      C.deadEndAt = 0;
+    }
+
     // 进传送门：先播 1.1 秒传送动画，再切下一关
-    if (nx === C.portal.x && ny === C.portal.y) {
+    if (onPortal) {
       C.warp = { startedAt: now, duration: 1100, x: nx, y: ny };
       if (S.onState) S.onState(snapshot());
       if (S.campTimer) clearTimeout(S.campTimer);

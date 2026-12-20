@@ -955,3 +955,6 @@ body.campaign-mode #soloItems{ display:none !important; }
 .cc-btns{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
 .cc-btns button{ min-width:112px; }
 .cc-btns .ghost-btn{ padding:10px 16px; border-radius:10px; }
+
+/* 闯关模式：撞墙/死路提示挪到迷宫上方，避免遮住关卡 HUD */
+.campaign-mode #toast { top: 96px; }
