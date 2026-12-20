@@ -686,11 +686,15 @@
     if (S.timer) { clearInterval(S.timer); S.timer = setInterval(step, v); }
   }
 
-  function setAssist(on) { if (S) S.assist = !!on; else assistWanted = !!on; }
+  function setAssist(on) {
+    if (!S) { assistWanted = !!on; return; }
+    if (S.mode === 'campaign') { S.assist = false; return; }
+    S.assist = !!on;
+  }
 
   window.Solo = {
     start, stop, dir, respawn, chat, setSpeed, useItem, setAssist,
-    assist: () => !!(S && S.assist),
+    assist: () => !!(S && S.mode !== 'campaign' && S.assist),
     inv: () => (S ? Object.assign({}, S.inv) : null),
     best: (d) => bestGet(d || (S && S.diff) || 'normal'),
     mode: () => (S ? (S.mode || 'classic') : null),

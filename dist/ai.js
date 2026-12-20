@@ -33,7 +33,7 @@
       dEasy: '简单', dNormal: '普通', dHard: '困难', dNightmare: '噩梦',
       deadWall: '撞墙了', deadSelf: '咬到自己了', deadOther: '撞到对手了',
       name: '小蛇', noSoloEntry: '页面没提供单人入口', noSoloEngine: '这一页没有本地单人引擎',
-      notInGame: '现在不在对局里', notInRoom: '现在没在房间里', unknownAct: '不认识这个动作：{m}'
+      notInGame: '现在不在对局里', notInRoom: '现在没在房间里', unknownAct: '不认识这个动作：{m}', noCampaignAssist: '闯关模式不能用副驾，经典单人局里才有效。'
     },
     'zh-TW': {
       title: '🤖 小蛇 · AI 助教', ph: '問點什麼，例如「我怎麼老是自己咬自己」', send: '傳送',
@@ -53,7 +53,7 @@
       dEasy: '簡單', dNormal: '普通', dHard: '困難', dNightmare: '噩夢',
       deadWall: '撞牆了', deadSelf: '咬到自己了', deadOther: '撞到對手了',
       name: '小蛇', noSoloEntry: '頁面沒提供單人入口', noSoloEngine: '這一頁沒有本地單人引擎',
-      notInGame: '現在不在對局裡', notInRoom: '現在沒在房間裡', unknownAct: '不認識這個動作：{m}'
+      notInGame: '現在不在對局裡', notInRoom: '現在沒在房間裡', unknownAct: '不認識這個動作：{m}', noCampaignAssist: '闖關模式不能用副駕，經典單人局裡才有效。'
     },
     en: {
       title: '🤖 Xiao She · AI coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
@@ -73,7 +73,7 @@
       dEasy: 'Easy', dNormal: 'Normal', dHard: 'Hard', dNightmare: 'Nightmare',
       deadWall: 'hit the wall', deadSelf: 'bit itself', deadOther: 'crashed into a snake',
       name: 'Xiao She', noSoloEntry: 'this page has no solo entry', noSoloEngine: 'no local solo engine on this page',
-      notInGame: 'not in a game right now', notInRoom: 'not in a room right now', unknownAct: 'unknown action: {m}'
+      notInGame: 'not in a game right now', notInRoom: 'not in a room right now', unknownAct: 'unknown action: {m}', noCampaignAssist: 'Co-pilot is not available in Campaign — it only works in classic Solo.'
     },
     ja: {
       title: '🤖 小蛇 · AI コーチ', ph: '例：「なぜ自分の体にぶつかるの？」', send: '送信',
@@ -90,7 +90,7 @@
       dEasy: '易しい', dNormal: '普通', dHard: '難しい', dNightmare: '悪夢',
       deadWall: '壁に衝突', deadSelf: '自分を噛んだ', deadOther: '相手に衝突',
       name: '小蛇', noSoloEntry: 'このページにソロ入口がありません', noSoloEngine: 'このページにローカルソロがありません',
-      notInGame: 'いま対戦中ではありません', notInRoom: 'いま部屋にいません', unknownAct: '不明な動作：{m}'
+      notInGame: 'いま対戦中ではありません', notInRoom: 'いま部屋にいません', unknownAct: '不明な動作：{m}', noCampaignAssist: 'キャンペーンでは副操縦は使えません（クラシックソロのみ）。'
     },
     ko: {
       title: '🤖 小蛇 · AI 코치', ph: '예: "왜 자꾸 제 몸에 부딪히죠?"', send: '보내기',
@@ -107,7 +107,7 @@
       dEasy: '쉬움', dNormal: '보통', dHard: '어려움', dNightmare: '악몽',
       deadWall: '벽에 충돌', deadSelf: '자신을 물었음', deadOther: '상대와 충돌',
       name: '小蛇', noSoloEntry: '이 페이지에는 솔로 입구가 없습니다', noSoloEngine: '이 페이지에는 로컬 솔로 엔진이 없습니다',
-      notInGame: '지금 대전 중이 아닙니다', notInRoom: '지금 방에 없습니다', unknownAct: '알 수 없는 동작: {m}'
+      notInGame: '지금 대전 중이 아닙니다', notInRoom: '지금 방에 없습니다', unknownAct: '알 수 없는 동작: {m}', noCampaignAssist: '캠페인에서는 부조종을 사용할 수 없습니다. 클래식 솔로에서만 동작합니다.'
     }
   };
   function uiLang() {
@@ -189,6 +189,7 @@
       }
       if (name === 'assist_on') {
         if (!window.Solo) return fail(S('noSoloEngine'));
+        if (campaignOn()) return fail(S('noCampaignAssist'));
         if (!soloOn()) {
           if (!window.startSolo) return fail(S('noSoloEntry'));
           window.startSolo();
@@ -200,6 +201,7 @@
         return { ok: true, msg: SA('actAssistOn') };
       }
       if (name === 'assist_off') {
+        if (campaignOn()) return fail(S('noCampaignAssist'));
         if (window.Solo && soloOn()) { Solo.setAssist(false); syncCp(); }
         return { ok: true, msg: SA('actAssistOff') };
       }
@@ -421,12 +423,18 @@
   function soloOn() {
     try { return !!localSolo && window.Solo && Solo.isRunning(); } catch (e) { return false; }
   }
+  function campaignOn() {
+    try { return !!(window.Solo && Solo.isRunning() && Solo.mode && Solo.mode() === 'campaign'); } catch (e) { return false; }
+  }
   function syncCp() {
-    const on = soloOn();
+    const campaign = campaignOn();
+    const label = document.querySelector('label.ai-cp');
+    if (label) label.style.display = campaign ? 'none' : '';
+    const on = soloOn() && !campaign;
     const cp = $('aiCp');
     cp.disabled = !on;
-    document.querySelector('label.ai-cp').style.opacity = on ? '1' : '.45';
-    if (window.Solo && typeof Solo.assist === 'function') cp.checked = !!Solo.assist();
+    if (label) label.style.opacity = on ? '1' : '.45';
+    if (window.Solo && typeof Solo.assist === 'function') cp.checked = !campaign && !!Solo.assist();
   }
   $('aiCp').addEventListener('change', (e) => {
     if (!window.Solo || typeof Solo.setAssist !== 'function') { e.target.checked = false; return; }
@@ -594,7 +602,7 @@
   setTimeout(() => { try { if (typeof authUser !== 'undefined' && authUser) syncBest(); } catch (e) {} }, 1800);
   setInterval(tickCoach, 180);
   setInterval(tickRecord, 400);
-  setInterval(syncCp, 1500);
+  setInterval(syncCp, 500);
 
   window.SnakeAI = { open: openPanel, ask, coach: tickCoach, review: doReview, act: doAct,
     debug: () => { const m = me(); return { panel: (typeof currentPanel!=='undefined'?currentPanel:''), me: m ? { alive: m.alive, dir: m.dir, head: m.body[0], score: m.score } : null, look: m ? scan(m.dir, 4) : null, safe: safeDirs() }; } };
