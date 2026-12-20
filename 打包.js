@@ -203,11 +203,11 @@ const SITE = 'https://snake-online.us.ci'
 
 function writeEntry(htmlDir) {
   const html = `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<title>贪吃蛇</title>
+<html lang="en"><head><meta charset="utf-8">
+<title>Snake Online</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>html,body{margin:0;height:100%;background:#ABCDEF;color:#123;font:16px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}</style>
-</head><body><div><p>正在进入联机贪吃蛇…</p><p><a id="l" href="${SITE}/play/login">没反应？点这里</a></p></div>
+</head><body><div><p>Entering Snake Online…</p><p><a id="l" href="${SITE}/play/login">Not loading? Click here</a></p></div>
 <script>
 var phone = /Android|iPhone|iPad|iPod|HarmonyOS/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 700;
 var url = "${SITE}/" + (phone ? "mobile/login" : "play/login");
