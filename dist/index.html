@@ -245,16 +245,16 @@
       <div class="card" data-platform="mac">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🍎 <bdi>macOS</bdi></div>
-        <div class="meta" data-i18n="dlMacMeta">Snake Online.app · DMG · 拖到「应用程序」安装 · 附修复程序</div>
+        <div class="meta" data-i18n="dlMacMeta">Snake Online.app · DMG · Intel/Apple Silicon 通用 · 拖到「应用程序」安装</div>
         <div class="fname" data-fname="mac">SnakeOnline.dmg</div>
-        <a data-key="mac" href="/SnakeOnline.dmg?v=20261118d"><span data-i18n="dlDownload">下载</span> DMG</a>
+        <a data-key="mac" href="/SnakeOnline.dmg?v=20261221a"><span data-i18n="dlDownload">下载</span> DMG</a>
       </div>
       <div class="card" data-platform="win">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🖥️ <bdi>Windows</bdi></div>
-        <div class="meta" data-i18n="dlWinMeta">Setup.exe · Win64 安装包 · 需安装 WebView2 Runtime</div>
+        <div class="meta" data-i18n="dlWinMeta">Setup.exe · 32/64 位通用 · ARM/AMD 通用 · 无需 WebView2</div>
         <div class="fname" data-fname="win">SnakeOnline-Setup.exe</div>
-        <a data-key="win" href="/SnakeOnline-Setup.exe?v=20261220a"><span data-i18n="dlDownload">下载</span> Setup</a>
+        <a data-key="win" href="/SnakeOnline-Setup.exe?v=20261221a"><span data-i18n="dlDownload">下载</span> Setup</a>
       </div>
       <div class="card" data-platform="linux">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
@@ -319,7 +319,7 @@
       <span data-i18n="dlTip1">网页版无需下载，打开即玩，支持账号注册 / 登录 / 房间系统 / 聊天 / 排行榜</span><br>
       <span data-i18n="dlTip2">全屏版客户端 = 内置 TurboWarp + 联机扩展，启动后按积木提示输入用户名和密码</span><br>
       <span data-i18n="dlTip3">网页版客户端 = 内置完整网页，打开就是登录界面</span><br>
-      <span data-i18n="dlTip4">Windows 10 首次运行需安装 WebView2 Runtime（Windows 11 已自带）</span><br>
+      <span data-i18n="dlTip4">支持 Windows XP / 7 / 8 / 10 / 11 · 32 位与 64 位 · Intel/AMD 与 ARM 通用</span><br>
       <span data-i18n="dlTip5">iOS IPA 未签名，需要通过 Sideloadly / AltStore / Xcode 自签安装</span>
     </div>
   </section>
@@ -327,7 +327,7 @@
   <footer><span data-i18n="dlFooter">🐍 联机贪吃蛇 · 多人实时对战 · 支持 50ms 超快模式</span><br><span style="opacity:.65;font-size:12px">© 2026 Nie Qizhong</span></footer>
 
 </div>
-<script src="i18n.js?v=20261115j"></script>
+<script src="i18n.js?v=20261221a"></script>
 <script src="lang-late.js?v=20261204b"></script>
 <script>
 (function () {
@@ -369,8 +369,8 @@
   // 安装包统一走线上地址，避免静态托管站点缺文件
   var BASE = location.origin + '/';
   var MAP = {
-    mac:     { name: 'macOS',   icon: '🍎', href: BASE + 'SnakeOnline.dmg?v=20261118d',         ext: 'DMG' },
-    win:     { name: 'Windows', icon: '🖥️', href: BASE + 'SnakeOnline-Setup.exe?v=20261220a',   ext: 'EXE' },
+    mac:     { name: 'macOS',   icon: '🍎', href: BASE + 'SnakeOnline.dmg?v=20261221a',         ext: 'DMG' },
+    win:     { name: 'Windows', icon: '🖥️', href: BASE + 'SnakeOnline-Setup.exe?v=20261221a',   ext: 'EXE' },
     linux:   { name: 'Linux',   icon: '🐧', href: BASE + 'SnakeOnline.deb?v=20261118d',         ext: 'DEB' },
     android: { name: 'Android', icon: '🤖', href: BASE + 'SnakeOnline.apk?v=20261118d',         ext: 'APK' },
     ios:     { name: 'iOS',     icon: '📱', href: BASE + 'SnakeOnline-unsigned.ipa?v=20261118d', ext: 'IPA' }

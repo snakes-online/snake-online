@@ -37,7 +37,7 @@ const PKG = {
 
 const log = (s) => console.log(s)
 const run = (cmd, args, opts = {}) => {
-  const r = spawnSync(cmd, args, { stdio: opts.quiet ? 'pipe' : 'inherit', encoding: 'utf8' })
+  const r = spawnSync(cmd, args, { stdio: opts.quiet ? 'pipe' : 'inherit', encoding: 'utf8', cwd: opts.cwd || undefined })
   if (r.status !== 0) {
     const tail = ((r.stderr || '') + (r.stdout || '')).trim().split('\n').slice(-6).join('\n')
     throw new Error(`命令失败：${cmd} ${args.join(' ')}\n${tail}`)
@@ -118,7 +118,10 @@ elif task == 'ico':
     im = Image.open(src).convert('RGBA')
     im.save(dst, format='ICO', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
 `
-const pyImg = (...args) => run('python3', ['-c', PY_SHRINK, ...args], { quiet: true })
+const pyImg = (...args) => {
+  const py = process.env.PYTHON || ['/tmp/cdpvenv/bin/python3', '/tmp/qz/bin/python3'].find((f) => fs.existsSync(f)) || 'python3'
+  return run(py, ['-c', PY_SHRINK, ...args], { quiet: true })
+}
 
 function shrinkPng(src, dst, px, colors = 256) {
   pyImg('png', src, dst, String(px), String(colors))
@@ -188,6 +191,7 @@ function renameMacApp(app) {
   set('CFBundleName', 'Snake Online')
   set('CFBundleDisplayName', 'Snake Online')
   set('CFBundleIdentifier', 'com.htmlpack.SnakeOnline')
+  set('LSMinimumSystemVersion', '10.13')
 }
 
 // 包里用不到的站点文件
@@ -218,37 +222,66 @@ location.replace(url);
 }
 
 // ---------- 3. 五个包 ----------
+function findZig() {
+  const cands = [
+    process.env.ZIG,
+    '/tmp/zig/zig-aarch64-macos-0.17.1/zig',
+    '/opt/homebrew/bin/zig',
+    '/usr/local/bin/zig'
+  ].filter(Boolean)
+  for (const c of cands) {
+    if (fs.existsSync(c)) return c
+  }
+  const which = spawnSync('which', ['zig'], { encoding: 'utf8' })
+  const w = (which.stdout || '').trim()
+  if (which.status === 0 && w) return w
+  throw new Error('找不到 Zig 编译器（设置环境变量 ZIG 指向 zig 可执行文件）')
+}
+
 function buildWin() {
+  // 原生 x86 PE 启动器 + 安装器：32/64 位 Windows、Intel/AMD 与 ARM 通用（含 Windows XP）
+  const zig = findZig()
+  const libDir = path.join(path.dirname(zig), 'lib')
   const dir = path.join(WORK, 'win')
   run('unzip', ['-q', path.join(BASE, PKG.win.file), '-d', dir], { quiet: true })
   const appDir = path.join(dir, 'Snake-win64')
-  syncWeb(path.join(appDir, 'html'))
-  writeEntry(path.join(appDir, 'html'))
-  shrinkFavicon(path.join(appDir, 'html'))
-  dropSiteOnly(path.join(appDir, 'html'))
-  shrinkIco(path.join(appDir, 'icon.ico'))
-  // 把整个程序目录打进 Setup.exe，安装时解压到用户选择的目录
-  const payload = path.join(WORK, 'payload.zip')
-  fs.rmSync(payload, { force: true })
-  const cwd = process.cwd()
-  process.chdir(appDir)
-  try {
-    run('zip', ['-q', '-r', '-X', payload, '.'], { quiet: true })
-  } finally { process.chdir(cwd) }
+  const icon = path.join(appDir, 'icon.ico')
+  if (!fs.existsSync(icon)) throw new Error('模板包缺少 icon.ico')
+  shrinkIco(icon)
+  const bdir = path.join(WORK, 'win-native')
+  fs.rmSync(bdir, { recursive: true, force: true })
+  fs.mkdirSync(bdir, { recursive: true })
+  fs.copyFileSync(icon, path.join(bdir, 'icon.ico'))
+  fs.writeFileSync(path.join(bdir, 'app.rc'), '1 ICON "icon.ico"\n')
+  run(zig, ['rc', '/c', '65001', '/fo', 'app.res', 'app.rc'], { quiet: true, cwd: bdir })
+  const common = [
+    '-target', 'x86-windows-gnu', '-O2', '-nostdlib', '-ffreestanding', '-fno-builtin',
+    '-isystem', path.join(libDir, 'libc', 'include', 'any-windows-any'),
+    '-Wno-macro-redefined', '-D_WIN32_WINNT=0x0501', '-DWINVER=0x0501',
+    '-DUNICODE', '-D_UNICODE', '-Wl,--subsystem,windows',
+    '-Wl,--major-os-version,5', '-Wl,--minor-os-version,1',
+    '-Wl,--major-subsystem-version,5', '-Wl,--minor-subsystem-version,1'
+  ]
+  const launcher = path.join(bdir, 'SnakeOnline.exe')
+  run(zig, ['cc', ...common, '-Wl,--entry,SnakeEntry', path.join(ROOT, 'pack', 'win-app.c'),
+    path.join(bdir, 'app.res'), '-o', launcher, '-lkernel32', '-luser32', '-lshell32'], { quiet: true, cwd: bdir })
+  fs.writeFileSync(path.join(bdir, 'setup.rc'), '1 ICON "icon.ico"\n10 RCDATA "SnakeOnline.exe"\n')
+  run(zig, ['rc', '/c', '65001', '/fo', 'setup.res', 'setup.rc'], { quiet: true, cwd: bdir })
+  const setupOut = path.join(bdir, 'SnakeOnline-Setup.exe')
+  run(zig, ['cc', ...common, '-Wl,--entry,SetupEntry', path.join(ROOT, 'pack', 'win-setup.c'),
+    path.join(bdir, 'setup.res'), '-o', setupOut,
+    '-lkernel32', '-luser32', '-lgdi32', '-lshell32', '-lole32', '-ladvapi32'], { quiet: true, cwd: bdir })
+  if (!fs.existsSync(setupOut) || sizeOf(setupOut) < 200000) throw new Error('Setup.exe 生成异常')
+  const pe = fs.readFileSync(setupOut)
+  const peOff = pe.readUInt32LE(0x3c)
+  if (pe[0] !== 0x4d || pe[1] !== 0x5a || pe.slice(peOff, peOff + 4).toString('latin1') !== 'PE\0\0' ||
+      pe.readUInt16LE(peOff + 4) !== 0x14c || pe.readUInt16LE(peOff + 24) !== 0x10b) {
+    throw new Error('Setup.exe 不是 32 位 PE（x86）')
+  }
   const out = path.join(DIST, PKG.win.out)
   fs.rmSync(out, { force: true })
-  run('mcs', [
-    '-target:winexe', '-codepage:65001', '-optimize+',
-    '-r:System.Windows.Forms.dll', '-r:System.Drawing.dll', '-r:System.IO.Compression.dll',
-    '-win32icon:' + path.join(appDir, 'icon.ico'),
-    '-resource:' + payload + ',payload.zip',
-    '-out:' + out,
-    path.join(ROOT, 'pack', 'win-setup.cs')
-  ], { quiet: true })
-  // 自检：把内嵌的程序解压到临时目录，确认主程序存在
-  const checkDir = path.join(WORK, 'win-check')
-  run('mono', [out, '--extract-only', checkDir], { quiet: true })
-  if (!fs.existsSync(path.join(checkDir, 'Snake.exe'))) throw new Error('Setup.exe 自检失败：缺少 Snake.exe')
+  fs.copyFileSync(setupOut, out)
+  fs.rmSync(path.join(DIST, 'SnakeOnline-Setup.pdb'), { force: true })
   return out
 }
 
@@ -288,6 +321,15 @@ function buildDmg() {
   rebuildIcns(path.join(app, 'Contents', 'Resources'))
   stampCopyright(path.join(app, 'Contents', 'Info.plist'))
   renameMacApp(app)
+  // 替换为 arm64 + x86_64 通用二进制（Apple Silicon 与 Intel 通用）
+  const macBin = path.join(app, 'Contents', 'MacOS', 'SnakeOnline')
+  fs.rmSync(macBin, { force: true })
+  run('xcrun', ['--sdk', 'macosx', 'clang', '-arch', 'arm64', '-arch', 'x86_64',
+    '-mmacosx-version-min=10.13', '-fobjc-arc', '-framework', 'Cocoa', '-framework', 'WebKit',
+    '-o', macBin, path.join(ROOT, 'pack', 'mac-app.m')], { quiet: true })
+  fs.chmodSync(macBin, 0o755)
+  const archInfo = run('lipo', ['-info', macBin], { quiet: true })
+  if (!/arm64/.test(archInfo) || !/x86_64/.test(archInfo)) throw new Error('macOS 可执行文件不是通用二进制：' + archInfo)
   // 改过内容，原签名失效，重新临时签名
   try { fs.rmSync(path.join(app, 'Contents', '_CodeSignature'), { recursive: true, force: true }) } catch {}
   run('codesign', ['--force', '--deep', '--sign', '-', app], { quiet: true })
@@ -421,7 +463,7 @@ function ensureRelease(tag, files) {
 function gitShip() {
   const isRepo = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' })
   if (isRepo.status !== 0) { log('  跳过 git：当前目录不是仓库'); return }
-  run('git', ['add', 'dist', 'pack/win-setup.cs', '打包.js', 'server.js', 'package.json', '.gitignore', 'LICENSE', 'mail.js', 'ios/SnakeOnline/Info.plist'], { quiet: true })
+  run('git', ['add', 'dist', 'pack/win-app.c', 'pack/win-setup.c', 'pack/mac-app.m', 'pack/win-setup.cs', '打包.js', 'server.js', 'package.json', '.gitignore', 'LICENSE', 'mail.js', 'ios/SnakeOnline/Info.plist'], { quiet: true })
   const diff = spawnSync('git', ['diff', '--cached', '--quiet'])
   const d = new Date()
   const pad = (n) => String(n).padStart(2, '0')
