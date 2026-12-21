@@ -29,6 +29,37 @@ function qtable(){
 
 const PORT = Number(process.env.PORT) || 8180;
 const PUBLIC_DIR = path.join(__dirname, 'dist');
+// 定期维护：按固定周期开启维护页（默认每 6 小时 1 分钟），只拦新页面，
+// 已经进游戏的 WebSocket 连接和接口继续工作，正在玩不受影响。
+const MAINT = (() => {
+  const everyMin = Math.max(1, Number(process.env.MAINTENANCE_EVERY_MIN) || 360);
+  const lastSec = Math.max(5, Number(process.env.MAINTENANCE_LAST_SEC) || 60);
+  const offsetMin = Number(process.env.MAINTENANCE_OFFSET_MIN) || 0;
+  const everyMs = everyMin * 60000;
+  return {
+    enabled: String(process.env.MAINTENANCE_ENABLED ?? '1') !== '0',
+    everyMs,
+    lastMs: Math.min(lastSec * 1000, everyMs - 1000),
+    offsetMs: offsetMin * 60000
+  };
+})();
+function maintenanceInfo(now){
+  now = Number(now) || Date.now();
+  const base = { enabled: MAINT.enabled, maintenance: false, startedAt: null, endsAt: null,
+    remainingMs: 0, nextStartAt: null, intervalMs: MAINT.everyMs, durationMs: MAINT.lastMs, now };
+  if (!MAINT.enabled) return base;
+  const cycle = Math.floor((now + MAINT.offsetMs) / MAINT.everyMs);
+  const start = cycle * MAINT.everyMs - MAINT.offsetMs;
+  const end = start + MAINT.lastMs;
+  const active = now >= start && now < end;
+  return Object.assign(base, {
+    maintenance: active,
+    startedAt: active ? start : null,
+    endsAt: active ? end : null,
+    remainingMs: active ? Math.max(0, end - now) : 0,
+    nextStartAt: (cycle + 1) * MAINT.everyMs - MAINT.offsetMs
+  });
+}
 // 页面里脚本的 ?v= 由这里自动填：谁最后改过 js/css，版本号就跟谁走，
 // 免得「代码已经发上去了，浏览器还在用缓存里的旧文件」。
 const ASSET_STAMP = (() => {
@@ -2216,6 +2247,10 @@ async function handleApi(req, res, urlPath){
     });
     return res.end();
   }
+  // 服务器状态：/status 页面轮询这个接口，维护期间也能访问
+  if (req.method === 'GET' && (urlPath === '/api/status' || urlPath === '/api/maintenance')){
+    return sendJSON(res, 200, Object.assign({ ok: true }, maintenanceInfo()), {'Cache-Control':'no-store'});
+  }
   // AI 陪玩（历史 / 聊天 / 复盘）
   if (urlPath.startsWith('/api/ai/')) return aiCoach.handle(req, res, urlPath);
   // 论坛
@@ -3882,6 +3917,17 @@ const server = http.createServer(async (req, res) => {
   else if (isPageRoute('play')) urlPath = '/play.html';
   else if (isPageRoute('mobile')) urlPath = '/mobile.html';
   else if (urlPath === '/forum' || urlPath.indexOf('/forum/') === 0) urlPath = '/forum.html';
+  else if (urlPath === '/status' || urlPath === '/verify-status' || urlPath === '/maintenance') urlPath = '/status.html';
+  // 维护期间只拦新打开的页面；已有对局用的 WebSocket 和 API 都照常工作
+  const mInfo = maintenanceInfo();
+  if (mInfo.maintenance && (req.method === 'GET' || req.method === 'HEAD') &&
+      (urlPath === '/index.html' || urlPath === '/play.html' || urlPath === '/mobile.html')){
+    return fs.readFile(path.join(PUBLIC_DIR, 'status.html'), (e, page) => {
+      if (e){ res.writeHead(503, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('Maintenance'); }
+      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Snake-Maintenance':'1'});
+      res.end(req.method === 'HEAD' ? undefined : page);
+    });
+  }
   // 只有显式配置了 RELEASES_URL 才把安装包甩给外部，否则按普通静态文件从 dist/ 发
   const reqName = path.basename(urlPath);
   const asset = RELEASE_ASSET[reqName];
