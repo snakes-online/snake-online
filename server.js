@@ -29,11 +29,11 @@ function qtable(){
 
 const PORT = Number(process.env.PORT) || 8180;
 const PUBLIC_DIR = path.join(__dirname, 'dist');
-// 定期维护：按固定周期开启维护页（默认每 6 小时 1 分钟），只拦新页面，
+// 定期维护：按固定周期开启维护页（默认每 6 小时 10 分钟），只拦新页面，
 // 已经进游戏的 WebSocket 连接和接口继续工作，正在玩不受影响。
 const MAINT = (() => {
   const everyMin = Math.max(1, Number(process.env.MAINTENANCE_EVERY_MIN) || 360);
-  const lastSec = Math.max(5, Number(process.env.MAINTENANCE_LAST_SEC) || 60);
+  const lastSec = Math.max(5, Number(process.env.MAINTENANCE_LAST_SEC) || 600);
   const offsetMin = Number(process.env.MAINTENANCE_OFFSET_MIN) || 0;
   const everyMs = everyMin * 60000;
   return {
