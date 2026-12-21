@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, follow">
-<title>服务器状态 · Snake Online</title>
+<title>Server Status · 服务器状态 · Snake Online</title>
 <style>
   :root {
     --bg: #050a16;
@@ -62,7 +62,7 @@
     border: 1px solid rgba(99, 147, 255, .34);
     background: rgba(65, 102, 220, .13);
     color: #9db8ff; font-size: 12px; font-weight: 750;
-    letter-spacing: .08em; text-transform: uppercase;
+    letter-spacing: .06em; text-transform: uppercase;
   }
   .badge.ok {
     border-color: rgba(38, 217, 139, .32);
@@ -85,8 +85,17 @@
     background: linear-gradient(100deg, #ffffff 0%, #9ef3d0 60%, #84ddff 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
+  h1 .h1-zh {
+    display: block;
+    margin-top: 10px;
+    font-size: 20px;
+    line-height: 1.3;
+    letter-spacing: .01em;
+    font-weight: 700;
+    color: #b8c7ea;
+  }
   .sub { margin-top: 14px; color: #b6c2df; font-size: 15px; line-height: 1.75; }
-  .sub-en { margin-top: 5px; color: #7585a8; font-size: 13px; line-height: 1.65; }
+  .sub-zh { margin-top: 5px; color: #8596ba; font-size: 14px; line-height: 1.7; }
   .panel {
     margin-top: 22px; border: 1px solid rgba(121, 158, 255, .15);
     border-radius: 14px; overflow: hidden; background: rgba(7, 13, 28, .56);
@@ -99,9 +108,14 @@
   .row-label {
     display: flex; align-items: center; gap: 10px;
     color: #8697bc; font-size: 12px; font-weight: 750;
-    letter-spacing: .08em; text-transform: uppercase;
+    letter-spacing: .07em; text-transform: uppercase;
   }
   .row-label svg { width: 15px; height: 15px; color: #5b82ff; flex: none; }
+  .row-label-text { display: flex; flex-direction: column; gap: 2px; }
+  .row-label small {
+    color: #65789f; font-size: 11px; font-weight: 550;
+    letter-spacing: 0; text-transform: none;
+  }
   .row-val { text-align: right; font-size: 14px; font-weight: 650; color: #edf3ff; }
   .row-val small { display: block; margin-top: 3px; color: #7d8db0; font-size: 12px; font-weight: 500; }
   .pill {
@@ -110,8 +124,9 @@
     background: var(--green-bg); color: #62e6ae;
     border: 1px solid rgba(38, 217, 139, .24);
     font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none;
+    line-height: 1.45;
   }
-  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); flex: none; }
   .progress {
     margin-top: 18px; height: 6px; border-radius: 999px; overflow: hidden;
     background: rgba(121, 158, 255, .12); display: none;
@@ -151,6 +166,7 @@
     .row { padding: 13px 13px; }
     .row-label { font-size: 11px; }
     .row-val { font-size: 13px; }
+    .pill { font-size: 11px; padding: 5px 9px; }
   }
 </style>
 </head>
@@ -160,120 +176,110 @@
   <main class="card" id="card">
     <span class="badge" id="badge">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5z"/></svg>
-      <span id="badgeText">SCHEDULED MAINTENANCE</span>
+      <span id="badgeText">SCHEDULED MAINTENANCE · 计划维护</span>
     </span>
-    <h1 id="title"><span class="grad">正在维护服务器</span></h1>
-    <p class="sub" id="sub">服务器正在按计划进行短时维护。正在进行的对局不受影响，新进入请稍候。</p>
-    <p class="sub-en" id="subEn">We are performing scheduled maintenance. Games already in progress are unaffected.</p>
+    <h1 id="title"><span class="grad" id="titleEn">Under Maintenance.</span><span class="h1-zh" id="titleZh">正在维护服务器</span></h1>
+    <p class="sub" id="sub">We are performing a short scheduled maintenance. Games already in progress are unaffected; please check back shortly.</p>
+    <p class="sub-zh" id="subZh">服务器正在按计划进行短时维护。正在进行的对局不受影响，新进入请稍候。</p>
     <section class="panel" aria-live="polite">
       <div class="row">
         <span class="row-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span id="etaLabel">预计完成</span>
+          <span class="row-label-text"><span id="etaLabel">ESTIMATED COMPLETION</span><small id="etaLabelZh">预计完成</small></span>
         </span>
-        <span class="row-val" id="etaVal">—<small id="etaSub"></small></span>
+        <span class="row-val"><span id="etaMain">—</span><small id="etaSub"></small></span>
       </div>
       <div class="row">
         <span class="row-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          <span id="nextLabel">下次维护</span>
+          <span class="row-label-text"><span id="nextLabel">NEXT MAINTENANCE</span><small id="nextLabelZh">下次维护</small></span>
         </span>
-        <span class="row-val" id="nextVal">—<small id="nextSub"></small></span>
+        <span class="row-val"><span id="nextMain">—</span><small id="nextSub"></small></span>
       </div>
       <div class="row">
         <span class="row-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span id="svcLabel">现有服务</span>
+          <span class="row-label-text"><span id="svcLabel">HOSTED SERVICES</span><small id="svcLabelZh">现有服务</small></span>
         </span>
-        <span class="row-val"><span class="pill" id="svcVal">正在进行的对局不受影响</span></span>
+        <span class="row-val"><span class="pill" id="svcVal">Games unaffected · 对局不受影响</span></span>
       </div>
     </section>
     <div class="progress" id="progress"><i id="bar"></i></div>
     <div class="eta" id="remainText"></div>
     <div class="actions">
-      <a class="btn primary" id="playBtn" href="/play/login" hidden>进入游戏</a>
-      <button class="btn" id="refreshBtn" type="button">刷新状态</button>
+      <a class="btn primary" id="playBtn" href="/play/login" hidden>Enter Game · 进入游戏</a>
+      <button class="btn" id="refreshBtn" type="button">Refresh Status · 刷新状态</button>
     </div>
   </main>
   <div class="foot">
-    <span id="footNote">维护期间只限制新页面进入，已经开始的游戏会继续运行。</span><br>
+    <span>Only new page visits are gated during maintenance; games already running continue.</span><br>
+    <span>维护期间只限制新页面进入，已经开始的游戏会继续运行。</span><br>
     <a href="/">Snake Online</a> · <span id="footTime"></span>
   </div>
 </div>
 <script>
 (function(){
-  var zh = /^zh/i.test(navigator.language || '') || /^zh/i.test((navigator.languages && navigator.languages[0]) || '');
-  var T = zh ? {
-    badgeMaint: '计划维护',
-    badgeOk: '运行正常',
-    titleMaint: '正在维护服务器',
-    titleOk: '服务器运行正常',
-    subMaint: '服务器正在按计划进行短时维护。正在进行的对局不受影响，新进入请稍候。',
-    subEnMaint: 'We are performing scheduled maintenance. Games already in progress are unaffected.',
-    subOk: '服务器运行正常，可以进入游戏。下一次定期维护时间见下方。',
-    subEnOk: 'All systems are operational. The next scheduled maintenance is shown below.',
-    etaMaint: '预计完成',
-    etaOk: '当前状态',
-    nextLabel: '下次维护',
-    durationLabel: '维护时长',
-    svcLabel: '现有服务',
-    svcVal: '正在进行的对局不受影响',
-    svcValOk: '在线且不受影响',
-    play: '进入游戏',
-    refresh: '刷新状态',
-    soon: '很快完成',
-    lessMin: '不到 1 分钟',
-    mins: '约 {n} 分钟',
-    opening: '即将开始',
-    disabled: '定期维护已关闭',
-    unavailable: '无法获取状态',
-    offlineTitle: '状态服务暂时不可用',
-    offlineSub: '请稍后刷新重试。',
-    footNote: '维护期间只限制新页面进入，已经开始的游戏会继续运行。',
-    footTime: '最后更新 ',
-    maintenanceIn: '维护中，剩余 {s} 秒',
-    sec: '秒'
-  } : {
-    badgeMaint: 'SCHEDULED MAINTENANCE',
-    badgeOk: 'ALL SYSTEMS OPERATIONAL',
+  var T = {
+    badgeMaintenance: 'MAINTENANCE IN PROGRESS · 正在维护',
+    badgeManual: 'MANUAL MAINTENANCE · 手动维护',
+    badgeScheduled: 'SCHEDULED MAINTENANCE · 计划维护',
+    badgeOk: 'ALL SYSTEMS OPERATIONAL · 运行正常',
+    badgeOffline: 'STATUS UNAVAILABLE · 无法获取状态',
     titleMaint: 'Under Maintenance.',
+    titleMaintZh: '正在维护服务器',
     titleOk: 'All Systems Operational.',
+    titleOkZh: '服务器运行正常',
+    titleOffline: 'Status Service Unavailable',
+    titleOfflineZh: '状态服务暂时不可用',
+    subMaintManual: 'A short manual maintenance window is in progress. Games already in progress are unaffected; please check back shortly.',
+    subMaintManualZh: '服务器正在进行短时手动维护。正在进行的对局不受影响，请稍后刷新进入。',
     subMaint: 'We are performing a short scheduled maintenance. Games already in progress are unaffected; please check back shortly.',
-    subEnMaint: '已有对局不受影响，稍后刷新即可进入。',
+    subMaintZh: '服务器正在按计划进行短时维护。正在进行的对局不受影响，新进入请稍候。',
     subOk: 'Everything is running normally. The next scheduled maintenance is shown below.',
-    subEnOk: '当前可以正常进入游戏。',
+    subOkZh: '服务器运行正常，可以进入游戏。下一次定期维护时间见下方。',
+    subDisabled: 'Scheduled maintenance is currently disabled.',
+    subDisabledZh: '定期维护已关闭。',
+    subOffline: 'Please refresh and try again shortly.',
+    subOfflineZh: '请稍后刷新重试。',
     etaMaint: 'ESTIMATED COMPLETION',
+    etaMaintZh: '预计完成',
     etaOk: 'CURRENT STATUS',
+    etaOkZh: '当前状态',
     nextLabel: 'NEXT MAINTENANCE',
-    durationLabel: 'MAINTENANCE WINDOW',
+    nextLabelZh: '下次维护',
     svcLabel: 'HOSTED SERVICES',
-    svcVal: 'Games in progress unaffected',
-    svcValOk: 'Online & Unaffected',
-    play: 'Enter Game',
-    refresh: 'Refresh Status',
+    svcLabelZh: '现有服务',
+    svcMaint: 'Games unaffected · 对局不受影响',
+    svcOk: 'Online & Unaffected · 在线且不受影响',
+    play: 'Enter Game · 进入游戏',
+    refresh: 'Refresh Status · 刷新状态',
     soon: 'Soon',
+    soonZh: '很快完成',
     lessMin: 'Under a minute',
+    lessMinZh: '不到 1 分钟',
     mins: 'About {n} min',
+    minsZh: '约 {n} 分钟',
+    sec: '{n} sec',
+    secZh: '{n} 秒',
     opening: 'Starting soon',
+    openingZh: '即将开始',
     disabled: 'Scheduled maintenance disabled',
+    disabledZh: '定期维护已关闭',
     unavailable: 'Status unavailable',
-    offlineTitle: 'Status service is temporarily unavailable',
-    offlineSub: 'Please refresh and try again shortly.',
-    footNote: 'Only new page visits are gated during maintenance; games already running continue.',
-    footTime: 'Last updated ',
-    maintenanceIn: 'Under maintenance · {s}s left',
-    sec: 's'
+    unavailableZh: '无法获取状态',
+    footTime: 'Last updated · 最后更新 '
   };
 
   var $ = function(id){ return document.getElementById(id); };
   var card = $('card'), badge = $('badge'), badgeText = $('badgeText');
-  var title = $('title'), sub = $('sub'), subEn = $('subEn');
-  var etaLabel = $('etaLabel'), etaVal = $('etaVal'), etaSub = $('etaSub');
-  var nextLabel = $('nextLabel'), nextVal = $('nextVal'), nextSub = $('nextSub');
-  var svcLabel = $('svcLabel'), svcVal = $('svcVal');
+  var title = $('title'), titleEn = $('titleEn'), titleZh = $('titleZh');
+  var sub = $('sub'), subZh = $('subZh');
+  var etaLabel = $('etaLabel'), etaLabelZh = $('etaLabelZh'), etaMain = $('etaMain'), etaSub = $('etaSub');
+  var nextLabel = $('nextLabel'), nextLabelZh = $('nextLabelZh'), nextMain = $('nextMain'), nextSub = $('nextSub');
+  var svcLabel = $('svcLabel'), svcLabelZh = $('svcLabelZh'), svcVal = $('svcVal');
   var playBtn = $('playBtn'), refreshBtn = $('refreshBtn');
   var progress = $('progress'), bar = $('bar'), remainText = $('remainText');
-  var footNote = $('footNote'), footTime = $('footTime');
+  var footTime = $('footTime');
 
   var state = null;
   var clockOffset = 0;
@@ -281,49 +287,63 @@
   function fmtTime(ts){
     if (!ts) return '—';
     try {
-      return new Date(ts).toLocaleString(zh ? 'zh-CN' : 'en-US', {
+      return new Date(ts).toLocaleString('en-US', {
         month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       });
     } catch (e) { return '—'; }
   }
   function fmtDuration(ms){
     var s = Math.max(0, Math.round(ms / 1000));
-    if (s < 60) return s + ' ' + T.sec;
+    if (s < 60) return T.sec.replace('{n}', s) + ' · ' + T.secZh.replace('{n}', s);
     var m = Math.round(s / 60);
-    return m + ' min';
+    return m + ' min / ' + T.minsZh.replace('{n}', m);
   }
-  function fmtEta(ms){
+  function fmtEtaEn(ms){
     var s = Math.max(0, Math.ceil(ms / 1000));
     if (s <= 5) return T.soon;
-    if (s < 60) return s + ' ' + T.sec;
+    if (s < 60) return T.sec.replace('{n}', s);
     return T.mins.replace('{n}', Math.ceil(s / 60));
   }
-  function setBadge(ok){
-    badge.className = 'badge' + (ok ? ' ok' : '');
-    badgeText.textContent = ok ? T.badgeOk : T.badgeMaint;
+  function fmtEtaZh(ms){
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    if (s <= 5) return T.soonZh;
+    if (s < 60) return T.secZh.replace('{n}', s);
+    return T.minsZh.replace('{n}', Math.ceil(s / 60));
+  }
+  function setLabels(){
+    etaLabel.textContent = T.etaMaint;
+    etaLabelZh.textContent = T.etaMaintZh;
+    nextLabel.textContent = T.nextLabel;
+    nextLabelZh.textContent = T.nextLabelZh;
+    svcLabel.textContent = T.svcLabel;
+    svcLabelZh.textContent = T.svcLabelZh;
   }
   function render(){
     if (!state) return;
     var now = Date.now() + clockOffset;
+    setLabels();
     if (state.maintenance){
+      var manual = !!state.manual;
       card.classList.remove('offline');
       title.className = '';
-      title.innerHTML = '<span class="grad">' + T.titleMaint + '</span>';
-      sub.textContent = T.subMaint;
-      subEn.textContent = T.subEnMaint;
-      setBadge(false);
+      titleEn.textContent = T.titleMaint;
+      titleZh.textContent = T.titleMaintZh;
+      sub.textContent = manual ? T.subMaintManual : T.subMaint;
+      subZh.textContent = manual ? T.subMaintManualZh : T.subMaintZh;
+      badge.className = 'badge';
+      badgeText.textContent = manual ? T.badgeManual : T.badgeScheduled;
       etaLabel.textContent = T.etaMaint;
+      etaLabelZh.textContent = T.etaMaintZh;
       var left = Math.max(0, (state.endsAt || now) - now);
-      etaVal.firstChild.nodeValue = fmtEta(left);
-      etaSub.textContent = fmtTime(state.endsAt);
-      nextLabel.textContent = T.nextLabel;
-      nextVal.firstChild.nodeValue = fmtTime(state.nextStartAt);
-      nextSub.textContent = state.enabled === false ? T.disabled : '每 ' + Math.round(state.intervalMs / 60000) + (zh ? ' 分钟' : ' min');
-      svcLabel.textContent = T.svcLabel;
-      svcVal.textContent = T.svcVal;
+      etaMain.textContent = fmtEtaEn(left);
+      etaSub.textContent = fmtEtaZh(left) + ' · ' + fmtTime(state.endsAt);
+      nextMain.textContent = fmtTime(state.nextStartAt);
+      nextSub.textContent = state.enabled === false ? (T.disabled + ' · ' + T.disabledZh)
+        : 'Every ' + Math.round(state.intervalMs / 60000) + ' min · 每 ' + Math.round(state.intervalMs / 60000) + ' 分钟';
+      svcVal.textContent = T.svcMaint;
       progress.classList.add('on');
       remainText.classList.add('on');
-      remainText.textContent = T.maintenanceIn.replace('{s}', Math.ceil(left / 1000));
+      remainText.textContent = 'Under maintenance · ' + Math.ceil(left / 1000) + 's left · 维护中，剩余 ' + Math.ceil(left / 1000) + ' 秒';
       if (state.startedAt && state.endsAt && state.endsAt > state.startedAt){
         var ratio = Math.max(0, Math.min(1, left / (state.endsAt - state.startedAt)));
         bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
@@ -331,42 +351,48 @@
       playBtn.hidden = true;
       refreshBtn.textContent = T.refresh;
     } else {
+      var off = state.enabled === false;
       card.classList.remove('offline');
       title.className = 'ok';
-      title.innerHTML = '<span class="grad">' + T.titleOk + '</span>';
-      sub.textContent = state.enabled === false ? T.disabled : T.subOk;
-      subEn.textContent = state.enabled === false ? T.disabled : T.subEnOk;
-      setBadge(true);
+      titleEn.textContent = T.titleOk;
+      titleZh.textContent = T.titleOkZh;
+      sub.textContent = off ? T.subDisabled : T.subOk;
+      subZh.textContent = off ? T.subDisabledZh : T.subOkZh;
+      badge.className = 'badge ok';
+      badgeText.textContent = T.badgeOk;
       etaLabel.textContent = T.etaOk;
-      etaVal.firstChild.nodeValue = state.enabled === false ? '—' : T.svcValOk;
-      etaSub.textContent = '';
-      nextLabel.textContent = T.nextLabel;
-      nextVal.firstChild.nodeValue = state.enabled === false ? '—' : fmtTime(state.nextStartAt);
-      nextSub.textContent = state.enabled === false ? T.disabled : (T.durationLabel + ' ' + fmtDuration(state.durationMs));
-      svcLabel.textContent = T.svcLabel;
-      svcVal.textContent = T.svcValOk;
+      etaLabelZh.textContent = T.etaOkZh;
+      etaMain.textContent = off ? '—' : 'Online & Unaffected';
+      etaSub.textContent = off ? (T.disabled + ' · ' + T.disabledZh) : '在线且不受影响';
+      nextMain.textContent = off ? '—' : fmtTime(state.nextStartAt);
+      nextSub.textContent = off ? (T.disabled + ' · ' + T.disabledZh)
+        : 'Maintenance window · 维护时长 ' + fmtDuration(state.durationMs);
+      svcVal.textContent = off ? '—' : T.svcOk;
       progress.classList.remove('on');
       remainText.classList.remove('on');
       playBtn.hidden = false;
       playBtn.textContent = T.play;
       refreshBtn.textContent = T.refresh;
     }
-    footNote.textContent = T.footNote;
-    footTime.textContent = T.footTime + new Date(now).toLocaleTimeString(zh ? 'zh-CN' : 'en-US', { hour12: false });
+    footTime.textContent = T.footTime + new Date(now).toLocaleTimeString('en-GB', { hour12: false });
   }
   function offline(){
     card.classList.add('offline');
     title.className = '';
-    title.innerHTML = '<span class="grad">' + T.offlineTitle + '</span>';
-    sub.textContent = T.offlineSub;
-    subEn.textContent = '';
-    setBadge(false);
-    etaLabel.textContent = T.etaMaint;
-    etaVal.firstChild.nodeValue = T.unavailable;
-    etaSub.textContent = '';
-    nextLabel.textContent = T.nextLabel;
-    nextVal.firstChild.nodeValue = '—';
+    titleEn.textContent = T.titleOffline;
+    titleZh.textContent = T.titleOfflineZh;
+    sub.textContent = T.subOffline;
+    subZh.textContent = T.subOfflineZh;
+    badge.className = 'badge';
+    badgeText.textContent = T.badgeOffline;
+    setLabels();
+    etaLabel.textContent = T.etaOk;
+    etaLabelZh.textContent = T.etaOkZh;
+    etaMain.textContent = T.unavailable;
+    etaSub.textContent = T.unavailableZh;
+    nextMain.textContent = '—';
     nextSub.textContent = '';
+    svcVal.textContent = '—';
     progress.classList.remove('on');
     remainText.classList.remove('on');
     playBtn.hidden = true;
@@ -393,7 +419,7 @@
     if (!state) return;
     state.now = Date.now() + clockOffset;
     if (state.maintenance) render();
-    else footTime.textContent = T.footTime + new Date(state.now).toLocaleTimeString(zh ? 'zh-CN' : 'en-US', { hour12: false });
+    else footTime.textContent = T.footTime + new Date(state.now).toLocaleTimeString('en-GB', { hour12: false });
   }, 1000);
   setInterval(load, 5000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
