@@ -533,6 +533,7 @@ body.is-guest #setNameGroup { display:none; }
 html[data-theme="light"] {
   --bg:#eef2f9; --panel:#ffffff; --panel-solid:#ffffff; --panel2:#eef2fa;
   --line:rgba(70,100,170,.18); --text:#1b2436; --muted:#5f6b86;
+  --accent2:#15803d; --danger:#dc2626;
   --shadow:0 18px 44px rgba(40,60,110,.14);
   --glow:0 0 0 3px rgba(91,140,255,.16);
 }
@@ -582,7 +583,7 @@ html[data-theme="light"] .bag-item {
   background:#f6f9fe; border-color:#dbe6f7; color:var(--text);
 }
 html[data-theme="light"] .bag-item:hover { background:#eef4ff; border-color:var(--accent); }
-html[data-theme="light"] .bag-item.empty { opacity:.55; }
+html[data-theme="light"] .bag-item.empty { opacity:.68; }
 html[data-theme="light"] .bag-num { color:#b45309; }
 html[data-theme="light"] .bag-redeem input {
   background:#fff; border-color:#d7e3f6; color:var(--text);
@@ -608,6 +609,14 @@ html[data-theme="light"] .lang-sel {
   background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235f6b86'/%3E%3C/svg%3E");
 }
 html[data-theme="light"] .lang-sel option { background:#fff; color:var(--text); }
+html[data-theme="light"] .guest-tip {
+  color:#92400e; background:#fff7e6; border-color:#f2d18a;
+}
+html[data-theme="light"] .error { color:#dc2626; }
+html[data-theme="light"] .cookie-bar a { color:#15803d; }
+html[data-theme="light"] #rankList li.top1 .rk { color:#b45309; }
+html[data-theme="light"] #rankList li.top2 .rk { color:#5f6b86; }
+html[data-theme="light"] #rankList li.top3 .rk { color:#c2410c; }
 
 /* —— Cookie 提示条 —— */
 .cookie-bar {
@@ -933,6 +942,15 @@ html[data-theme="light"] input:-webkit-autofill:active {
 }
 .campaign-launch:hover{ transform:translateY(-1px); border-color:rgba(103,232,249,.82); box-shadow:0 0 26px rgba(56,189,248,.28), inset 0 1px 0 rgba(255,255,255,.18); }
 .campaign-launch:active{ transform:translateY(0) scale(.99); }
+html[data-theme="light"] .campaign-launch{
+  color:#123c2c; border-color:#7dd3fc;
+  background:linear-gradient(135deg,#dcfce7,#e0f2fe 48%,#ede9fe);
+  box-shadow:0 4px 14px rgba(56,189,248,.18), inset 0 1px 0 rgba(255,255,255,.75);
+}
+html[data-theme="light"] .campaign-launch:hover{
+  border-color:#0ea5e9;
+  box-shadow:0 8px 22px rgba(56,189,248,.24), inset 0 1px 0 rgba(255,255,255,.85);
+}
 body.campaign-mode #soloItems{ display:none !important; }
 
 #campaignHud{
