@@ -187,8 +187,7 @@ body.solo-local #soloItems{display:flex}
         <span id="lobbyUserName" data-i18n="guest">游客</span>
         <span id="lobbyLv" class="lv-chip" style="display:none">Lv.1</span>
         <span id="lobbyBest">最高分 0</span>
-        <span id="adultCountdown" style="font-size:12px;opacity:.72;cursor:default"></span>
-        <button id="bgmBtn" class="ghost-btn bgm-btn">🎵 音乐：开</button>
+                <button id="bgmBtn" class="ghost-btn bgm-btn">🎵 音乐：开</button>
         <a href="/forum" class="ghost-btn" style="text-decoration:none;display:inline-flex;align-items:center;gap:2px">💬 <span data-i18n="forumTitle">论坛</span></a>
         <button id="settingsBtn" class="ghost-btn" data-i18n="settings">⚙️ 设置</button>
         <button id="adminBtn" onclick="window.open('admin.html','_blank')" data-i18n="admin">管理后台</button>
@@ -524,27 +523,6 @@ body.solo-local #soloItems{display:flex}
 
 </div>
 
-<script>
-(function(){
-  // 成年倒计时彩蛋：目标日 2036-03-26（本地零点）
-  var TARGET = new Date(2036, 2, 26, 0, 0, 0).getTime();
-  function tick(){
-    var el = document.getElementById('adultCountdown');
-    if (!el) return;
-    var left = TARGET - Date.now();
-    var tr = function(k, v){ return typeof window.t === 'function' ? window.t(k, v) : null; };
-    if (left <= 0){ el.textContent = '🎉 ' + (tr('adult_done') || '已成年'); el.title = '2036-03-26'; return; }
-    el.textContent = '⏳ ' + (tr('adult_left', { n: Math.floor(left / 86400000) }) || ('距离成年还有 ' + Math.floor(left / 86400000) + ' 天'));
-    el.title = '2036-03-26';
-  }
-  tick();
-  setInterval(tick, 600000);
-  // 内联脚本比 i18n.js 先跑，那时还没有 t()，等 DOM 就绪后补画一次
-  document.addEventListener('DOMContentLoaded', tick);
-  window.addEventListener('load', tick);
-  window.addEventListener('snakelangchange', tick);
-})();
-</script>
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
 <script src="i18n.js?v=20261220d"></script>
 <script src="lang-late.js?v=20261217g"></script>

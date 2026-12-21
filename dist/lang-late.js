@@ -1,4 +1,4 @@
-/* 后加模块的文案补丁：皮肤商店、群组面板、成年倒计时
+/* 后加模块的文案补丁：皮肤商店、群组面板
  * i18n.js 里那套 74 语字典是主站 UI，本文件只补后来新增的部分。
  * 没补的语种会自动回落英文（i18n.js 的 t() 就这么设计的）。
  */
@@ -41,7 +41,7 @@
       grp_confirmLeave:'Leave "{name}"?', grp_maxTip:'You can own at most 5 groups, please delete some first',
       grp_youAreOwner:'You are the owner',
       grp_recall:'Recall', grp_recalled:'recalled a message', grp_recallFail:'Recall failed',
-      loginNeeded:'Not logged in', adult_done:'You are 18 now', adult_left:'{n} days until you turn 18', chip_groups:'Groups'
+      loginNeeded:'Not logged in', chip_groups:'Groups'
     },
     'zh-CN': {
       mySkin:'当前皮肤', mySkinChange:'更换',
@@ -79,7 +79,7 @@
       grp_confirmLeave:'确定退出「{name}」？', grp_maxTip:'每人最多创建 5 个群，请先删除几个群',
       grp_youAreOwner:'你是群主',
       grp_recall:'撤回', grp_recalled:'撤回了一条消息', grp_recallFail:'撤回失败',
-      loginNeeded:'未登录', adult_done:'已成年', adult_left:'距离成年还有 {n} 天', chip_groups:'群组',
+      loginNeeded:'未登录', chip_groups:'群组',
       micDenied:'麦克风被拒绝了，先在地址栏允许一下',
       micIframeDenied:'小窗里用不了麦克风，点右上角 ⧉ 在新标签页打开',
     },
@@ -119,7 +119,7 @@
       grp_confirmLeave:'確定退出「{name}」？', grp_maxTip:'每人最多建立 5 個群組，請先刪除幾個群組',
       grp_youAreOwner:'你是群主',
       grp_recall:'收回', grp_recalled:'收回了一則訊息', grp_recallFail:'收回失敗',
-      loginNeeded:'未登入', adult_done:'已成年', adult_left:'距離成年還有 {n} 天', chip_groups:'群組',
+      loginNeeded:'未登入', chip_groups:'群組',
       micDenied:'麥克風被拒絕了，先在網址列允許一下',
       micIframeDenied:'小窗裡用不了麥克風，點右上角 ⧉ 在新分頁打開',
     },
@@ -159,7 +159,7 @@
       grp_confirmLeave:'Opustit „{name}“?', grp_maxTip:'Můžeš vlastnit nejvýše 5 skupin, nejprve některé zruš',
       grp_youAreOwner:'Jsi vlastník',
       grp_recall:'Odvolat', grp_recalled:'odvolal zprávu', grp_recallFail:'Odvolání se nezdařilo',
-      loginNeeded:'Nejsi přihlášen', adult_done:'Už ti je 18', adult_left:'Do dospělosti zbývá {n} dní', chip_groups:'Skupiny',
+      loginNeeded:'Nejsi přihlášen', chip_groups:'Skupiny',
       micDenied:'Mikrofon je blokován, povolte ho v adresním řádku',
     },
     'ja': {
@@ -199,7 +199,7 @@
       grp_confirmLeave:'「{name}」を退出しますか？', grp_maxTip:'1人5個まで作成できます。先にいくつか解散してください',
       grp_youAreOwner:'あなたがオーナーです',
       grp_recall:'撤回', grp_recalled:'メッセージを撤回しました', grp_recallFail:'撤回に失敗',
-      loginNeeded:'未ログイン', adult_done:'成人になりました', adult_left:'成人まであと {n} 日', chip_groups:'グループ',
+      loginNeeded:'未ログイン', chip_groups:'グループ',
       micDenied:'マイクが拒否されました。アドレスバーで許可してください',
     },
     'ko': {
@@ -238,7 +238,7 @@
       grp_confirmLeave:'「{name}」에서 나갈까요?', grp_maxTip:'1인당 최대 5개까지 만들 수 있습니다. 먼저 몇 개를 삭제하세요',
       grp_youAreOwner:'당신이 방장입니다',
       grp_recall:'회수', grp_recalled:'메시지를 회수했습니다', grp_recallFail:'회수 실패',
-      loginNeeded:'로그인되지 않음', adult_done:'이제 성인입니다', adult_left:'성인까지 {n}일 남음', chip_groups:'그룹',
+      loginNeeded:'로그인되지 않음', chip_groups:'그룹',
       micDenied:'마이크가 차단되었습니다. 주소창에서 허용해 주세요',
     },
     'ru': {
@@ -277,7 +277,7 @@
       grp_confirmLeave:'Выйти из «{name}»?', grp_maxTip:'Можно владеть не более 5 группами, сначала удалите лишние',
       grp_youAreOwner:'Вы владелец',
       grp_recall:'Отозвать', grp_recalled:'отозвал сообщение', grp_recallFail:'Не удалось отозвать',
-      loginNeeded:'Вы не вошли', adult_done:'Тебе уже 18', adult_left:'До совершеннолетия {n} дн.', chip_groups:'Группы',
+      loginNeeded:'Вы не вошли', chip_groups:'Группы',
       micDenied:'Доступ к микрофону запрещён, разрешите его в адресной строке',
     },
     'de': {
@@ -317,7 +317,7 @@
       grp_confirmLeave:'„{name}“ verlassen?', grp_maxTip:'Du kannst höchstens 5 Gruppen besitzen, lösche zuerst welche',
       grp_youAreOwner:'Du bist der Besitzer',
       grp_recall:'Zurückziehen', grp_recalled:'hat eine Nachricht zurückgezogen', grp_recallFail:'Zurückziehen fehlgeschlagen',
-      loginNeeded:'Nicht eingeloggt', adult_done:'Du bist jetzt 18', adult_left:'Noch {n} Tage bis 18', chip_groups:'Gruppen',
+      loginNeeded:'Nicht eingeloggt', chip_groups:'Gruppen',
       micDenied:'Mikrofon blockiert, bitte in der Adressleiste erlauben',
     }
   };
