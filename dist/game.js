@@ -393,12 +393,24 @@ function hcRender(){
   });
 }
 
+let gtThemeObs = null;
+function fixGeetestLightTheme(){
+  if (document.documentElement.getAttribute('data-theme') !== 'light') return;
+  document.querySelectorAll('.geetest_dark').forEach(el => el.classList.remove('geetest_dark'));
+}
+function watchGeetestLightTheme(){
+  fixGeetestLightTheme();
+  if (gtThemeObs) return;
+  gtThemeObs = new MutationObserver(fixGeetestLightTheme);
+  gtThemeObs.observe(document.documentElement, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });
+}
+
 async function gtRender(force){
   const box = capBox();
   if (!box || !gtId || !window.initGeetest4) return;
   // 已经有一尊画好的验证码就别重建了：重建会把用户刚通过的那次清掉，
   // 界面看起来就是"验证完了又被取消"，然后跟着提示"请先完成验证"。
-  if (!force && gtCaptcha && box.querySelector('.geetest_captcha')) return;
+  if (!force && gtCaptcha && box.querySelector('.geetest_captcha')) { watchGeetestLightTheme(); return; }
   capPayload = null;
   capSolvedAt = 0;
   box.innerHTML = '';
@@ -418,6 +430,7 @@ async function gtRender(force){
     }, function(captcha){
       gtCaptcha = captcha;
       try { captcha.appendTo(box); } catch (_) {}
+      watchGeetestLightTheme();
       captcha.onSuccess(function(){
         try { capPayload = captcha.getValidate(); capSolvedAt = Date.now(); } catch (_) {}
       });
@@ -1997,7 +2010,7 @@ document.querySelectorAll('#setThemes .theme-btn').forEach(b => {
   b.addEventListener('click', () => {
     const mode = b.dataset.theme === 'light' ? 'light' : 'dark';
     saveSettings({ theme: mode });
-    if (mode === 'light') document.documentElement.setAttribute('data-theme','light');
+    if (mode === 'light'){ document.documentElement.setAttribute('data-theme','light'); fixGeetestLightTheme(); }
     else document.documentElement.removeAttribute('data-theme');
     document.querySelectorAll('#setThemes .theme-btn').forEach(x =>
       x.classList.toggle('active', x.dataset.theme === mode));
