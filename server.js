@@ -3799,7 +3799,7 @@ const RELEASES_BASE = (process.env.RELEASES_URL || '').replace(/\/+$/, '');
 const RELEASE_ASSET = {
   'SnakeOnline.dmg': 'SnakeOnline.dmg',
   'SnakeOnline-unsigned.ipa': 'SnakeOnline-unsigned.ipa',
-  'SnakeOnline-win64.zip': 'SnakeOnline-win64.zip',
+  'SnakeOnline-win64.zip': 'SnakeOnline-Setup.exe',
   'SnakeOnline-Setup.exe': 'SnakeOnline-Setup.exe',
   'SnakeOnline.apk': 'SnakeOnline.apk',
   'SnakeOnline.deb': 'SnakeOnline.deb',
@@ -3807,20 +3807,20 @@ const RELEASE_ASSET = {
   // —— 旧名（兼容）——
   '贪吃蛇.dmg': 'SnakeOnline.dmg',
   '贪吃蛇-unsigned.ipa': 'SnakeOnline-unsigned.ipa',
-  '贪吃蛇-win64.zip': 'SnakeOnline-win64.zip',
+  '贪吃蛇-win64.zip': 'SnakeOnline-Setup.exe',
   '贪吃蛇-Setup.exe': 'SnakeOnline-Setup.exe',
   '贪吃蛇.apk': 'SnakeOnline.apk',
   '贪吃蛇.deb': 'SnakeOnline.deb',
   '联机贪吃蛇.sb3': 'SnakeOnline.sb3',
   'snake-online.dmg': 'SnakeOnline.dmg',
   'snake-online-unsigned.ipa': 'SnakeOnline-unsigned.ipa',
-  'snake-online-win64.zip': 'SnakeOnline-win64.zip',
+  'snake-online-win64.zip': 'SnakeOnline-Setup.exe',
   'snake-online-setup.exe': 'SnakeOnline-Setup.exe',
   'snake-online.apk': 'SnakeOnline.apk',
   'snake-online.deb': 'SnakeOnline.deb',
   'snake-online.sb3': 'SnakeOnline.sb3'
 };
-const LEGACY_RELEASE = new Set(['贪吃蛇.dmg','贪吃蛇-unsigned.ipa','贪吃蛇-win64.zip','贪吃蛇.apk','贪吃蛇.deb','联机贪吃蛇.sb3','snake-online.dmg','snake-online-unsigned.ipa','snake-online-win64.zip','snake-online.apk','snake-online.deb','snake-online.sb3']);
+const LEGACY_RELEASE = new Set(['SnakeOnline-win64.zip','贪吃蛇.dmg','贪吃蛇-unsigned.ipa','贪吃蛇-win64.zip','贪吃蛇.apk','贪吃蛇.deb','联机贪吃蛇.sb3','snake-online.dmg','snake-online-unsigned.ipa','snake-online-win64.zip','snake-online.apk','snake-online.deb','snake-online.sb3']);
 
 const server = http.createServer(async (req, res) => {
   let urlPath;
