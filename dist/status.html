@@ -37,18 +37,30 @@
     -webkit-font-smoothing: antialiased;
   }
   .wrap { width: 100%; max-width: 560px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 22px;
+  }
   .brand {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    margin-bottom: 22px; color: rgba(238, 243, 255, .92); font-weight: 750;
-    letter-spacing: .02em; font-size: 17px;
+    display: flex; align-items: center; gap: 10px;
+    flex: 1; justify-content: center; color: rgba(238, 243, 255, .92);
+    font-weight: 750; letter-spacing: .02em; font-size: 17px;
   }
   .brand-mark {
     width: 32px; height: 32px; border-radius: 10px;
-    display: grid; place-items: center;
+    display: grid; place-items: center; flex: none;
     background: linear-gradient(135deg, var(--blue), var(--blue-2));
     box-shadow: 0 8px 24px rgba(79, 124, 255, .32);
     font-size: 18px;
   }
+  .lang-sel {
+    flex: none; max-width: 140px;
+    padding: 7px 9px; border-radius: 9px;
+    border: 1px solid rgba(121, 158, 255, .22);
+    background: rgba(13, 21, 40, .9); color: #b9c8e8;
+    font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .lang-sel:focus { outline: none; border-color: rgba(121, 158, 255, .55); }
   .card {
     background: linear-gradient(180deg, rgba(15, 24, 46, .96), rgba(9, 16, 33, .96));
     border: 1px solid var(--line);
@@ -58,11 +70,12 @@
   }
   .badge {
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 7px 13px; border-radius: 999px;
+    max-width: 100%; padding: 7px 13px; border-radius: 999px;
     border: 1px solid rgba(99, 147, 255, .34);
     background: rgba(65, 102, 220, .13);
     color: #9db8ff; font-size: 12px; font-weight: 750;
     letter-spacing: .06em; text-transform: uppercase;
+    line-height: 1.45;
   }
   .badge.ok {
     border-color: rgba(38, 217, 139, .32);
@@ -85,7 +98,7 @@
     background: linear-gradient(100deg, #ffffff 0%, #9ef3d0 60%, #84ddff 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  h1 .h1-zh {
+  h1 .h1-alt {
     display: block;
     margin-top: 10px;
     font-size: 20px;
@@ -95,7 +108,7 @@
     color: #b8c7ea;
   }
   .sub { margin-top: 14px; color: #b6c2df; font-size: 15px; line-height: 1.75; }
-  .sub-zh { margin-top: 5px; color: #8596ba; font-size: 14px; line-height: 1.7; }
+  .sub-alt { margin-top: 5px; color: #8596ba; font-size: 14px; line-height: 1.7; }
   .panel {
     margin-top: 22px; border: 1px solid rgba(121, 158, 255, .15);
     border-radius: 14px; overflow: hidden; background: rgba(7, 13, 28, .56);
@@ -114,17 +127,17 @@
   .row-label-text { display: flex; flex-direction: column; gap: 2px; }
   .row-label small {
     color: #65789f; font-size: 11px; font-weight: 550;
-    letter-spacing: 0; text-transform: none;
+    letter-spacing: 0; text-transform: none; line-height: 1.35;
   }
-  .row-val { text-align: right; font-size: 14px; font-weight: 650; color: #edf3ff; }
-  .row-val small { display: block; margin-top: 3px; color: #7d8db0; font-size: 12px; font-weight: 500; }
+  .row-val { text-align: end; font-size: 14px; font-weight: 650; color: #edf3ff; line-height: 1.4; }
+  .row-val small { display: block; margin-top: 3px; color: #7d8db0; font-size: 12px; font-weight: 500; line-height: 1.45; }
   .pill {
     display: inline-flex; align-items: center; gap: 7px;
     padding: 5px 11px; border-radius: 999px;
     background: var(--green-bg); color: #62e6ae;
     border: 1px solid rgba(38, 217, 139, .24);
     font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none;
-    line-height: 1.45;
+    line-height: 1.45; text-align: start;
   }
   .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); flex: none; }
   .progress {
@@ -137,17 +150,20 @@
     background: linear-gradient(90deg, var(--blue), var(--cyan));
     transform-origin: left center;
   }
-  .eta { margin-top: 9px; color: #8b9dc4; font-size: 12px; display: none; }
+  [dir="rtl"] .progress > i { transform-origin: right center; }
+  .eta { margin-top: 9px; color: #8b9dc4; font-size: 12px; display: none; line-height: 1.5; }
   .eta.on { display: block; }
   .actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
   .btn {
-    flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 46px; padding: 0 16px; border-radius: 11px;
+    flex: 1 1 150px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    min-height: 52px; padding: 7px 16px; border-radius: 11px;
     border: 1px solid rgba(121, 158, 255, .2);
     background: rgba(24, 36, 66, .72); color: #dbe6ff;
-    font: inherit; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer;
+    font: inherit; font-weight: 700; font-size: 14px; line-height: 1.25; text-decoration: none; cursor: pointer;
+    text-align: center;
     transition: transform .15s ease, background .15s ease, border-color .15s ease;
   }
+  .btn small { font-size: 11px; font-weight: 600; opacity: .78; line-height: 1.3; }
   .btn:hover { background: rgba(32, 48, 88, .88); border-color: rgba(121, 158, 255, .36); transform: translateY(-1px); }
   .btn.primary {
     border-color: transparent;
@@ -167,236 +183,267 @@
     .row-label { font-size: 11px; }
     .row-val { font-size: 13px; }
     .pill { font-size: 11px; padding: 5px 9px; }
+    .lang-sel { max-width: 110px; }
+    .brand { font-size: 15px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><span class="brand-mark">🐍</span><span>Snake Online</span></div>
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark">🐍</span><span>Snake Online</span></div>
+    <select class="lang-sel" id="langSel" aria-label="Language"></select>
+  </div>
   <main class="card" id="card">
     <span class="badge" id="badge">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5z"/></svg>
-      <span id="badgeText">SCHEDULED MAINTENANCE · 计划维护</span>
+      <span id="badgeText" dir="auto">Scheduled maintenance · 计划维护</span>
     </span>
-    <h1 id="title"><span class="grad" id="titleEn">Under Maintenance.</span><span class="h1-zh" id="titleZh">正在维护服务器</span></h1>
-    <p class="sub" id="sub">We are performing a short scheduled maintenance. Games already in progress are unaffected; please check back shortly.</p>
-    <p class="sub-zh" id="subZh">服务器正在按计划进行短时维护。正在进行的对局不受影响，新进入请稍候。</p>
+    <h1 id="title"><span class="grad" id="titleMain" dir="auto">Under Maintenance.</span><span class="h1-alt" id="titleAlt" dir="auto">正在维护服务器</span></h1>
+    <p class="sub" id="sub" dir="auto">A short maintenance is in progress. Games already in progress are unaffected; please check back shortly.</p>
+    <p class="sub-alt" id="subAlt" dir="auto">服务器正在进行短时维护。正在进行的对局不受影响，请稍后刷新进入。</p>
     <section class="panel" aria-live="polite">
       <div class="row">
         <span class="row-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span class="row-label-text"><span id="etaLabel">ESTIMATED COMPLETION</span><small id="etaLabelZh">预计完成</small></span>
+          <span class="row-label-text"><span id="etaLabel" dir="auto">Estimated completion</span><small id="etaLabelAlt" dir="auto">预计完成</small></span>
         </span>
-        <span class="row-val"><span id="etaMain">—</span><small id="etaSub"></small></span>
+        <span class="row-val"><span id="etaMain" dir="auto">—</span><small id="etaSub" dir="auto"></small></span>
       </div>
       <div class="row">
         <span class="row-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          <span class="row-label-text"><span id="nextLabel">NEXT MAINTENANCE</span><small id="nextLabelZh">下次维护</small></span>
+          <span class="row-label-text"><span id="nextLabel" dir="auto">Next maintenance</span><small id="nextLabelAlt" dir="auto">下次维护</small></span>
         </span>
-        <span class="row-val"><span id="nextMain">—</span><small id="nextSub"></small></span>
+        <span class="row-val"><span id="nextMain" dir="auto">—</span><small id="nextSub" dir="auto"></small></span>
       </div>
       <div class="row">
         <span class="row-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span class="row-label-text"><span id="svcLabel">HOSTED SERVICES</span><small id="svcLabelZh">现有服务</small></span>
+          <span class="row-label-text"><span id="svcLabel" dir="auto">Hosted services</span><small id="svcLabelAlt" dir="auto">现有服务</small></span>
         </span>
-        <span class="row-val"><span class="pill" id="svcVal">Games unaffected · 对局不受影响</span></span>
+        <span class="row-val"><span class="pill" id="svcVal" dir="auto">Games in progress unaffected · 正在进行的对局不受影响</span></span>
       </div>
     </section>
     <div class="progress" id="progress"><i id="bar"></i></div>
     <div class="eta" id="remainText"></div>
     <div class="actions">
-      <a class="btn primary" id="playBtn" href="/play/login" hidden>Enter Game · 进入游戏</a>
-      <button class="btn" id="refreshBtn" type="button">Refresh Status · 刷新状态</button>
+      <a class="btn primary" id="playBtn" href="/play/login" hidden><span id="playMain" dir="auto">Enter game</span><small id="playAlt" dir="auto">进入游戏</small></a>
+      <button class="btn" id="refreshBtn" type="button"><span id="refreshMain" dir="auto">Refresh status</span><small id="refreshAlt" dir="auto">刷新状态</small></button>
     </div>
   </main>
   <div class="foot">
-    <span>Only new page visits are gated during maintenance; games already running continue.</span><br>
-    <span>维护期间只限制新页面进入，已经开始的游戏会继续运行。</span><br>
-    <a href="/">Snake Online</a> · <span id="footTime"></span>
+    <span id="footNote" dir="auto">Only new page visits are blocked during maintenance; games already in progress continue.</span><br>
+    <span id="footNoteAlt" dir="auto">维护期间只限制新页面进入，已经开始的游戏会继续运行。</span><br>
+    <a href="/">Snake Online</a> · <span id="footTime" dir="auto"></span>
   </div>
 </div>
+<script src="/status-i18n.js?v=1"></script>
 <script>
 (function(){
-  var T = {
-    badgeMaintenance: 'MAINTENANCE IN PROGRESS · 正在维护',
-    badgeManual: 'MANUAL MAINTENANCE · 手动维护',
-    badgeScheduled: 'SCHEDULED MAINTENANCE · 计划维护',
-    badgeOk: 'ALL SYSTEMS OPERATIONAL · 运行正常',
-    badgeOffline: 'STATUS UNAVAILABLE · 无法获取状态',
-    titleMaint: 'Under Maintenance.',
-    titleMaintZh: '正在维护服务器',
-    titleOk: 'All Systems Operational.',
-    titleOkZh: '服务器运行正常',
-    titleOffline: 'Status Service Unavailable',
-    titleOfflineZh: '状态服务暂时不可用',
-    subMaintManual: 'A short manual maintenance window is in progress. Games already in progress are unaffected; please check back shortly.',
-    subMaintManualZh: '服务器正在进行短时手动维护。正在进行的对局不受影响，请稍后刷新进入。',
-    subMaint: 'We are performing a short scheduled maintenance. Games already in progress are unaffected; please check back shortly.',
-    subMaintZh: '服务器正在按计划进行短时维护。正在进行的对局不受影响，新进入请稍候。',
-    subOk: 'Everything is running normally. The next scheduled maintenance is shown below.',
-    subOkZh: '服务器运行正常，可以进入游戏。下一次定期维护时间见下方。',
-    subDisabled: 'Scheduled maintenance is currently disabled.',
-    subDisabledZh: '定期维护已关闭。',
-    subOffline: 'Please refresh and try again shortly.',
-    subOfflineZh: '请稍后刷新重试。',
-    etaMaint: 'ESTIMATED COMPLETION',
-    etaMaintZh: '预计完成',
-    etaOk: 'CURRENT STATUS',
-    etaOkZh: '当前状态',
-    nextLabel: 'NEXT MAINTENANCE',
-    nextLabelZh: '下次维护',
-    svcLabel: 'HOSTED SERVICES',
-    svcLabelZh: '现有服务',
-    svcMaint: 'Games unaffected · 对局不受影响',
-    svcOk: 'Online & Unaffected · 在线且不受影响',
-    play: 'Enter Game · 进入游戏',
-    refresh: 'Refresh Status · 刷新状态',
-    soon: 'Soon',
-    soonZh: '很快完成',
-    lessMin: 'Under a minute',
-    lessMinZh: '不到 1 分钟',
-    mins: 'About {n} min',
-    minsZh: '约 {n} 分钟',
-    sec: '{n} sec',
-    secZh: '{n} 秒',
-    opening: 'Starting soon',
-    openingZh: '即将开始',
-    disabled: 'Scheduled maintenance disabled',
-    disabledZh: '定期维护已关闭',
-    unavailable: 'Status unavailable',
-    unavailableZh: '无法获取状态',
-    footTime: 'Last updated · 最后更新 '
-  };
-
-  var $ = function(id){ return document.getElementById(id); };
-  var card = $('card'), badge = $('badge'), badgeText = $('badgeText');
-  var title = $('title'), titleEn = $('titleEn'), titleZh = $('titleZh');
-  var sub = $('sub'), subZh = $('subZh');
-  var etaLabel = $('etaLabel'), etaLabelZh = $('etaLabelZh'), etaMain = $('etaMain'), etaSub = $('etaSub');
-  var nextLabel = $('nextLabel'), nextLabelZh = $('nextLabelZh'), nextMain = $('nextMain'), nextSub = $('nextSub');
-  var svcLabel = $('svcLabel'), svcLabelZh = $('svcLabelZh'), svcVal = $('svcVal');
-  var playBtn = $('playBtn'), refreshBtn = $('refreshBtn');
-  var progress = $('progress'), bar = $('bar'), remainText = $('remainText');
-  var footTime = $('footTime');
-
+  var LANGS = window.STATUS_LANGS || [{ code:'en', name:'English' }, { code:'zh-CN', name:'简体中文' }];
+  var DATA = window.STATUS_T || {};
+  var EN = DATA.en || {};
+  var RTL = { ar:1, fa:1, he:1, ur:1 };
+  var primary = 'en';
+  var secondary = 'zh-CN';
   var state = null;
   var clockOffset = 0;
 
+  var $ = function(id){ return document.getElementById(id); };
+  var card = $('card'), badge = $('badge'), badgeText = $('badgeText');
+  var title = $('title'), titleMain = $('titleMain'), titleAlt = $('titleAlt');
+  var sub = $('sub'), subAlt = $('subAlt');
+  var etaLabel = $('etaLabel'), etaLabelAlt = $('etaLabelAlt'), etaMain = $('etaMain'), etaSub = $('etaSub');
+  var nextLabel = $('nextLabel'), nextLabelAlt = $('nextLabelAlt'), nextMain = $('nextMain'), nextSub = $('nextSub');
+  var svcLabel = $('svcLabel'), svcLabelAlt = $('svcLabelAlt'), svcVal = $('svcVal');
+  var playBtn = $('playBtn'), playMain = $('playMain'), playAlt = $('playAlt');
+  var refreshBtn = $('refreshBtn'), refreshMain = $('refreshMain'), refreshAlt = $('refreshAlt');
+  var progress = $('progress'), bar = $('bar'), remainText = $('remainText');
+  var footNote = $('footNote'), footNoteAlt = $('footNoteAlt'), footTime = $('footTime');
+  var langSel = $('langSel');
+
+  function hasLang(c){ return !!(c && DATA[c]); }
+  function matchLang(v){
+    v = String(v || '').trim();
+    if (!v) return '';
+    if (hasLang(v)) return v;
+    var low = v.toLowerCase();
+    if (low === 'zh-tw' || low === 'zh-hk' || low === 'zh-mo' || low === 'zh-hant') return hasLang('zh-TW') ? 'zh-TW' : 'zh-CN';
+    if (low.indexOf('en-') === 0 && low !== 'en-gb') return 'en';
+    for (var i = 0; i < LANGS.length; i++){
+      if (LANGS[i].code.toLowerCase() === low) return hasLang(LANGS[i].code) ? LANGS[i].code : '';
+    }
+    var p = low.split('-')[0];
+    if (p === 'zh') return hasLang('zh-CN') ? 'zh-CN' : '';
+    if (p === 'pt') return hasLang('pt-PT') ? 'pt-PT' : '';
+    if (p === 'no') return hasLang('nb') ? 'nb' : '';
+    for (var j = 0; j < LANGS.length; j++){
+      if (LANGS[j].code.toLowerCase().split('-')[0] === p && hasLang(LANGS[j].code)) return LANGS[j].code;
+    }
+    return '';
+  }
+  function detectLang(){
+    try {
+      var seg = decodeURIComponent((location.pathname || '').split('/')[1] || '');
+      var hit = matchLang(seg);
+      if (hit) return hit;
+    } catch (e) {}
+    try {
+      var qs = new URLSearchParams(location.search || '');
+      var q = matchLang(qs.get('lang'));
+      if (q) return q;
+    } catch (e2) {}
+    try {
+      var saved = localStorage.getItem('snakeLang');
+      if (saved && hasLang(saved)) return saved;
+      var savedHit = matchLang(saved);
+      if (savedHit) return savedHit;
+    } catch (e3) {}
+    var nav = '';
+    try {
+      nav = (navigator.languages && navigator.languages[0]) || navigator.language || navigator.userLanguage || '';
+    } catch (e4) {}
+    return matchLang(nav) || 'en';
+  }
+  function altLang(code){
+    if (code === 'en' || code === 'en-GB') return 'zh-CN';
+    if (String(code).indexOf('zh') === 0) return 'en';
+    return 'en';
+  }
+  function tr(code, key){
+    var d = DATA[code] || EN;
+    var s = d[key];
+    if (s == null || s === '') s = EN[key];
+    return s == null ? key : s;
+  }
+  function fmt(s, vars){
+    if (vars){
+      for (var k in vars) if (Object.prototype.hasOwnProperty.call(vars, k)){
+        s = String(s).split('{' + k + '}').join(String(vars[k]));
+      }
+    }
+    return s;
+  }
+  function localeOf(code){
+    if (code === 'en') return 'en-US';
+    if (code === 'en-GB') return 'en-GB';
+    return code;
+  }
   function fmtTime(ts){
     if (!ts) return '—';
     try {
-      return new Date(ts).toLocaleString('en-US', {
+      return new Date(ts).toLocaleString(localeOf(primary), {
         month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       });
-    } catch (e) { return '—'; }
+    } catch (e) {
+      try { return new Date(ts).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }); }
+      catch (e2) { return '—'; }
+    }
   }
-  function fmtDuration(ms){
+  function fmtEta(code, ms){
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    if (s <= 5) return tr(code, 'soon');
+    if (s < 60) return fmt(tr(code, 'sec'), { n: s });
+    return fmt(tr(code, 'mins'), { n: Math.ceil(s / 60) });
+  }
+  function fmtWindow(code, ms){
     var s = Math.max(0, Math.round(ms / 1000));
-    if (s < 60) return T.sec.replace('{n}', s) + ' · ' + T.secZh.replace('{n}', s);
-    var m = Math.round(s / 60);
-    return m + ' min / ' + T.minsZh.replace('{n}', m);
+    if (s < 60) return fmt(tr(code, 'sec'), { n: s });
+    return fmt(tr(code, 'mins'), { n: Math.round(s / 60) });
   }
-  function fmtEtaEn(ms){
-    var s = Math.max(0, Math.ceil(ms / 1000));
-    if (s <= 5) return T.soon;
-    if (s < 60) return T.sec.replace('{n}', s);
-    return T.mins.replace('{n}', Math.ceil(s / 60));
+  function both(key, vars){
+    var a = fmt(tr(primary, key), vars);
+    var b = fmt(tr(secondary, key), vars);
+    return a === b ? a : a + ' · ' + b;
   }
-  function fmtEtaZh(ms){
-    var s = Math.max(0, Math.ceil(ms / 1000));
-    if (s <= 5) return T.soonZh;
-    if (s < 60) return T.secZh.replace('{n}', s);
-    return T.minsZh.replace('{n}', Math.ceil(s / 60));
+  function setBoth(mainEl, altEl, key, vars){
+    mainEl.textContent = fmt(tr(primary, key), vars);
+    altEl.textContent = fmt(tr(secondary, key), vars);
   }
-  function setLabels(){
-    etaLabel.textContent = T.etaMaint;
-    etaLabelZh.textContent = T.etaMaintZh;
-    nextLabel.textContent = T.nextLabel;
-    nextLabelZh.textContent = T.nextLabelZh;
-    svcLabel.textContent = T.svcLabel;
-    svcLabelZh.textContent = T.svcLabelZh;
+  function applyDir(){
+    var root = document.documentElement;
+    root.lang = primary;
+    root.dir = RTL[String(primary).split('-')[0]] ? 'rtl' : 'ltr';
   }
   function render(){
     if (!state) return;
     var now = Date.now() + clockOffset;
-    setLabels();
+    applyDir();
+    var manual = !!state.manual;
+    var off = state.enabled === false;
     if (state.maintenance){
-      var manual = !!state.manual;
+      var left = Math.max(0, (state.endsAt || now) - now);
       card.classList.remove('offline');
       title.className = '';
-      titleEn.textContent = T.titleMaint;
-      titleZh.textContent = T.titleMaintZh;
-      sub.textContent = manual ? T.subMaintManual : T.subMaint;
-      subZh.textContent = manual ? T.subMaintManualZh : T.subMaintZh;
+      setBoth(titleMain, titleAlt, 'titleMaint');
+      setBoth(sub, subAlt, 'subMaint');
       badge.className = 'badge';
-      badgeText.textContent = manual ? T.badgeManual : T.badgeScheduled;
-      etaLabel.textContent = T.etaMaint;
-      etaLabelZh.textContent = T.etaMaintZh;
-      var left = Math.max(0, (state.endsAt || now) - now);
-      etaMain.textContent = fmtEtaEn(left);
-      etaSub.textContent = fmtEtaZh(left) + ' · ' + fmtTime(state.endsAt);
-      nextMain.textContent = fmtTime(state.nextStartAt);
-      nextSub.textContent = state.enabled === false ? (T.disabled + ' · ' + T.disabledZh)
-        : 'Every ' + Math.round(state.intervalMs / 60000) + ' min · 每 ' + Math.round(state.intervalMs / 60000) + ' 分钟';
-      svcVal.textContent = T.svcMaint;
+      badgeText.textContent = both(manual ? 'badgeManual' : 'badgeScheduled');
+      setBoth(etaLabel, etaLabelAlt, 'etaMaint');
+      etaMain.textContent = fmtEta(primary, left);
+      etaSub.textContent = fmtEta(secondary, left) + ' · ' + fmtTime(state.endsAt);
+      nextMain.textContent = state.nextStartAt ? fmtTime(state.nextStartAt) : '—';
+      nextSub.textContent = off ? both('disabledLabel')
+        : fmt(tr(primary, 'everyMin'), { n: Math.round(state.intervalMs / 60000) }) + ' · ' + fmt(tr(secondary, 'everyMin'), { n: Math.round(state.intervalMs / 60000) });
+      svcVal.textContent = both('svcMaint');
       progress.classList.add('on');
       remainText.classList.add('on');
-      remainText.textContent = 'Under maintenance · ' + Math.ceil(left / 1000) + 's left · 维护中，剩余 ' + Math.ceil(left / 1000) + ' 秒';
+      remainText.textContent = both('countdown', { s: Math.ceil(left / 1000) });
       if (state.startedAt && state.endsAt && state.endsAt > state.startedAt){
         var ratio = Math.max(0, Math.min(1, left / (state.endsAt - state.startedAt)));
         bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
       }
       playBtn.hidden = true;
-      refreshBtn.textContent = T.refresh;
+      setBoth(refreshMain, refreshAlt, 'refresh');
+      document.title = tr(primary, 'titleMaint') + ' · ' + tr(secondary, 'titleMaint') + ' · Snake Online';
     } else {
-      var off = state.enabled === false;
       card.classList.remove('offline');
       title.className = 'ok';
-      titleEn.textContent = T.titleOk;
-      titleZh.textContent = T.titleOkZh;
-      sub.textContent = off ? T.subDisabled : T.subOk;
-      subZh.textContent = off ? T.subDisabledZh : T.subOkZh;
+      setBoth(titleMain, titleAlt, 'titleOk');
+      setBoth(sub, subAlt, off ? 'subDisabled' : 'subOk');
       badge.className = 'badge ok';
-      badgeText.textContent = T.badgeOk;
-      etaLabel.textContent = T.etaOk;
-      etaLabelZh.textContent = T.etaOkZh;
-      etaMain.textContent = off ? '—' : 'Online & Unaffected';
-      etaSub.textContent = off ? (T.disabled + ' · ' + T.disabledZh) : '在线且不受影响';
-      nextMain.textContent = off ? '—' : fmtTime(state.nextStartAt);
-      nextSub.textContent = off ? (T.disabled + ' · ' + T.disabledZh)
-        : 'Maintenance window · 维护时长 ' + fmtDuration(state.durationMs);
-      svcVal.textContent = off ? '—' : T.svcOk;
+      badgeText.textContent = both('badgeOk');
+      setBoth(etaLabel, etaLabelAlt, 'etaOk');
+      etaMain.textContent = off ? '—' : tr(primary, 'svcOk');
+      etaSub.textContent = off ? both('disabledLabel') : tr(secondary, 'svcOk');
+      nextMain.textContent = (off || !state.nextStartAt) ? '—' : fmtTime(state.nextStartAt);
+      nextSub.textContent = off ? both('disabledLabel')
+        : tr(primary, 'windowLabel') + ': ' + fmtWindow(primary, state.durationMs) + ' · ' + tr(secondary, 'windowLabel') + ': ' + fmtWindow(secondary, state.durationMs);
+      svcVal.textContent = off ? '—' : both('svcOk');
       progress.classList.remove('on');
       remainText.classList.remove('on');
       playBtn.hidden = false;
-      playBtn.textContent = T.play;
-      refreshBtn.textContent = T.refresh;
+      setBoth(playMain, playAlt, 'play');
+      setBoth(refreshMain, refreshAlt, 'refresh');
+      document.title = tr(primary, 'titleOk') + ' · ' + tr(secondary, 'titleOk') + ' · Snake Online';
     }
-    footTime.textContent = T.footTime + new Date(now).toLocaleTimeString('en-GB', { hour12: false });
+    setBoth(nextLabel, nextLabelAlt, 'nextLabel');
+    setBoth(svcLabel, svcLabelAlt, 'svcLabel');
+    setBoth(footNote, footNoteAlt, 'footNote');
+    footTime.textContent = tr(primary, 'footTime') + ' · ' + tr(secondary, 'footTime') + ' ' + new Date(now).toLocaleTimeString(localeOf(primary), { hour12: false });
   }
   function offline(){
+    applyDir();
     card.classList.add('offline');
     title.className = '';
-    titleEn.textContent = T.titleOffline;
-    titleZh.textContent = T.titleOfflineZh;
-    sub.textContent = T.subOffline;
-    subZh.textContent = T.subOfflineZh;
+    setBoth(titleMain, titleAlt, 'titleOffline');
+    setBoth(sub, subAlt, 'tryAgain');
     badge.className = 'badge';
-    badgeText.textContent = T.badgeOffline;
-    setLabels();
-    etaLabel.textContent = T.etaOk;
-    etaLabelZh.textContent = T.etaOkZh;
-    etaMain.textContent = T.unavailable;
-    etaSub.textContent = T.unavailableZh;
+    badgeText.textContent = both('badgeOffline');
+    setBoth(etaLabel, etaLabelAlt, 'etaOk');
+    etaMain.textContent = tr(primary, 'unavailable');
+    etaSub.textContent = tr(secondary, 'unavailable');
     nextMain.textContent = '—';
     nextSub.textContent = '';
+    setBoth(nextLabel, nextLabelAlt, 'nextLabel');
+    setBoth(svcLabel, svcLabelAlt, 'svcLabel');
     svcVal.textContent = '—';
     progress.classList.remove('on');
     remainText.classList.remove('on');
     playBtn.hidden = true;
-    refreshBtn.textContent = T.refresh;
+    setBoth(refreshMain, refreshAlt, 'refresh');
+    setBoth(footNote, footNoteAlt, 'footNote');
   }
   function load(){
     return fetch('/api/status', { cache: 'no-store' })
@@ -410,6 +457,27 @@
       })
       .catch(function(){ offline(); });
   }
+  function initLangSel(){
+    for (var i = 0; i < LANGS.length; i++){
+      var o = document.createElement('option');
+      o.value = LANGS[i].code;
+      o.textContent = LANGS[i].name;
+      langSel.appendChild(o);
+    }
+    langSel.value = primary;
+    langSel.addEventListener('change', function(){
+      var picked = matchLang(langSel.value) || 'en';
+      primary = picked;
+      secondary = altLang(primary);
+      try { localStorage.setItem('snakeLang', primary); } catch (e) {}
+      if (state) render();
+      else offline();
+    });
+  }
+  primary = detectLang();
+  secondary = altLang(primary);
+  initLangSel();
+  applyDir();
   refreshBtn.addEventListener('click', function(){
     refreshBtn.disabled = true;
     load().finally(function(){ refreshBtn.disabled = false; });
@@ -419,7 +487,9 @@
     if (!state) return;
     state.now = Date.now() + clockOffset;
     if (state.maintenance) render();
-    else footTime.textContent = T.footTime + new Date(state.now).toLocaleTimeString('en-GB', { hour12: false });
+    else {
+      footTime.textContent = tr(primary, 'footTime') + ' · ' + tr(secondary, 'footTime') + ' ' + new Date(state.now).toLocaleTimeString(localeOf(primary), { hour12: false });
+    }
   }, 1000);
   setInterval(load, 5000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
