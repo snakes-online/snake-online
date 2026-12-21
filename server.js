@@ -2018,11 +2018,26 @@ const TRANSLATE_CACHE = new Map();          // "目标语言|原文" -> 译文
 const TRANSLATE_HITS = new Map();           // ip -> {n, ts}
 const TRANSLATE_LIMIT = Number(process.env.TRANSLATE_LIMIT || 40);   // 每个 IP 每分钟最多 40 次
 const TRANSLATE_LANGS = {
-  'zh-CN':'简体中文','zh-TW':'繁體中文','en':'English','en-GB':'British English','ja':'日本語','ko':'한국어',
-  'es':'español','fr':'français','de':'Deutsch','ru':'русский','pt-BR':'português do Brasil','pt-PT':'português europeu',
-  'it':'italiano','nl':'Nederlands','pl':'polski','tr':'Türkçe','uk':'українська','vi':'tiếng Việt','id':'Bahasa Indonesia',
-  'ar':'العربية','fa':'فارسی','th':'ไทย','sv':'svenska','da':'dansk','no':'norsk','fi':'suomi','cs':'čeština',
-  'hu':'magyar','ro':'română','el':'ελληνικά','he':'עברית','eo':'Esperanto','ca':'català'
+  'en':'English','en-GB':'British English','zh-CN':'简体中文','zh-TW':'繁體中文',
+  'uk':'Ukrainian (Українська)','cs':'Czech (Čeština)','hu':'Hungarian (Magyar)','es':'Spanish (Español)',
+  'fa':'Persian (فارسی)','fr':'French (Français)','de':'German (Deutsch)','pl':'Polish (Polski)',
+  'id':'Indonesian','fi':'Finnish (Suomi)','ml':'Malayalam (മലയാളം)','ja':'Japanese (日本語)',
+  'nl':'Dutch (Nederlands)','it':'Italian (Italiano)','ru':'Russian (Русский)',
+  'pt-PT':'European Portuguese (Português)','pt-BR':'Brazilian Portuguese (Português)',
+  'eo':'Esperanto','ko':'Korean (한국어)','ar':'Arabic (العربية)','vi':'Vietnamese (Tiếng Việt)',
+  'da':'Danish (Dansk)','el':'Greek (Ελληνικά)','tr':'Turkish (Türkçe)','no':'Norwegian (Norsk)',
+  'ro':'Romanian (Română)','ka':'Georgian (ქართული)','af':'Afrikaans','sq':'Albanian (Shqip)',
+  'am':'Amharic (አማርኛ)','az':'Azerbaijani (Azərbaycan)','be':'Belarusian (Беларуская)',
+  'bn':'Bengali (বাংলা)','bs':'Bosnian (Bosanski)','bg':'Bulgarian (Български)','ca':'Catalan (Català)',
+  'cy':'Welsh (Cymraeg)','et':'Estonian (Eesti)','eu':'Basque (Euskara)','ga':'Irish (Gaeilge)',
+  'gl':'Galician (Galego)','hr':'Croatian (Hrvatski)','is':'Icelandic (Íslenska)','he':'Hebrew (עברית)',
+  'hi':'Hindi (हिन्दी)','hy':'Armenian (Հայերեն)','km':'Khmer (ខ្មែរ)','kk':'Kazakh (Қазақша)',
+  'ky':'Kyrgyz (Кыргызча)','lo':'Lao (ລາວ)','lt':'Lithuanian (Lietuvių)','lv':'Latvian (Latviešu)',
+  'mk':'Macedonian (Македонски)','mt':'Maltese (Malti)','mn':'Mongolian (Монгол)','my':'Burmese (မြန်မာ)',
+  'ne':'Nepali (नेपाली)','nb':'Norwegian Bokmål','nn':'Norwegian Nynorsk','uz':'Uzbek (Oʻzbekcha)',
+  'pa':'Punjabi (ਪੰਜਾਬੀ)','sr':'Serbian (Српски)','si':'Sinhala (සිංහල)','sk':'Slovak (Slovenčina)',
+  'sl':'Slovenian (Slovenščina)','sv':'Swedish (Svenska)','sw':'Swahili (Kiswahili)','ta':'Tamil (தமிழ்)',
+  'te':'Telugu (తెలుగు)','th':'Thai (ไทย)','ur':'Urdu (اردو)'
 };
 // 翻译专用模型：默认走 GLM 的免费 flash，不和陪玩聊天模型抢配置
 const TRANSLATE_MODEL = process.env.TRANSLATE_MODEL || '';
