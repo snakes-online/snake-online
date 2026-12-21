@@ -32,6 +32,26 @@
 #shopBtn{position:fixed;right:18px;bottom:18px;z-index:9000;box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid rgba(122,142,224,.35);background:#1e2643;color:#e9eeff;border-radius:12px;padding:10px 14px;font-size:13px;cursor:pointer;backdrop-filter:blur(6px)}
 #shopToast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:10000;background:rgba(15,22,42,.96);border:1px solid rgba(122,142,224,.3);color:#e9eeff;padding:9px 16px;border-radius:10px;font-size:13px;display:none}
 #shopToast.show{display:block}
+html[data-theme="light"] #shopMask{background:rgba(208,219,238,.62)}
+html[data-theme="light"] #shopCard{background:#fff;border-color:#dbe6f7;box-shadow:0 18px 44px rgba(40,60,110,.18);color:#1b2436}
+html[data-theme="light"] .shop-close{color:#5f6b86}
+html[data-theme="light"] .shop-wallet{background:#f6f9fe;border:1px solid #dbe6f7}
+html[data-theme="light"] .shop-coins{color:#b45309}
+html[data-theme="light"] .shop-streak{color:#5f6b86}
+html[data-theme="light"] .shop-checkin[disabled]{background:#e3e9f5;color:#7a86a0}
+html[data-theme="light"] .shop-tip{color:#5f6b86}
+html[data-theme="light"] .shop-item{background:#f8fafd;border-color:#dbe6f7}
+html[data-theme="light"] .shop-item.on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb inset}
+html[data-theme="light"] .shop-price{color:#b45309}
+html[data-theme="light"] .shop-price.free{color:#15803d}
+html[data-theme="light"] .shop-desc{color:#5f6b86}
+html[data-theme="light"] .shop-btn.ghost{background:#eef2fa;color:#3b4a68}
+html[data-theme="light"] .shop-btn.owned{background:#e0ecff;color:#1d4ed8}
+html[data-theme="light"] .shop-btn[disabled]{background:#e9eef8;color:#8b96ad}
+html[data-theme="light"] .shop-foot{border-top-color:#e3ebf7;color:#5f6b86}
+html[data-theme="light"] .shop-foot a{color:#2563eb}
+html[data-theme="light"] #shopBtn{background:#fff;color:#1b2436;border-color:#d7e3f6;box-shadow:0 8px 22px rgba(40,60,110,.14)}
+html[data-theme="light"] #shopToast{background:#fff;border-color:#dbe6f7;color:#1b2436;box-shadow:0 10px 28px rgba(40,60,110,.16)}
 @media (max-width:520px){.shop-grid{grid-template-columns:1fr}}
 `;
   function injectCss(){

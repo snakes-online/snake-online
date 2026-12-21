@@ -572,6 +572,43 @@ html[data-theme="light"] .dm-box { background:#fff; box-shadow:0 18px 44px rgba(
 html[data-theme="light"] .modal-mask { background:rgba(208,219,238,.62); }
 html[data-theme="light"] .ghost-btn:hover { color:var(--accent); background:rgba(91,140,255,.1); }
 
+/* 亮色主题：当前皮肤 / 道具背包 / 通行密钥 / 头像框（原先写死深色底） */
+html[data-theme="light"] .my-skin {
+  background:linear-gradient(180deg,#ffffff,#f6f9fe);
+  border-color:#dbe6f7; box-shadow:0 2px 10px rgba(40,60,110,.06);
+}
+html[data-theme="light"] .my-skin-change:hover { color:#1d4ed8; }
+html[data-theme="light"] .bag-item {
+  background:#f6f9fe; border-color:#dbe6f7; color:var(--text);
+}
+html[data-theme="light"] .bag-item:hover { background:#eef4ff; border-color:var(--accent); }
+html[data-theme="light"] .bag-item.empty { opacity:.55; }
+html[data-theme="light"] .bag-num { color:#b45309; }
+html[data-theme="light"] .bag-redeem input {
+  background:#fff; border-color:#d7e3f6; color:var(--text);
+}
+html[data-theme="light"] .bag-redeem input::placeholder { color:#93a0b8; }
+html[data-theme="light"] .bag-redeem input:focus { border-color:var(--accent); }
+html[data-theme="light"] .bag-redeem button[disabled] { background:#e9eef8; color:#8b96ad; }
+html[data-theme="light"] .pk-row { background:#f6f9fe; border-color:#dbe6f7; }
+html[data-theme="light"] .pk-row em { color:#6b7690; }
+html[data-theme="light"] .pk-del { background:#e9eef8; color:#44516e; }
+html[data-theme="light"] .pk-del:hover { background:#fde8e8; color:#c0392b; }
+html[data-theme="light"] .frame-chip {
+  background:#f6f9fe; border-color:#dbe6f7; color:#33415e;
+}
+html[data-theme="light"] .frame-chip:hover { background:#eef4ff; border-color:rgba(70,100,170,.32); }
+html[data-theme="light"] .frame-chip.on {
+  background:#eaf2ff; border-color:#3b82f6; box-shadow:0 0 0 1px #3b82f6 inset;
+}
+html[data-theme="light"] .frame-chip i { color:#b45309; }
+html[data-theme="light"] .frame-chip i.free { color:#15803d; }
+html[data-theme="light"] .lang-sel {
+  background-color:#fff; color:var(--text); border-color:#d7e3f6;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235f6b86'/%3E%3C/svg%3E");
+}
+html[data-theme="light"] .lang-sel option { background:#fff; color:var(--text); }
+
 /* —— Cookie 提示条 —— */
 .cookie-bar {
   /* 压过 #shopBtn（z-index 9000），否则「知道了」被皮肤商店按钮盖住点不到 */
