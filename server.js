@@ -2085,6 +2085,8 @@ async function aiTranslate(text, to){
   } catch (e){ /* 超时/网络错误就静默失败，前端不显示译文 */ }
   finally { clearTimeout(timer); }
   if (!out) return '';
+  // 模型偶尔会把原文照抄回来：不要把它当译文缓存，也不要在界面上显示
+  if (out === text && !/^en(-|$)/i.test(to)) return '';
   if (TRANSLATE_CACHE.size >= 800) TRANSLATE_CACHE.delete(TRANSLATE_CACHE.keys().next().value);
   TRANSLATE_CACHE.set(key, out);
   return out;
@@ -2570,11 +2572,12 @@ async function handleApi(req, res, urlPath){
       const arr = await aiTranslateBatch(todo.map(x => x.text), to);
       todo.forEach((x, i) => {
         const v = arr[i];
-        if (typeof v === 'string' && v.trim()){
-          out[x.k] = v.trim();
-          if (TRANSLATE_CACHE.size >= 2000) TRANSLATE_CACHE.delete(TRANSLATE_CACHE.keys().next().value);
-          TRANSLATE_CACHE.set(x.ck, v.trim());
-        }
+        const s = typeof v === 'string' ? v.trim() : '';
+        if (!s) return;
+        if (s === x.text && !/^en(-|$)/i.test(to)) return;   // 原文照抄不算翻译
+        out[x.k] = s;
+        if (TRANSLATE_CACHE.size >= 2000) TRANSLATE_CACHE.delete(TRANSLATE_CACHE.keys().next().value);
+        TRANSLATE_CACHE.set(x.ck, s);
       });
     }
     return sendJSON(res, 200, {ok:true, items: out});
