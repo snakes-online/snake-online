@@ -43,21 +43,43 @@ const MAINT = (() => {
     offsetMs: offsetMin * 60000
   };
 })();
+let manualMaint = null;   // { startedAt, endsAt }：后台手动开启的一次性维护
+let skipMaintUntil = 0;   // 后台手动停止后，跳过当前这一轮定期维护的截止时间
 function maintenanceInfo(now){
   now = Number(now) || Date.now();
-  const base = { enabled: MAINT.enabled, maintenance: false, startedAt: null, endsAt: null,
+  const base = { enabled: MAINT.enabled, maintenance: false, manual: false, startedAt: null, endsAt: null,
     remainingMs: 0, nextStartAt: null, intervalMs: MAINT.everyMs, durationMs: MAINT.lastMs, now };
-  if (!MAINT.enabled) return base;
-  const cycle = Math.floor((now + MAINT.offsetMs) / MAINT.everyMs);
-  const start = cycle * MAINT.everyMs - MAINT.offsetMs;
-  const end = start + MAINT.lastMs;
-  const active = now >= start && now < end;
+  let nextStartAt = null;
+  let periodic = null;
+  if (MAINT.enabled){
+    const cycle = Math.floor((now + MAINT.offsetMs) / MAINT.everyMs);
+    const start = cycle * MAINT.everyMs - MAINT.offsetMs;
+    const end = start + MAINT.lastMs;
+    nextStartAt = (cycle + 1) * MAINT.everyMs - MAINT.offsetMs;
+    periodic = { start, end, active: now >= start && now < end };
+  }
+  if (manualMaint){
+    if (now < manualMaint.endsAt){
+      return Object.assign(base, {
+        maintenance: true,
+        manual: true,
+        startedAt: manualMaint.startedAt,
+        endsAt: manualMaint.endsAt,
+        remainingMs: Math.max(0, manualMaint.endsAt - now),
+        nextStartAt
+      });
+    }
+    manualMaint = null;
+  }
+  if (!periodic) return base;
+  if (skipMaintUntil && now >= skipMaintUntil) skipMaintUntil = 0;
+  const scheduledActive = periodic.active && now >= skipMaintUntil;
   return Object.assign(base, {
-    maintenance: active,
-    startedAt: active ? start : null,
-    endsAt: active ? end : null,
-    remainingMs: active ? Math.max(0, end - now) : 0,
-    nextStartAt: (cycle + 1) * MAINT.everyMs - MAINT.offsetMs
+    maintenance: scheduledActive,
+    startedAt: scheduledActive ? periodic.start : null,
+    endsAt: scheduledActive ? periodic.end : null,
+    remainingMs: scheduledActive ? Math.max(0, periodic.end - now) : 0,
+    nextStartAt
   });
 }
 // 页面里脚本的 ?v= 由这里自动填：谁最后改过 js/css，版本号就跟谁走，
@@ -3145,6 +3167,30 @@ async function handleApi(req, res, urlPath){
     const t = crypto.randomBytes(16).toString('hex');
     adminSessions.set(t, Date.now());
     return sendJSON(res, 200, {ok:true, token:t});
+  }
+  // —— 后台：手动开启一次维护（默认 10 分钟） ——
+  if (req.method === 'POST' && urlPath === '/api/admin/maintenance'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const body = await readBody(req);
+    const minutes = Math.max(1, Math.min(60, Math.round(Number(body && body.minutes) || 10)));
+    const now = Date.now();
+    manualMaint = { startedAt: now, endsAt: now + minutes * 60000 };
+    console.log('  🔧 管理员开启维护：' + minutes + ' 分钟');
+    return sendJSON(res, 200, Object.assign({ok:true, msg:'已开启 ' + minutes + ' 分钟维护'}, maintenanceInfo(now)));
+  }
+  if (req.method === 'POST' && urlPath === '/api/admin/maintenance/stop'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const now = Date.now();
+    manualMaint = null;
+    // 如果正好处在定期维护时段，也一并跳过这一轮，保证后台随时都能停掉维护
+    if (MAINT.enabled){
+      const cycle = Math.floor((now + MAINT.offsetMs) / MAINT.everyMs);
+      const start = cycle * MAINT.everyMs - MAINT.offsetMs;
+      const end = start + MAINT.lastMs;
+      if (now >= start && now < end) skipMaintUntil = end;
+    }
+    console.log('  🔧 管理员停止维护');
+    return sendJSON(res, 200, Object.assign({ok:true, msg:'已停止维护'}, maintenanceInfo(now)));
   }
   // —— 后台：头像审核队列 ——
   if (req.method === 'GET' && urlPath === '/api/admin/avatars'){

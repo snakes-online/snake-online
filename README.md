@@ -28,7 +28,7 @@ Listens on port `8180` by default; open <http://localhost:8180>. Override with `
 
 Players on the same Wi-Fi can use `http://<your-lan-ip>:8180`.
 
-Status page: `/status` (alias `/verify-status`). Scheduled maintenance runs every 6 hours for 10 minutes by default: new page visits see the maintenance page, while games already in progress (WebSocket connections) and APIs keep working. Configure with `MAINTENANCE_ENABLED=0`, `MAINTENANCE_EVERY_MIN`, `MAINTENANCE_LAST_SEC`, `MAINTENANCE_OFFSET_MIN`.
+Status page: `/status` (alias `/verify-status`). Scheduled maintenance runs every 6 hours for 10 minutes by default: new page visits see the maintenance page, while games already in progress (WebSocket connections) and APIs keep working. In the admin console's **Maintenance** tab, an admin can start a one-off 10-minute maintenance window at any time or stop any active maintenance immediately. Configure with `MAINTENANCE_ENABLED=0`, `MAINTENANCE_EVERY_MIN`, `MAINTENANCE_LAST_SEC`, `MAINTENANCE_OFFSET_MIN`.
 
 > For public access, [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) works well: `tailscale funnel --bg 8180`
 
@@ -180,7 +180,7 @@ node server.js
 
 同一个 Wi-Fi 下的手机可以用 `http://<你的内网IP>:8180`。
 
-状态页：`/status`（别名 `/verify-status`）。默认每 6 小时自动维护 10 分钟：维护期间只拦截新打开的页面，已经进入的对局（WebSocket 连接）和接口照常工作。可用 `MAINTENANCE_ENABLED=0`、`MAINTENANCE_EVERY_MIN`、`MAINTENANCE_LAST_SEC`、`MAINTENANCE_OFFSET_MIN` 调整。
+状态页：`/status`（别名 `/verify-status`）。默认每 6 小时自动维护 10 分钟：维护期间只拦截新打开的页面，已经进入的对局（WebSocket 连接）和接口照常工作。后台的「维护」标签页可以随时手动开启一次 10 分钟维护，也可以随时停止当前维护（包括正在进行的定期维护）。可用 `MAINTENANCE_ENABLED=0`、`MAINTENANCE_EVERY_MIN`、`MAINTENANCE_LAST_SEC`、`MAINTENANCE_OFFSET_MIN` 调整。
 
 > 想让外网也能访问，可以用 [Tailscale Funnel](https://tailscale.com/kb/1223/funnel)：`tailscale funnel --bg 8180`
 

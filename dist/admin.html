@@ -101,6 +101,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       <button class="tab" data-tab="code">卡密 / 发码</button>
       <button class="tab" data-tab="av">头像审核</button>
       <button class="tab" data-tab="mail">发邮件</button>
+      <button class="tab" data-tab="maint">维护</button>
       <button class="tab" data-tab="help">说明</button>
       <button class="ghost small" id="langBtn" style="margin-left:auto;align-self:center">EN</button>
       <button class="ghost small" id="logoutBtn" style="align-self:center">退出</button>
@@ -172,6 +173,20 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         <button id="mailSendBtn">发送</button>
       </div>
       <div id="mailMsg" class="msg"></div>
+    </div>
+
+    <!-- 维护 -->
+    <div id="tab-maint" class="panel hidden">
+      <p class="sub" id="maintLead" style="margin-bottom:14px">手动开启一次 10 分钟维护：只有新打开的页面会看到维护页，正在进行中的对局和接口不受影响。</p>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+        <span class="best" id="maintState">查询中…</span>
+        <a href="/status" target="_blank" rel="noopener" id="maintStatusLink" style="color:#8ab4ff;font-size:13px;text-decoration:none">打开状态页 →</a>
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        <button id="maintStartBtn" style="background:#d97706">开始 10 分钟维护</button>
+        <button class="ghost" id="maintStopBtn" disabled>停止维护</button>
+      </div>
+      <div id="maintMsg" class="msg"></div>
     </div>
 
     <!-- 卡密 -->
@@ -251,6 +266,12 @@ const STR = {
     lockPh: '输入管理员密码', unlock: '解锁', noPass: '请输入密码', badPass: '解锁失败',
     netErr: '连不上服务器，检查网络',
     tabAcc: '账号', tabCode: '卡密 / 发码', tabAv: '头像审核', tabHelp: '说明', logout: '退出',
+    tabMaint: '维护', maintLead: '手动开启一次 10 分钟维护：只有新打开的页面会看到维护页，正在进行中的对局和接口不受影响。',
+    maintLoading: '查询中…', maintIdle: '运行正常', maintActive: '维护中，剩余 {s}',
+    maintManual: '手动维护', maintScheduled: '定期维护', maintOpen: '打开状态页 →',
+    maintStart: '开始 10 分钟维护', maintStop: '停止维护',
+    maintConfirm: '确定现在开始 10 分钟维护吗？\n新打开的页面会进入维护页，正在进行中的对局不受影响。',
+    maintStopConfirm: '确定停止当前维护吗？停止后新打开的页面会立刻恢复正常，正在进行中的对局不受影响。', maintStarted: '已开启 10 分钟维护', maintStopped: '已停止维护', maintFail: '操作失败',
     count: '共 {n} 个账号', countMatch: '（匹配 {m}）',
     searchPh: '搜索用户名', refresh: '刷新',
     bestScore: '最高分 {s}', noRecord: '无记录', official: '官方账号 · 受保护', del: '注销',
@@ -289,6 +310,12 @@ const STR = {
     lockPh: 'Admin password', unlock: 'Unlock', noPass: 'Enter the password', badPass: 'Wrong password',
     netErr: 'Cannot reach the server — check your network',
     tabAcc: 'Accounts', tabCode: 'Codes', tabAv: 'Avatar review', tabHelp: 'Help', logout: 'Sign out',
+    tabMaint: 'Maintenance', maintLead: 'Start a one-off 10-minute maintenance window: only new page visits see the maintenance page; games in progress and APIs keep working.',
+    maintLoading: 'Checking…', maintIdle: 'Operational', maintActive: 'Maintenance · {s} left',
+    maintManual: 'Manual maintenance', maintScheduled: 'Scheduled maintenance', maintOpen: 'Open status page →',
+    maintStart: 'Start 10-min maintenance', maintStop: 'Stop maintenance',
+    maintConfirm: 'Start a 10-minute maintenance window now?\nNew page visits will show the maintenance page; games already in progress are unaffected.',
+    maintStopConfirm: 'Stop the current maintenance window? New page visits will return to normal immediately; games in progress are unaffected.', maintStarted: '10-minute maintenance started', maintStopped: 'Maintenance stopped', maintFail: 'Action failed',
     count: '{n} accounts', countMatch: ' (matching {m})',
     searchPh: 'Search user', refresh: 'Refresh',
     bestScore: 'Best {s}', noRecord: 'No record', official: 'Official account · protected', del: 'Delete',
@@ -346,6 +373,9 @@ let allAccounts = [];
 let allCodes = [];
 let lastMade = [];
 let codeFilter = 'all';
+let maintInfo = null;
+let maintFetchedAt = 0;
+let maintBusy = false;
 
 function say(el, text, isErr){
   el.textContent = text;
@@ -364,6 +394,7 @@ function applyLang(){
   document.querySelector('.tab[data-tab="code"]').textContent = t('tabCode');
   document.querySelector('.tab[data-tab="av"]').textContent = t('tabAv');
   document.querySelector('.tab[data-tab="mail"]').textContent = L === 'zh' ? '发邮件' : 'Send email';
+  document.querySelector('.tab[data-tab="maint"]').textContent = t('tabMaint');
   document.querySelector('.tab[data-tab="help"]').textContent = t('tabHelp');
   $('logoutBtn').textContent = t('logout');
   $('langBtn').textContent = L === 'zh' ? 'EN' : '中文';
@@ -381,6 +412,11 @@ function applyLang(){
   });
   $('helpLead').textContent = t('helpLead');
   $('helpList').innerHTML = (STR[L].help || STR.zh.help).map(s => '<li>' + s + '</li>').join('');
+  $('maintLead').textContent = t('maintLead');
+  $('maintStatusLink').textContent = t('maintOpen');
+  $('maintStartBtn').textContent = t('maintStart');
+  $('maintStopBtn').textContent = t('maintStop');
+  renderMaintenance();
   render();
   renderCodes();
 }
@@ -411,6 +447,7 @@ function enterPanel(){
   $('adWrap').classList.remove('hidden');
   loadAccounts();
   loadCodes();
+  loadMaintenance();
   applyHashTab();
 }
 
@@ -427,11 +464,12 @@ function logout(){
 document.querySelectorAll('.tab[data-tab]').forEach(tabEl => {
   tabEl.onclick = () => {
     document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === tabEl));
-    ['acc','code','av','mail','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
+    ['acc','code','av','mail','maint','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
     if (tabEl.dataset.tab === 'acc') loadAccounts();
     if (tabEl.dataset.tab === 'code') loadCodes();
     if (tabEl.dataset.tab === 'av') loadAvatars();
     if (tabEl.dataset.tab === 'mail') loadMailbox();
+    if (tabEl.dataset.tab === 'maint') loadMaintenance();
   };
 });
 
@@ -803,6 +841,99 @@ function exportCsv(){
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+// —— 维护 ——
+function fmtMaintLeft(ms){
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function renderMaintenance(){
+  if (!$('maintState')) return;
+  const st = $('maintState');
+  const sb = $('maintStartBtn');
+  const eb = $('maintStopBtn');
+  if (!maintInfo){
+    st.textContent = t('maintLoading');
+    sb.disabled = true;
+    eb.disabled = true;
+    return;
+  }
+  const left = maintInfo.maintenance ? Math.max(0, maintInfo.remainingMs - (Date.now() - maintFetchedAt)) : 0;
+  if (maintInfo.maintenance && left > 0){
+    st.textContent = t('maintActive', { s: fmtMaintLeft(left) }) + ' · ' + (maintInfo.manual ? t('maintManual') : t('maintScheduled'));
+    st.style.color = '#fbbf24';
+  } else {
+    st.textContent = t('maintIdle');
+    st.style.color = '#4ade80';
+  }
+  sb.disabled = maintBusy || !!maintInfo.maintenance;
+  eb.disabled = maintBusy || !maintInfo.maintenance;
+}
+async function loadMaintenance(){
+  try {
+    const r = await fetch(API + '/api/status', { cache:'no-store' });
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error('status');
+    maintInfo = d;
+    maintFetchedAt = Date.now();
+  } catch (e){}
+  renderMaintenance();
+}
+async function startMaintenance(){
+  if (maintBusy) return;
+  if (!confirm(t('maintConfirm'))) return;
+  maintBusy = true;
+  renderMaintenance();
+  try {
+    const r = await fetch(API + '/api/admin/maintenance', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Admin-Token':adminToken},
+      body: JSON.stringify({ minutes:10 })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) return say($('maintMsg'), t('maintFail') + (d.msg ? '：' + d.msg : ''), true);
+    maintInfo = d;
+    maintFetchedAt = Date.now();
+    say($('maintMsg'), t('maintStarted'), false);
+  } catch (e){
+    say($('maintMsg'), t('netErr'), true);
+  } finally {
+    maintBusy = false;
+    renderMaintenance();
+  }
+}
+async function stopMaintenance(){
+  if (maintBusy) return;
+  if (!confirm(t('maintStopConfirm'))) return;
+  maintBusy = true;
+  renderMaintenance();
+  try {
+    const r = await fetch(API + '/api/admin/maintenance/stop', {
+      method:'POST',
+      headers:{'X-Admin-Token':adminToken}
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) return say($('maintMsg'), t('maintFail') + (d.msg ? '：' + d.msg : ''), true);
+    maintInfo = d;
+    maintFetchedAt = Date.now();
+    say($('maintMsg'), t('maintStopped'), false);
+  } catch (e){
+    say($('maintMsg'), t('netErr'), true);
+  } finally {
+    maintBusy = false;
+    renderMaintenance();
+  }
+}
+$('maintStartBtn').onclick = startMaintenance;
+$('maintStopBtn').onclick = stopMaintenance;
+setInterval(() => {
+  if (adminToken && !$('tab-maint').classList.contains('hidden')) renderMaintenance();
+}, 1000);
+setInterval(() => {
+  if (adminToken && !$('tab-maint').classList.contains('hidden')) loadMaintenance();
+}, 5000);
 
 $('unlockBtn').onclick = unlock;
 $('pwd').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
