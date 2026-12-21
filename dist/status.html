@@ -409,7 +409,7 @@
       etaSub.textContent = off ? both('disabledLabel') : tr(secondary, 'svcOk');
       nextMain.textContent = (off || !state.nextStartAt) ? '—' : fmtTime(state.nextStartAt);
       nextSub.textContent = off ? both('disabledLabel')
-        : tr(primary, 'windowLabel') + ': ' + fmtWindow(primary, state.durationMs) + ' · ' + tr(secondary, 'windowLabel') + ': ' + fmtWindow(secondary, state.durationMs);
+        : fmtWindow(primary, state.durationMs) + ' · ' + fmtWindow(secondary, state.durationMs);
       svcVal.textContent = off ? '—' : both('svcOk');
       progress.classList.remove('on');
       remainText.classList.remove('on');
