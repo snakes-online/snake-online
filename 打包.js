@@ -239,7 +239,7 @@ function findZig() {
 }
 
 function buildWin() {
-  // 原生 x86 PE 启动器 + 安装器：32/64 位 Windows、Intel/AMD 与 ARM 通用（含 Windows XP）
+  // 原生 x86 启动器 + 安装器：XP 及以下用浏览器，其余系统用内置 WebView2 窗口
   const zig = findZig()
   const libDir = path.join(path.dirname(zig), 'lib')
   const dir = path.join(WORK, 'win')
@@ -248,6 +248,11 @@ function buildWin() {
   const icon = path.join(appDir, 'icon.ico')
   if (!fs.existsSync(icon)) throw new Error('模板包缺少 icon.ico')
   shrinkIco(icon)
+  const htmlDir = path.join(appDir, 'html')
+  syncWeb(htmlDir)
+  writeEntry(htmlDir)
+  shrinkFavicon(htmlDir)
+  dropSiteOnly(htmlDir)
   const bdir = path.join(WORK, 'win-native')
   fs.rmSync(bdir, { recursive: true, force: true })
   fs.mkdirSync(bdir, { recursive: true })
@@ -265,13 +270,56 @@ function buildWin() {
   const launcher = path.join(bdir, 'SnakeOnline.exe')
   run(zig, ['cc', ...common, '-Wl,--entry,SnakeEntry', path.join(ROOT, 'pack', 'win-app.c'),
     path.join(bdir, 'app.res'), '-o', launcher, '-lkernel32', '-luser32', '-lshell32'], { quiet: true, cwd: bdir })
-  fs.writeFileSync(path.join(bdir, 'setup.rc'), '1 ICON "icon.ico"\n10 RCDATA "SnakeOnline.exe"\n')
+  const loader = path.join(ROOT, 'pack', 'WebView2Loader.x86.dll')
+  if (!fs.existsSync(loader)) throw new Error('缺少 pack/WebView2Loader.x86.dll')
+  for (const f of ['Microsoft.Web.WebView2.WinForms.dll', 'Microsoft.Web.WebView2.Core.dll']) {
+    if (!fs.existsSync(path.join(appDir, f))) throw new Error('模板包缺少 ' + f)
+  }
+  const wvHost = path.join(bdir, 'SnakeOnlineWebView2.exe')
+  run('mcs', [
+    '-target:winexe', '-platform:x86', '-codepage:65001', '-optimize+',
+    '-r:System.Windows.Forms.dll', '-r:System.Drawing.dll',
+    '-r:' + path.join(appDir, 'Microsoft.Web.WebView2.WinForms.dll'),
+    '-r:' + path.join(appDir, 'Microsoft.Web.WebView2.Core.dll'),
+    '-win32icon:' + icon,
+    '-out:' + wvHost,
+    path.join(ROOT, 'pack', 'win-webview.cs')
+  ], { quiet: true })
+  const entries = []
+  const addEntry = (name, file) => entries.push({ name, data: fs.readFileSync(file) })
+  addEntry('SnakeOnline.exe', launcher)
+  addEntry('SnakeOnlineWebView2.exe', wvHost)
+  addEntry('WebView2Loader.dll', loader)
+  addEntry('Microsoft.Web.WebView2.WinForms.dll', path.join(appDir, 'Microsoft.Web.WebView2.WinForms.dll'))
+  addEntry('Microsoft.Web.WebView2.Core.dll', path.join(appDir, 'Microsoft.Web.WebView2.Core.dll'))
+  for (const f of fs.readdirSync(htmlDir).sort()) {
+    const p = path.join(htmlDir, f)
+    if (fs.statSync(p).isFile()) addEntry('html/' + f, p)
+  }
+  let payloadSize = 4
+  for (const e of entries) payloadSize += 6 + Buffer.byteLength(e.name) + e.data.length
+  const payload = Buffer.alloc(payloadSize)
+  payload.writeUInt32LE(entries.length, 0)
+  let off = 4
+  for (const e of entries) {
+    const nb = Buffer.from(e.name, 'utf8')
+    payload.writeUInt16LE(nb.length, off)
+    payload.writeUInt32LE(e.data.length, off + 2)
+    off += 6
+    nb.copy(payload, off)
+    off += nb.length
+    e.data.copy(payload, off)
+    off += e.data.length
+  }
+  const payloadFile = path.join(bdir, 'payload.bin')
+  fs.writeFileSync(payloadFile, payload)
+  fs.writeFileSync(path.join(bdir, 'setup.rc'), '1 ICON "icon.ico"\n10 RCDATA "payload.bin"\n')
   run(zig, ['rc', '/c', '65001', '/fo', 'setup.res', 'setup.rc'], { quiet: true, cwd: bdir })
   const setupOut = path.join(bdir, 'SnakeOnline-Setup.exe')
   run(zig, ['cc', ...common, '-Wl,--entry,SetupEntry', path.join(ROOT, 'pack', 'win-setup.c'),
     path.join(bdir, 'setup.res'), '-o', setupOut,
     '-lkernel32', '-luser32', '-lgdi32', '-lshell32', '-lole32', '-ladvapi32'], { quiet: true, cwd: bdir })
-  if (!fs.existsSync(setupOut) || sizeOf(setupOut) < 200000) throw new Error('Setup.exe 生成异常')
+  if (!fs.existsSync(setupOut) || sizeOf(setupOut) < 500000) throw new Error('Setup.exe 生成异常')
   const pe = fs.readFileSync(setupOut)
   const peOff = pe.readUInt32LE(0x3c)
   if (pe[0] !== 0x4d || pe[1] !== 0x5a || pe.slice(peOff, peOff + 4).toString('latin1') !== 'PE\0\0' ||
@@ -463,7 +511,7 @@ function ensureRelease(tag, files) {
 function gitShip() {
   const isRepo = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' })
   if (isRepo.status !== 0) { log('  跳过 git：当前目录不是仓库'); return }
-  run('git', ['add', 'dist', 'pack/win-app.c', 'pack/win-setup.c', 'pack/mac-app.m', 'pack/win-setup.cs', '打包.js', 'server.js', 'package.json', '.gitignore', 'LICENSE', 'mail.js', 'ios/SnakeOnline/Info.plist'], { quiet: true })
+  run('git', ['add', 'dist', 'pack/win-app.c', 'pack/win-setup.c', 'pack/win-webview.cs', 'pack/WebView2Loader.x86.dll', 'pack/mac-app.m', 'pack/win-setup.cs', '打包.js', 'server.js', 'package.json', '.gitignore', 'LICENSE', 'mail.js', 'ios/SnakeOnline/Info.plist'], { quiet: true })
   const diff = spawnSync('git', ['diff', '--cached', '--quiet'])
   const d = new Date()
   const pad = (n) => String(n).padStart(2, '0')

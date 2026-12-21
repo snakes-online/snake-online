@@ -99,17 +99,18 @@ static int make_dirs(const wchar_t *path) {
   return GetLastError() == ERROR_ALREADY_EXISTS;
 }
 
-static int extract_launcher(const wchar_t *exe) {
-  HRSRC r = FindResourceW(gInst, MAKEINTRESOURCEW(10), RT_RCDATA);
-  if (!r) return 0;
-  DWORD sz = SizeofResource(gInst, r);
-  HGLOBAL h = LoadResource(gInst, r);
-  if (!h || sz == 0) return 0;
-  const unsigned char *data = (const unsigned char *)LockResource(h);
-  if (!data) return 0;
-  DWORD ea = GetFileAttributesW(exe);
-  if (ea != INVALID_FILE_ATTRIBUTES && (ea & FILE_ATTRIBUTE_DIRECTORY)) RemoveDirectoryW(exe);
-  HANDLE f = CreateFileW(exe, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+static unsigned int rd16(const unsigned char *p) {
+  return (unsigned int)p[0] | ((unsigned int)p[1] << 8);
+}
+
+static DWORD rd32(const unsigned char *p) {
+  return (DWORD)p[0] | ((DWORD)p[1] << 8) | ((DWORD)p[2] << 16) | ((DWORD)p[3] << 24);
+}
+
+static int write_bytes(const wchar_t *path, const unsigned char *data, DWORD sz) {
+  DWORD ea = GetFileAttributesW(path);
+  if (ea != INVALID_FILE_ATTRIBUTES && (ea & FILE_ATTRIBUTE_DIRECTORY)) RemoveDirectoryW(path);
+  HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
   if (f == INVALID_HANDLE_VALUE) return 0;
   DWORD done = 0;
   while (done < sz) {
@@ -118,6 +119,45 @@ static int extract_launcher(const wchar_t *exe) {
     done += w;
   }
   CloseHandle(f);
+  return 1;
+}
+
+static int extract_payload(const wchar_t *dir) {
+  HRSRC r = FindResourceW(gInst, MAKEINTRESOURCEW(10), RT_RCDATA);
+  if (!r) return 0;
+  DWORD sz = SizeofResource(gInst, r);
+  HGLOBAL h = LoadResource(gInst, r);
+  if (!h || sz < 4) return 0;
+  const unsigned char *base = (const unsigned char *)LockResource(h);
+  if (!base) return 0;
+  const unsigned char *p = base;
+  const unsigned char *end = base + sz;
+  DWORD count = rd32(p);
+  p += 4;
+  static wchar_t path[1200], parent[1200], rel[512];
+  for (DWORD i = 0; i < count; i++) {
+    if (p + 6 > end) return 0;
+    unsigned int nameLen = rd16(p);
+    DWORD dataLen = rd32(p + 2);
+    p += 6;
+    if (nameLen == 0 || nameLen >= 512 || p + nameLen + dataLen > end) return 0;
+    for (unsigned int j = 0; j < nameLen; j++) {
+      unsigned char c = p[j];
+      if (c == '/') c = '\\';
+      rel[j] = (wchar_t)c;
+    }
+    rel[nameLen] = 0;
+    p += nameLen;
+    append_path(path, 1200, dir, rel);
+    wcpy_n(parent, path, 1200);
+    wchar_t *slash = (wchar_t *)wrchr(parent, L'\\');
+    if (slash && slash != parent) {
+      *slash = 0;
+      make_dirs(parent);
+    }
+    if (!write_bytes(path, p, dataLen)) return 0;
+    p += dataLen;
+  }
   return 1;
 }
 
@@ -190,7 +230,7 @@ static void write_reg(const wchar_t *dir, const wchar_t *exe, const wchar_t *uni
   wcat_n(un, uninst, 1400);
   wcat_n(un, L"\" --uninstall", 1400);
   set_sz(k, L"DisplayName", L"联机贪吃蛇");
-  set_sz(k, L"DisplayVersion", L"2.1.0");
+  set_sz(k, L"DisplayVersion", L"2.2.0");
   set_sz(k, L"Publisher", L"Nie Qizhong");
   set_sz(k, L"InstallLocation", dir);
   set_sz(k, L"DisplayIcon", exe);
@@ -244,7 +284,7 @@ static void do_install(HWND hwnd) {
     MessageBoxW(hwnd, L"无法创建安装目录，请检查安装位置。", L"联机贪吃蛇 安装程序", MB_OK | MB_ICONERROR);
     goto tail;
   }
-  if (!extract_launcher(exe)) {
+  if (!extract_payload(dir)) {
     MessageBoxW(hwnd, L"释放程序失败，请检查磁盘空间或权限。", L"联机贪吃蛇 安装程序", MB_OK | MB_ICONERROR);
     goto tail;
   }
@@ -294,6 +334,9 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       gLaunchChk = add_ctl(L"BUTTON", L"安装完成后启动 联机贪吃蛇", WS_TABSTOP | BS_AUTOCHECKBOX, 102, 152, 260, 20, gFont, ID_LAUNCH);
       SendMessageW(gLaunchChk, BM_SETCHECK, BST_CHECKED, 0);
       gStatus = add_ctl(L"STATIC", L"", SS_LEFT, 27, 198, 460, 20, gFont, ID_STATUS);
+      SetWindowTextW(gStatus, ((GetVersion() & 0xFF) <= 5)
+        ? L"检测到 Windows XP 或更早系统，将使用浏览器模式。"
+        : L"检测到 Windows 7 或更新系统，将使用 WebView2 窗口。");
       gInstall = add_ctl(L"BUTTON", L"安 装", WS_TABSTOP | BS_DEFPUSHBUTTON, 372, 228, 114, 30, gFont, ID_INSTALL);
       add_ctl(L"BUTTON", L"取消", WS_TABSTOP | BS_PUSHBUTTON, 282, 228, 78, 30, gFont, ID_CANCEL);
       return 0;

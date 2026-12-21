@@ -39,7 +39,7 @@ Grab your platform's package from [Releases](https://github.com/snakes-online/sn
 | Platform | File | Notes |
 |---|---|---|
 | macOS | `SnakeOnline.dmg` | Drag Snake Online.app to Applications; includes a repair script (`xattr -cr`) |
-| Windows | `SnakeOnline-Setup.exe` | Setup installer (no admin required); needs the WebView2 Runtime (bundled with Windows 11) |
+| Windows | `SnakeOnline-Setup.exe` | Setup installer (no admin required); includes WebView2 app files. Windows XP and earlier open the browser; Windows 7+ use a WebView2 window (requires the WebView2 Runtime, bundled with Windows 11, falls back to the browser if missing) |
 | Linux | `SnakeOnline.deb` | Debian / Ubuntu / Deepin |
 | Android | `SnakeOnline.apk` | Android 5.0+ |
 | iOS | `SnakeOnline-unsigned.ipa` | Unsigned, self-sign with Sideloadly / AltStore |
@@ -189,7 +189,7 @@ node server.js
 | 平台 | 文件 | 说明 |
 |---|---|---|
 | macOS | `SnakeOnline.dmg` | 把 Snake Online.app 拖到应用程序；附打不开修复程序（`xattr -cr`） |
-| Windows | `SnakeOnline-Setup.exe` | Setup 安装程序（无需管理员权限），需要 WebView2 Runtime（Win11 自带） |
+| Windows | `SnakeOnline-Setup.exe` | Setup 安装程序（无需管理员权限），安装包内自带 WebView2 应用文件；Windows XP 及以下用浏览器打开，Windows 7 及以上用 WebView2 窗口（需要系统 WebView2 Runtime，Win11 自带，缺失时自动回退浏览器） |
 | Linux | `SnakeOnline.deb` | Debian / Ubuntu / Deepin |
 | Android | `SnakeOnline.apk` | 安卓 5.0 以上 |
 | iOS | `SnakeOnline-unsigned.ipa` | 未签名，用 Sideloadly / AltStore 自签 |

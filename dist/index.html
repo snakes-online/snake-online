@@ -252,9 +252,9 @@
       <div class="card" data-platform="win">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
         <div class="name">🖥️ <bdi>Windows</bdi></div>
-        <div class="meta" data-i18n="dlWinMeta">Setup.exe · 32/64 位通用 · ARM/AMD 通用 · 无需 WebView2</div>
+        <div class="meta" data-i18n="dlWinMeta">Setup.exe · 32/64 位通用 · 非 XP 用 WebView2 · XP 用浏览器</div>
         <div class="fname" data-fname="win">SnakeOnline-Setup.exe</div>
-        <a data-key="win" href="/SnakeOnline-Setup.exe?v=20261221a"><span data-i18n="dlDownload">下载</span> Setup</a>
+        <a data-key="win" href="/SnakeOnline-Setup.exe?v=20261221b"><span data-i18n="dlDownload">下载</span> Setup</a>
       </div>
       <div class="card" data-platform="linux">
         <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
@@ -327,7 +327,7 @@
   <footer><span data-i18n="dlFooter">🐍 联机贪吃蛇 · 多人实时对战 · 支持 50ms 超快模式</span><br><span style="opacity:.65;font-size:12px">© 2026 Nie Qizhong</span></footer>
 
 </div>
-<script src="i18n.js?v=20261221a"></script>
+<script src="i18n.js?v=20261221b"></script>
 <script src="lang-late.js?v=20261204b"></script>
 <script>
 (function () {
@@ -370,7 +370,7 @@
   var BASE = location.origin + '/';
   var MAP = {
     mac:     { name: 'macOS',   icon: '🍎', href: BASE + 'SnakeOnline.dmg?v=20261221a',         ext: 'DMG' },
-    win:     { name: 'Windows', icon: '🖥️', href: BASE + 'SnakeOnline-Setup.exe?v=20261221a',   ext: 'EXE' },
+    win:     { name: 'Windows', icon: '🖥️', href: BASE + 'SnakeOnline-Setup.exe?v=20261221b',   ext: 'EXE' },
     linux:   { name: 'Linux',   icon: '🐧', href: BASE + 'SnakeOnline.deb?v=20261118d',         ext: 'DEB' },
     android: { name: 'Android', icon: '🤖', href: BASE + 'SnakeOnline.apk?v=20261118d',         ext: 'APK' },
     ios:     { name: 'iOS',     icon: '📱', href: BASE + 'SnakeOnline-unsigned.ipa?v=20261118d', ext: 'IPA' }
