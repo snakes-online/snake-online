@@ -1013,3 +1013,48 @@ body.campaign-mode #soloItems{ display:none !important; }
 
 /* 闯关模式：撞墙/死路提示挪到迷宫上方，避免遮住关卡 HUD */
 .campaign-mode #toast { top: 96px; }
+
+/* ============================================================
+   永久公共大房间：大厅入口卡片 + 房间列表置顶
+   ============================================================ */
+.public-room {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  margin-bottom:10px; padding:14px 16px; border-radius:14px;
+  background:linear-gradient(135deg,rgba(91,140,255,.22),rgba(139,92,246,.18) 52%,rgba(34,211,238,.14));
+  border:1px solid rgba(122,162,255,.5);
+  box-shadow:0 8px 26px rgba(91,140,255,.16), inset 0 1px 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+}
+.public-room-info { min-width:0; flex:1; }
+.public-room-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:800; font-size:15px; color:var(--text); }
+.public-room-badge {
+  font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px;
+  color:#7dd3fc; background:rgba(34,211,238,.16); border:1px solid rgba(34,211,238,.35);
+}
+.public-room-desc { margin-top:5px; font-size:12px; color:var(--muted); line-height:1.5; }
+.public-room-enter {
+  flex:none; padding:9px 18px; border-radius:10px; border:none; cursor:pointer;
+  font-weight:800; font-size:14px; color:#fff; white-space:nowrap;
+  background:linear-gradient(135deg,#5b8cff,#8b5cf6);
+  box-shadow:0 6px 18px rgba(91,140,255,.35);
+  transition:transform .16s, box-shadow .16s, filter .16s;
+}
+.public-room-enter:hover { transform:translateY(-1px); filter:brightness(1.08); box-shadow:0 10px 24px rgba(91,140,255,.48); }
+.public-room-enter:active { transform:translateY(0) scale(.99); }
+.room-row.public-room-row {
+  border-color:rgba(122,162,255,.45);
+  background:linear-gradient(135deg,rgba(91,140,255,.14),rgba(139,92,246,.1));
+}
+.room-row.public-room-row::before { opacity:1; }
+.public-room-mini {
+  margin-left:8px; font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px;
+  color:#7dd3fc; background:rgba(34,211,238,.14); border:1px solid rgba(34,211,238,.3); vertical-align:1px;
+}
+html[data-theme="light"] .public-room {
+  background:linear-gradient(135deg,#eaf1ff,#f1ecff 52%,#e6f9ff);
+  border-color:#b8cdfa; box-shadow:0 6px 18px rgba(91,140,255,.14);
+}
+html[data-theme="light"] .public-room-badge,
+html[data-theme="light"] .public-room-mini { color:#0e7490; background:#e0f5fc; border-color:#a5dff2; }
+html[data-theme="light"] .public-room-desc { color:#4c5a78; }
+html[data-theme="light"] .room-row.public-room-row { background:linear-gradient(135deg,#eef4ff,#f3eeff); border-color:#b8cdfa; }

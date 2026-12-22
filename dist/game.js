@@ -1581,8 +1581,15 @@ function sendWS(obj){ if (ws && ws.readyState===1) ws.send(JSON.stringify(obj));
 // ============================================================
 //  大厅：房间列表 / 创建 / 加入
 // ============================================================
+const PUBLIC_ROOM_ID = 'public';   // 服务端常驻的百人公共大房间
 $('refreshRooms').addEventListener('click', refreshRooms);
 function refreshRooms(){ sendWS({t:'list_rooms'}); }
+const publicRoomBtnEl = $('publicRoomBtn');
+if (publicRoomBtnEl) publicRoomBtnEl.addEventListener('click', () => {
+  if (localSolo) leaveLocalSolo();
+  if (!ws || ws.readyState !== 1){ showToast(t('reconnecting')); return; }
+  sendWS({t:'join_room', id:PUBLIC_ROOM_ID});
+});
 
 function renderRooms(items){
   if (window.Router) Router.rooms(items);
@@ -1592,8 +1599,13 @@ function renderRooms(items){
   el.innerHTML = '';
   for (const r of items){
     const row = document.createElement('div');
-    row.className = 'room-row' + (r.hasPwd ? ' locked' : '');
-    row.innerHTML = `<div class="room-name">${escape(r.name)}${r.hasPwd ? '<span class="room-pass">' + escHtml(t('roomPwdTag')) + '</span>' : ''}</div><div class="room-meta">${t('roomMeta', { name: escape(dispName(r.owner)), n: r.count, max: r.max })}</div>`;
+    const isPublic = !!r.public;
+    row.className = 'room-row' + (r.hasPwd ? ' locked' : '') + (isPublic ? ' public-room-row' : '');
+    if (isPublic){
+      row.innerHTML = `<div class="room-name">${escHtml(t('publicRoomName'))}<span class="public-room-mini">${escHtml(t('publicRoomBadge', { n: r.max }))}</span></div><div class="room-meta">${t('publicRoomMeta', { n: r.count, max: r.max })}</div>`;
+    } else {
+      row.innerHTML = `<div class="room-name">${escape(r.name)}${r.hasPwd ? '<span class="room-pass">' + escHtml(t('roomPwdTag')) + '</span>' : ''}</div><div class="room-meta">${t('roomMeta', { name: escape(dispName(r.owner)), n: r.count, max: r.max })}</div>`;
+    }
     row.addEventListener('click', () => joinRoom(r));
     el.appendChild(row);
   }
@@ -1673,6 +1685,7 @@ function leaveLocalSolo(){
   if ($('campaignBanner')) { $('campaignBanner').classList.remove('show'); $('campaignBanner').classList.add('hidden'); }
   if ($('campaignComplete')) $('campaignComplete').classList.add('hidden');
   campMapCache.key = ''; campMapCache.cv = null;
+  COLS = 42; ROWS = 30;
   wsPlayerId = null;
   myRoom = null;
   players.clear();
@@ -1797,7 +1810,9 @@ function onRoomCreated(msg){ /* server 会自动 addPlayer → joined_room 消�
 function onJoinedRoom(msg){
   myRoom = msg;
   wsPlayerId = msg.id;  // 关键：记录自己的玩家 ID，否则键盘监听不生效
-  const roomLabel = msg.campaign ? (t('campaignRoomName') || '闯关模式') : (msg.solo ? t('soloRoomName', { name: msg.soloOf || authUser }) : msg.roomName);
+  if (msg.cols) COLS = msg.cols;
+  if (msg.rows) ROWS = msg.rows;
+  const roomLabel = msg.campaign ? (t('campaignRoomName') || '闯关模式') : (msg.solo ? t('soloRoomName', { name: msg.soloOf || authUser }) : (msg.permanent ? t('publicRoomName') : msg.roomName));
   const cr = $('curRoomName');
   if (cr) {
     cr.removeAttribute('data-i18n');
@@ -2368,6 +2383,8 @@ function onState(msg){
     if ($('campaignComplete')) $('campaignComplete').classList.add('hidden');
   }
   if (msg.tickMs) TICK_MS = msg.tickMs;
+  if (msg.cols) COLS = msg.cols;
+  if (msg.rows) ROWS = msg.rows;
   const _an = performance.now();
 if (curAt) { const _dt = _an - curAt; if (_dt > 30 && _dt < 1200) stateGap = stateGap ? stateGap*0.82 + _dt*0.18 : _dt; }
 curAt = _an;
@@ -3007,8 +3024,10 @@ function micSupported(){
   return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection);
 }
 
+const MAX_VOICE_ROOM = 12;   // 人数太多的公共大房间不开语音，避免对上百人同时建连
 async function toggleMic(){
   if (micOn){ stopMic(true); return; }
+  if (players.size > MAX_VOICE_ROOM){ showToast(t('micTooMany')); return; }
   if (!micSupported()){ showToast('这个浏览器不支持语音'); return; }
   try {
     micStream = await navigator.mediaDevices.getUserMedia({
@@ -3119,6 +3138,11 @@ async function onRtc(msg){
 
 // 成员变化：开麦中给新人补连，走掉的人拆连
 function syncVoicePeers(){
+  if (players.size > MAX_VOICE_ROOM){
+    if (micOn) stopMic(true);
+    for (const id of voicePeers.keys()) dropVoicePeer(id);
+    return;
+  }
   for (const id of voicePeers.keys()) if (!players.has(id)) dropVoicePeer(id);
   if (!micOn) return;
   for (const id of players.keys()) if (id !== wsPlayerId && !voicePeers.has(id)) connectVoicePeer(id);

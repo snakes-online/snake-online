@@ -1086,6 +1086,26 @@
     }
   })();
 
+  // 补丁 2.1：永久公共大房间
+  var PUBLIC_ROOM_PATCH = {
+    publicRoomTitle: { 'zh-CN':'永久公共大房间', 'zh-TW':'永久公共大房間', 'en':'Permanent Public Mega Room' },
+    publicRoomDesc: { 'zh-CN':'百人同图 · 地图更大 · 所有人包括游客都能进', 'zh-TW':'百人同圖 · 地圖更大 · 所有人包括訪客都能進', 'en':'Up to 100 players · bigger map · everyone including guests can join' },
+    publicRoomEnter: { 'zh-CN':'进入大房间', 'zh-TW':'進入大房間', 'en':'Enter mega room' },
+    publicRoomBadge: { 'zh-CN':'100 人同图', 'zh-TW':'100 人同圖', 'en':'100-player map' },
+    publicRoomName: { 'zh-CN':'🌍 公共大房间', 'zh-TW':'🌍 公共大房間', 'en':'🌍 Public Mega Room' },
+    publicRoomMeta: { 'zh-CN':'永久开放 · 当前 {n}/{max} 人', 'zh-TW':'永久開放 · 目前 {n}/{max} 人', 'en':'Always open · {n}/{max} players' },
+    micTooMany: { 'zh-CN':'人数超过 12 人时暂不支持语音开麦', 'zh-TW':'人數超過 12 人時暫不支援語音開麥', 'en':'Voice chat is unavailable in rooms with more than 12 players' }
+  };
+  (function () {
+    for (var pk in PUBLIC_ROOM_PATCH) {
+      if (!Object.prototype.hasOwnProperty.call(PUBLIC_ROOM_PATCH, pk)) continue;
+      for (var plk in TRANSLATIONS) {
+        if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, plk)) continue;
+        TRANSLATIONS[plk][pk] = PUBLIC_ROOM_PATCH[pk][plk] || PUBLIC_ROOM_PATCH[pk].en;
+      }
+    }
+  })();
+
   function applyI18n(root){
     root = root || document;
     var list, i, el;

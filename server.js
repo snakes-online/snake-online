@@ -104,6 +104,12 @@ let CLUSTER = null;   // 多实例模式：设了 REDIS_URL 才有值，见 clus
 const COLS = 42, ROWS = 30;
 const START_LEN = 3, FOOD_TARGET = 7, FOOD_MAX = 60;
 const MAX_PLAYERS_PER_ROOM = 12;
+// 永久公共大房间：地图面积是普通房的 4 倍，最多 100 人同图，游客也能进
+const PUBLIC_ROOM_ID = 'public';
+const PUBLIC_COLS = 84, PUBLIC_ROWS = 60;
+const PUBLIC_MAX_PLAYERS = 100;
+const PUBLIC_FOOD_TARGET = FOOD_TARGET * (PUBLIC_COLS * PUBLIC_ROWS) / (COLS * ROWS);
+const PUBLIC_FOOD_MAX = FOOD_MAX * (PUBLIC_COLS * PUBLIC_ROWS) / (COLS * ROWS);
 // 地址里的语言前缀，比如 /zh-CN/play/home
 const LANG_SEG_RE = new RegExp('^/(zh\-CN|zh\-TW|pt\-PT|pt\-BR|en|uk|cs|hu|es|fa|fr|de|pl|id|fi|ml|ja|nl|it|ru|eo|ko|ar|vi|da|el|tr|no|ro|ka|af|sq|am|az|be|bn|bs|bg|ca|cy|et|eu|ga|gl|hr|is|he|hi|hy|km|kk|ky|lo|lt|lv|mk|mt|mn|my|ne|nb|nn|uz|pa|sr|si|sk|sl|sv|sw|ta|te|th|ur|en\-[A-Za-z]{2})(?:/|$)', 'i');
 
@@ -1392,7 +1398,8 @@ function updateScore(user, score){
 //  Room 类（游戏房间）
 // ============================================================
 class Room {
-  constructor(id, name, owner, pass){
+  constructor(id, name, owner, pass, opts){
+    const o = opts || {};
     this.id = id;
     this.name = name;
     this.owner = owner;
@@ -1400,6 +1407,12 @@ class Room {
     this.players = new Map(); // id -> player
     this.foods = [];
     this.isSolo = false;      // 单人房：不显示在房间列表里，别人也进不来
+    this.isPermanent = !!o.permanent; // 永久公共房：空了也不销毁
+    this.cols = o.cols || COLS;
+    this.rows = o.rows || ROWS;
+    this.maxPlayers = o.maxPlayers || MAX_PLAYERS_PER_ROOM;
+    this.foodTarget = o.foodTarget || FOOD_TARGET;
+    this.foodMax = o.foodMax || FOOD_MAX;
     this.tickMs = 200;
     this.tick = 0;
     this.nextPlayerId = 1;
@@ -1427,7 +1440,7 @@ class Room {
   }
   // 加速卡用：这一格是否完全空着（不越界、没食物、没任何蛇身）
   cellFreeFor(pos){
-    if (pos.x<0||pos.y<0||pos.x>=COLS||pos.y>=ROWS) return false;
+    if (pos.x<0||pos.y<0||pos.x>=this.cols||pos.y>=this.rows) return false;
     if (this.foods.some(f=>f.x===pos.x&&f.y===pos.y)) return false;
     for (const q of this.players.values()){
       if (!q.alive) continue;
@@ -1437,7 +1450,7 @@ class Room {
   }
   spawnFood(){
     for (let i=0;i<200;i++){
-      const x=randInt(COLS), y=randInt(ROWS);
+      const x=randInt(this.cols), y=randInt(this.rows);
       if (!this.cellOccupied(x,y)) { this.foods.push({x,y}); return; }
     }
   }
@@ -1452,7 +1465,7 @@ class Room {
   // 死亡掉落：蛇尸体每隔一节变成食物（上限 FOOD_MAX）
   dropFoodFromBody(p){
     for (let i=0;i<p.body.length;i+=2){
-      if (this.foods.length >= FOOD_MAX) break;
+      if (this.foods.length >= this.foodMax) break;
       const s = p.body[i];
       // 压在别的活蛇身下的格子吃不到，别生成食物白占位
       if (this.bodyOfLiving(s.x, s.y, p.id)) continue;
@@ -1484,12 +1497,12 @@ class Room {
   findSpawn(minLen){
     const need = Math.max(START_LEN, minLen || 0) + 2;
     for (let i=0;i<300;i++){
-      const x=6+randInt(COLS-12), y=2+randInt(ROWS-4);
+      const x=6+randInt(this.cols-12), y=2+randInt(this.rows-4);
       let ok=true;
       for (let k=0;k<need;k++) if (x-k<0 || this.cellOccupied(x-k,y)) { ok=false; break; }
       if (ok) return {x,y};
     }
-    return {x:6, y:randInt(ROWS-4)+2};
+    return {x:6, y:randInt(this.rows-4)+2};
   }
   resetPlayer(p){
     const c = this.findSpawn(p.startLen);
@@ -1518,7 +1531,7 @@ class Room {
         }
         continue;
       }
-      const d = qagent.decide(this, p, COLS, ROWS, qtable(), qagent.profileOf(p.botDiff));
+      const d = qagent.decide(this, p, this.cols, this.rows, qtable(), qagent.profileOf(p.botDiff));
       if (d) p.dir = d;
     }
     for (const p of this.players.values()){
@@ -1537,7 +1550,7 @@ class Room {
     for (const p of this.players.values()){
       if (!p.alive) continue;
       const h = p.newHead;
-      if (h.x<0||h.y<0||h.x>=COLS||h.y>=ROWS) dead.set(p.id,'deadWall');
+      if (h.x<0||h.y<0||h.x>=this.cols||h.y>=this.rows) dead.set(p.id,'deadWall');
     }
     const headCells = new Map();
     for (const p of this.players.values()){
@@ -1600,8 +1613,8 @@ class Room {
     }
     for (const idx of [...eats.values()].sort((a,b)=>b-a)) this.foods.splice(idx,1);
     // 棋盘被蛇身占满时 spawnFood 会一直找不到空格，加个上限免得死循环把整个进程卡住
-    let spawnGuard = FOOD_TARGET * 3;
-    while (this.foods.length < FOOD_TARGET && spawnGuard-- > 0) this.spawnFood();
+    let spawnGuard = this.foodTarget * 3;
+    while (this.foods.length < this.foodTarget && spawnGuard-- > 0) this.spawnFood();
 
     this.broadcastState();
   }
@@ -1626,6 +1639,8 @@ class Room {
       t:'state',
       tick: this.tick,
       tickMs: this.tickMs,
+      cols: this.cols,
+      rows: this.rows,
       players: [...this.players.values()].map(p => ({
         id: p.id, name: p.name, lv: lvOf(p.name), av: avatarOf(p.name), fr: frameIdOf(p.name), color: p.color, skin: p.skin || 'classic', score: p.score,
         mic: !!p.mic,
@@ -1642,8 +1657,8 @@ class Room {
   broadcastState(){ this.broadcast(this.snapshot()); }
 
   addPlayer(ws, username){
-    if (this.players.size >= MAX_PLAYERS_PER_ROOM){
-      ws.sendText(JSON.stringify({t:'sys',msg:'房间已满（最多'+MAX_PLAYERS_PER_ROOM+'人）', key:'roomFullMax', args:{n:MAX_PLAYERS_PER_ROOM}}));
+    if (this.players.size >= this.maxPlayers){
+      ws.sendText(JSON.stringify({t:'sys',msg:'房间已满（最多'+this.maxPlayers+'人）', key:'roomFullMax', args:{n:this.maxPlayers}}));
       ws.sendText(JSON.stringify({t:'room_full'}));
       return null;
     }
@@ -1655,7 +1670,7 @@ class Room {
     this.resetPlayer(p);
     this.players.set(id, p);
     ws.playerId = id; ws.room = this;
-    ws.sendText(JSON.stringify({t:'joined_room', roomId:this.id, roomName:this.name, solo:this.isSolo, soloOf:this.owner, id, cols:COLS, rows:ROWS, tickMs:this.tickMs}));
+    ws.sendText(JSON.stringify({t:'joined_room', roomId:this.id, roomName:this.name, solo:this.isSolo, soloOf:this.owner, id, cols:this.cols, rows:this.rows, maxPlayers:this.maxPlayers, permanent:this.isPermanent, tickMs:this.tickMs}));
     ws.sendText(this.snapshot());
     this.broadcast(JSON.stringify({t:'chat', from:'系统', sys:1, key:'sysJoined', args:{name:username}, text:username+' 加入了房间'}));
     return p;
@@ -1685,7 +1700,7 @@ class Room {
     }
     this.players.delete(player.id);
     // 房主走了就把房主交给下一位真人，否则这间房再也没人能调速度
-    if (player.name === this.owner){
+    if (!this.isPermanent && player.name === this.owner){
       const next = [...this.players.values()].find(p => !p.isBot);
       if (next) this.owner = next.name;
     }
@@ -1714,16 +1729,39 @@ function roomId(){
   }
   return 'r'+crypto.randomBytes(6).toString('hex');
 }
-function broadcastRooms(){
-  const list = [...rooms.values()].filter(r => !r.isSolo).map(r => ({
+function roomListItems(){
+  const list = [...rooms.values()].filter(r => !r.isSolo);
+  // 永久公共大房间置顶，方便所有玩家一眼看到
+  list.sort((a, b) => (b.isPermanent ? 1 : 0) - (a.isPermanent ? 1 : 0));
+  return list.map(r => ({
     id: r.id, name: r.name, owner: r.owner,
-    count: r.count, max: MAX_PLAYERS_PER_ROOM, hasPwd: r.hasPassword()
+    count: r.count, max: r.maxPlayers, hasPwd: r.hasPassword(),
+    public: !!r.isPermanent
   }));
-  const msg = JSON.stringify({t:'rooms', items:list});
+}
+function sendRooms(ws){
+  ws.sendText(JSON.stringify({t:'rooms', items: roomListItems()}));
+}
+function broadcastRooms(){
+  const msg = JSON.stringify({t:'rooms', items: roomListItems()});
   // 发给所有已登录但未加入房间的 ws
   for (const ws of loggedInSockets){
     if (!ws.room) ws.sendText(msg);
   }
+}
+// 常驻公共大房间：服务启动就建好，空了也保留
+function ensurePublicRoom(){
+  if (rooms.has(PUBLIC_ROOM_ID)) return rooms.get(PUBLIC_ROOM_ID);
+  const r = new Room(PUBLIC_ROOM_ID, '🌍 公共大房间', '系统', null, {
+    permanent: true,
+    cols: PUBLIC_COLS,
+    rows: PUBLIC_ROWS,
+    maxPlayers: PUBLIC_MAX_PLAYERS,
+    foodTarget: PUBLIC_FOOD_TARGET,
+    foodMax: PUBLIC_FOOD_MAX
+  });
+  rooms.set(PUBLIC_ROOM_ID, r);
+  return r;
 }
 
 // —— 已登录连接索引（不区分在哪个房间） ——
@@ -3568,9 +3606,9 @@ function cleanupSocket(ws){
     const player = ws.room.players.get(ws.playerId);
     if (player) ws.room.removePlayer(player);
   }
-  // 房间没人就销毁
+  // 房间没人就销毁（永久公共大房间例外，常驻）
   for (const [id, r] of rooms.entries()){
-    if (r.count === 0){ r.destroy(); rooms.delete(id); }
+    if (r.count === 0 && !r.isPermanent){ r.destroy(); rooms.delete(id); }
   }
   broadcastRooms();
 }
@@ -3684,9 +3722,7 @@ function handleWsMessage(ws, text){
         } else {
           // 刚进大厅：把最近的大厅聊天补发给它，接着再给房间列表
           for (const h of lobbyHistory) ws.sendText(JSON.stringify({t:'chat', from:h.from, text:h.text, history:true}));
-          ws.sendText(JSON.stringify({t:'rooms', items:[...rooms.values()].filter(r => !r.isSolo).map(r => ({
-            id:r.id, name:r.name, owner:r.owner, count:r.count, max:MAX_PLAYERS_PER_ROOM, hasPwd:r.hasPassword()
-          }))}));
+          sendRooms(ws);
         }
       } else {
         ws.sendText(JSON.stringify({t:'auth_fail', msg:'登录已过期，请重新登录', key:'authExpired'}));
@@ -3705,9 +3741,7 @@ function handleWsMessage(ws, text){
       return;
     }
     if (msg.t === 'list_rooms'){
-      ws.sendText(JSON.stringify({t:'rooms', items:[...rooms.values()].filter(r => !r.isSolo).map(r => ({
-        id:r.id, name:r.name, owner:r.owner, count:r.count, max:MAX_PLAYERS_PER_ROOM, hasPwd:r.hasPassword()
-      }))}));
+      sendRooms(ws);
       return;
     }
     if (msg.t === 'create_room'){
@@ -3715,7 +3749,7 @@ function handleWsMessage(ws, text){
       const name = String(msg.name||'').trim().slice(0, 20);
       if (!name) return ws.sendText(JSON.stringify({t:'sys',msg:'房间名不能为空', key:'needRoomName'}));
       if (hasBannedWord(name)) return ws.sendText(JSON.stringify({t:'sys',msg:'房间名含有不允许的字词', key:'badRoomName'}));
-      if ([...rooms.values()].filter(r => !r.isSolo).length >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
+      if ([...rooms.values()].filter(r => !r.isSolo && !r.isPermanent).length >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
       const id = roomId();
       const pass = msg.pass ? String(msg.pass).slice(0,32) : null;
       const r = new Room(id, name, ws.user, pass);
@@ -3729,7 +3763,7 @@ function handleWsMessage(ws, text){
     // 单人模式：开一间私密房，塞一个派派进去陪打
     if (msg.t === 'solo'){
       if (isGuest(ws.user)) return ws.sendText(JSON.stringify({t:'sys',msg:'游客不能开房间，进别人的房间就能玩', key:'guestNoCreate2'}));
-      if ([...rooms.values()].filter(r => !r.isSolo).length >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
+      if ([...rooms.values()].filter(r => !r.isSolo && !r.isPermanent).length >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
       const id = roomId();
       const name = (ws.user + ' 的单人房').slice(0, 20);
       const r = new Room(id, name, ws.user, null);
@@ -3754,7 +3788,7 @@ function handleWsMessage(ws, text){
       if (!r) return ws.sendText(JSON.stringify({t:'sys',msg:'房间不存在', key:'noSuchRoom'}));
       if (r.isSolo) return ws.sendText(JSON.stringify({t:'sys',msg:'这是别人的单人房', key:'soloOther'}));
       if (r.hasPassword() && !safeEq(msg.pass, r.pass)) return ws.sendText(JSON.stringify({t:'sys',msg:'密码不对', key:'badPass'}));
-      if (r.count >= MAX_PLAYERS_PER_ROOM) return ws.sendText(JSON.stringify({t:'sys',msg:'房间已满', key:'roomFull'}));
+      if (r.count >= r.maxPlayers) return ws.sendText(JSON.stringify({t:'sys',msg:'房间已满', key:'roomFull'}));
       r.addPlayer(ws, ws.user);
       broadcastRooms();
       return;
@@ -3784,16 +3818,14 @@ function handleWsMessage(ws, text){
     if (player) room.removePlayer(player);
     ws.room = null; ws.playerId = null;
     broadcastRooms();
-    // 房间没人就销毁
-    if (room.count === 0){ room.destroy(); rooms.delete(room.id); broadcastRooms(); }
+    // 房间没人就销毁（永久公共大房间常驻）
+    if (room.count === 0 && !room.isPermanent){ room.destroy(); rooms.delete(room.id); broadcastRooms(); }
     ws.sendText(JSON.stringify({t:'left_room'}));
     if (maintenanceInfo().maintenance){
       ws.sendText(JSON.stringify(maintWsPayload()));
       return;
     }
-    ws.sendText(JSON.stringify({t:'rooms', items:[...rooms.values()].filter(r => !r.isSolo).map(r => ({
-      id:r.id, name:r.name, owner:r.owner, count:r.count, max:MAX_PLAYERS_PER_ROOM, hasPwd:r.hasPassword()
-    }))}));
+    sendRooms(ws);
     return;
   }
   if (msg.t === 'chat'){
@@ -4204,6 +4236,7 @@ cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).then(function(){
       CLUSTER = null;
     }
   }
+  ensurePublicRoom();     // 永久公共大房间：启动即存在
   server.listen(PORT, () => {
     console.log('');
     console.log('  🐍 多人联机贪吃蛇（完整版：账号+房间+排行榜+聊天）');

@@ -185,6 +185,13 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     <div class="lobby-body">
       <div class="lobby-section">
         <h3><span data-i18n="roomList">🏠 房间列表</span><button id="refreshRooms" class="ghost-btn" data-i18n="refresh">刷新</button></h3>
+        <div id="publicRoomBar" class="public-room">
+          <div class="public-room-info">
+            <div class="public-room-title"><span>🌍</span><span data-i18n="publicRoomTitle">永久公共大房间</span><span class="public-room-badge" data-i18n="publicRoomBadge">100 人同图</span></div>
+            <div class="public-room-desc" data-i18n="publicRoomDesc">百人同图 · 地图更大 · 所有人包括游客都能进</div>
+          </div>
+          <button id="publicRoomBtn" class="public-room-enter" type="button" data-i18n="publicRoomEnter">进入大房间</button>
+        </div>
         <div id="roomList" class="room-list"></div>
       </div>
       <div id="guestTip" class="guest-tip hidden" data-i18n="guestTip">🎮 游客模式：不能在大厅发言 · 只能加入别人的房间 · 成绩不上排行榜 · 不留记录</div>
@@ -377,7 +384,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 
 </div>
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
-<script src="i18n.js?v=20261220d"></script>
+<script src="i18n.js?v=20261223b"></script>
 <script src="lang-late.js?v=20261208a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261222a"></script>
@@ -385,7 +392,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 <script src="pai.js?v=20261215a"></script>
 <script src="solo-local.js?v=20261220g"></script>
 <script src="ai.js?v=20261220e"></script>
-<script src="mobile.js?v=20261222a"></script>
+<script src="mobile.js?v=20261223b"></script>
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>
