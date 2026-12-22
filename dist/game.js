@@ -1162,10 +1162,11 @@ function onAuthOk(user){
   loadBag();   // WS 鉴权通过后再刷一次背包，避免登录瞬间那次请求失败后一直显示「登录后显示」
   refreshRooms();
   if (window.Router) Router.ready(true);
-  // 新手教程：首次进入（含刚注册）自动打开一次；老账号没看过的也弹一次
-  if (!isGuestUser) setTimeout(maybeTutorial, 500);
   // 深链：#settings 直接打开设置面板
-  if (location.hash === '#settings') setTimeout(() => { try { openSettings(); } catch(_){} }, 300);
+  const wantSettings = location.hash === '#settings';
+  // 新手教程：首次进入（含刚注册）自动打开一次；老账号没看过的也弹一次
+  if (!isGuestUser && !wantSettings) setTimeout(maybeTutorial, 500);
+  if (wantSettings) setTimeout(() => { try { openSettings(); } catch(_){} }, 300);
 }
 
 // —— 新手教程 ——
@@ -1988,9 +1989,19 @@ function openSettings(){
   loadFrames();
   setModal.classList.remove('hidden');
 }
+function closeSettings(){
+  setModal.classList.add('hidden');
+  if (location.hash === '#settings'){
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch(_){}
+  }
+}
 $('settingsBtn').addEventListener('click', openSettings);
-$('settingsClose').addEventListener('click', () => setModal.classList.add('hidden'));
-setModal.addEventListener('click', e => { if (e.target === setModal) setModal.classList.add('hidden'); });
+$('settingsClose').addEventListener('click', closeSettings);
+setModal.addEventListener('click', e => { if (e.target === setModal) closeSettings(); });
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#settings' && authUser && setModal.classList.contains('hidden'))
+    setTimeout(() => { try { openSettings(); } catch(_){} }, 50);
+});
 
 document.querySelectorAll('#setSpeeds .speed-btn').forEach(b => {
   b.addEventListener('click', () => {
