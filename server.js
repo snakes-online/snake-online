@@ -4080,6 +4080,26 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, headers);
       return res.end(gz);
     }
+    headers['Accept-Ranges'] = 'bytes';
+    // 视频分段请求：让浏览器边下边播，也方便拖动进度
+    const rangeHeader = req.headers.range;
+    if (rangeHeader){
+      const rm = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+      if (rm){
+        let rStart = rm[1] ? Number(rm[1]) : 0;
+        let rEnd = rm[2] ? Number(rm[2]) : data.length - 1;
+        if (!rm[1] && rm[2]){ rStart = Math.max(0, data.length - Number(rm[2])); rEnd = data.length - 1; }
+        rStart = Math.max(0, rStart); rEnd = Math.min(data.length - 1, rEnd);
+        if (!Number.isFinite(rStart) || !Number.isFinite(rEnd) || rStart > rEnd || rStart >= data.length){
+          res.writeHead(416, { 'Content-Range': `bytes */${data.length}` });
+          return res.end();
+        }
+        headers['Content-Range'] = `bytes ${rStart}-${rEnd}/${data.length}`;
+        headers['Content-Length'] = rEnd - rStart + 1;
+        res.writeHead(206, headers);
+        return res.end(req.method === 'HEAD' ? undefined : data.subarray(rStart, rEnd + 1));
+      }
+    }
     headers['Content-Length'] = data.length;
     res.writeHead(200, headers);
     res.end(data);
