@@ -1,509 +1,575 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="dlTitle">联机贪吃蛇 - 多人在线对战 · 下载中心</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-i18n="dpTitle">联机贪吃蛇 - 多人在线对战 · 下载中心</title>
 <meta name="description" content="联机贪吃蛇：支持多人实时对战、房间系统、排行榜、聊天的跨平台贪吃蛇游戏。提供 Windows、macOS、Linux、Android、iOS 客户端下载，网页版打开即玩。">
 <meta name="keywords" content="贪吃蛇,联机贪吃蛇,多人贪吃蛇,贪吃蛇游戏,贪吃蛇下载,在线贪吃蛇,snake game,多人在线游戏">
 <meta name="author" content="联机贪吃蛇">
-<meta name="robots" content="index, follow">
-<meta name="msvalidate.01" content="97E74B1E6F885B29B2F2F6224D8279C1">
-<link rel="canonical" href="/">
-<!-- Open Graph -->
-<meta property="og:title" content="联机贪吃蛇 - 多人在线对战 · 下载中心">
-<meta property="og:description" content="支持多人实时对战、房间系统、排行榜、聊天的跨平台贪吃蛇游戏。网页版打开即玩，支持 Windows、macOS、Linux、Android、iOS。">
-<meta property="og:url" content="https://snake-online.us.ci/">
+<meta name="theme-color" content="#0b0e18">
+<link rel="icon" type="image/png" href="/favicon-clean.png">
 <meta property="og:type" content="website">
+<meta property="og:title" content="联机贪吃蛇 - 多人在线对战 · 下载中心">
+<meta property="og:description" content="多人实时对战、房间系统、排行榜、好友私聊和单人闯关。Windows、macOS、Linux、Android、iOS、网页版随时开玩。">
+<meta property="og:image" content="/promo-poster.jpg">
 <meta property="og:site_name" content="联机贪吃蛇">
-<meta property="og:locale" content="zh_CN">
-<!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="联机贪吃蛇 - 多人在线对战">
-<meta name="twitter:description" content="支持多人实时对战、房间系统、排行榜、聊天的跨平台贪吃蛇游戏。">
-<!-- 结构化数据 -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "联机贪吃蛇",
-  "url": "https://snake-online.us.ci/",
-  "description": "支持多人实时对战、房间系统、排行榜、聊天的跨平台贪吃蛇游戏",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": "https://snake-online.us.ci/{search_term_string}",
-    "query-input": "required name=search_term_string"
-  }
-}
-</script>
+<meta name="twitter:description" content="多人实时对战、房间系统、排行榜、好友私聊和单人闯关。">
+<meta name="twitter:image" content="/promo-poster.jpg">
 <style>
-  :root {
-    --bg: #0b0e18;
-    --card: #151a2b;
-    --card-2: #1a2036;
-    --line: #29304c;
-    --text: #e6ebf5;
-    --muted: #8f9ab8;
-    --accent: #5b8cff;
-    --accent-2: #8b5cf6;
-    --accent-3: #22d3ee;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: var(--bg);
-    background-image:
-      radial-gradient(900px 420px at 15% -8%, rgba(91,140,255,.22), transparent 65%),
-      radial-gradient(760px 380px at 88% 4%, rgba(139,92,246,.18), transparent 62%),
-      radial-gradient(620px 320px at 50% 105%, rgba(34,211,238,.10), transparent 68%);
-    background-attachment: fixed;
-    color: var(--text);
-    min-height: 100vh;
-    padding: 44px 20px 32px;
-    -webkit-font-smoothing: antialiased;
-  }
-  .container { max-width: 960px; margin: 0 auto; position: relative; }
+:root{
+  color-scheme: dark;
+  --bg:#0b0e18;
+  --bg-soft:#0f1426;
+  --card:#151a2b;
+  --card-2:#1a2036;
+  --fg:#e6ebf5;
+  --fg-2:#a3aecb;
+  --fg-3:#8f9ab8;
+  --fg-4:#6f7b9f;
+  --line:rgba(91,140,255,.20);
+  --line-soft:rgba(91,140,255,.11);
+  --line-strong:rgba(122,162,255,.42);
+  --pill:linear-gradient(135deg,#5b8cff,#8b5cf6);
+  --pill-fg:#ffffff;
+  --pill-fg-soft:rgba(255,255,255,.78);
+  --accent:#7aa2ff;
+  --accent-2:#8b5cf6;
+  --accent-3:#22d3ee;
+  --accent-soft:rgba(91,140,255,.14);
+  --shadow:0 30px 90px rgba(3,6,18,.65), 0 0 0 1px rgba(91,140,255,.08);
+  --hover-shadow:0 12px 30px rgba(3,6,18,.55), 0 0 24px rgba(91,140,255,.18);
+  --video-bg:#080b16;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--fg);
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse 62% 42% at 86% -4%, rgba(139,92,246,.30), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 6% 34%, rgba(91,140,255,.20), transparent 70%),
+    radial-gradient(ellipse 48% 34% at 94% 72%, rgba(34,211,238,.10), transparent 70%),
+    linear-gradient(rgba(91,140,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91,140,255,.045) 1px, transparent 1px),
+    linear-gradient(180deg,#0b0e18 0%,#0d1224 52%,#0b0e18 100%);
+  background-size:auto,auto,auto,64px 64px,64px 64px,auto;
+  background-attachment:fixed;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  line-height:1.5;overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+img,svg,video{display:block}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px;border-radius:6px}
+.wrap{width:100%;max-width:1060px;margin:0 auto;padding:0 24px}
+section[id]{scroll-margin-top:78px}
 
-  /* ---------- 顶部 ---------- */
-  header { text-align: center; margin-bottom: 28px; }
-  h1 {
-    font-size: 44px; letter-spacing: -.5px; margin-bottom: 12px; font-weight: 800;
-    display: inline-block; line-height: 1.15;
-  }
-  h1 .grad {
-    background: linear-gradient(100deg, #ffffff 8%, #a8c1ff 52%, #c7b3ff 96%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  h1 .emoji { font-size: 44px; }
-  .subtitle { color: var(--muted); font-size: 16px; }
-  .quick-play { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
-  .quick-play a {
-    padding: 13px 26px; border-radius: 12px; text-decoration: none;
-    font-weight: 600; font-size: 15px; transition: transform .16s, box-shadow .16s, filter .16s;
-  }
-  .quick-play a:hover { transform: translateY(-2px); }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--accent), #7aa2ff); color: #fff;
-    box-shadow: 0 8px 22px rgba(91,140,255,.30);
-  }
-  .btn-primary:hover { box-shadow: 0 12px 28px rgba(91,140,255,.45); }
-  .btn-secondary { background: rgba(26,32,54,.85); color: #a9c0ff; border: 1px solid #33406b; }
-  .btn-secondary:hover { border-color: var(--accent); }
+/* ---------- nav ---------- */
+.topbar{position:relative;z-index:10}
+.nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:inline-flex;align-items:center;gap:9px;min-width:0;flex:0 0 auto}
+.brand img{width:30px;height:30px;border-radius:8px;box-shadow:0 2px 8px rgba(10,10,11,.14)}
+.brand-name{font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.nav-right{display:flex;align-items:center;gap:22px;min-width:0}
+.nav-links{display:flex;align-items:center;gap:24px}
+.nav-links a{font-size:14px;color:var(--fg-2);transition:color .18s ease;white-space:nowrap}
+.nav-links a:hover{color:var(--fg)}
+.nav-pill{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 18px;border-radius:999px;background:var(--pill);color:var(--pill-fg)!important;font-size:14px;font-weight:650;white-space:nowrap;transition:transform .18s ease,box-shadow .18s ease;box-shadow:0 8px 22px rgba(91,140,255,.32)}
+.nav-pill:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(139,92,246,.45)}
+.lang-sel{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--fg-2);font-size:13px;font-weight:500;padding:6px 4px;max-width:130px;cursor:pointer;border-radius:8px}
+.lang-sel:hover{color:var(--fg)}
+.lang-sel option{color:#e6ebf5;background:#151a2b}
 
-  /* ---------- 智能推荐 ---------- */
-  .smart {
-    margin: 26px 0 34px; padding: 20px 22px; border-radius: 18px;
-    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-    background: linear-gradient(135deg, rgba(91,140,255,.14), rgba(139,92,246,.10));
-    border: 1px solid rgba(91,140,255,.38);
-    box-shadow: 0 14px 38px rgba(0,0,0,.34);
-    position: relative; overflow: hidden;
-  }
-  .smart::after {
-    content: ''; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
-    background: radial-gradient(400px 120px at 12% 0%, rgba(91,140,255,.22), transparent 70%);
-  }
-  .smart-icon { font-size: 42px; line-height: 1; flex: 0 0 auto; }
-  .smart-text { flex: 1 1 260px; min-width: 210px; }
-  .smart-label {
-    font-size: 12px; letter-spacing: .10em; text-transform: uppercase;
-    color: #9db4f0; margin-bottom: 5px;
-  }
-  .smart-name { font-size: 25px; font-weight: 800; margin-bottom: 5px; }
-  .smart-tip { font-size: 13px; color: var(--muted); line-height: 1.5; }
-  .smart-btn {
-    flex: 0 0 auto; padding: 16px 32px; border-radius: 14px; text-decoration: none;
-    font-size: 17px; font-weight: 700; color: #fff; white-space: nowrap;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    box-shadow: 0 10px 26px rgba(91,140,255,.38);
-    transition: transform .16s, box-shadow .16s;
-  }
-  .smart-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(91,140,255,.5); }
+/* ---------- hero ---------- */
+.hero{padding:86px 0 0;text-align:center}
+.hero-pill{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:7px 16px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:500;color:var(--fg-2);background:color-mix(in srgb,var(--card) 72%,transparent);line-height:1.45}
+.hero-pill b{color:var(--fg);font-weight:650;white-space:nowrap}
+.hero-pill b::after{content:" ·";color:var(--fg-3);font-weight:500}
+.hero h1{margin:26px auto 0;max-width:1000px;font-size:clamp(38px,7.4vw,104px);font-weight:800;letter-spacing:-.05em;line-height:1.06;text-wrap:balance}
+.hero h1 .line{display:block}
+.hero h1 .line:first-child{background:linear-gradient(100deg,#7aa2ff 0%,#a78bfa 55%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1 .muted{color:var(--fg-3)}
+.hero-sub{margin:26px auto 0;max-width:640px;font-size:clamp(16px,1.8vw,20px);line-height:1.7;color:var(--fg-2);letter-spacing:-.005em}
+.platforms{display:flex;flex-wrap:wrap;justify-content:center;gap:11px;margin:34px auto 0;max-width:940px}
+.plat{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:9px 18px 9px 15px;border:1px solid var(--line);border-radius:999px;background:linear-gradient(180deg,var(--card-2),var(--card));color:var(--fg);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.plat:hover{transform:translateY(-2px);border-color:var(--line-strong);box-shadow:var(--hover-shadow)}
+.plat svg{width:20px;height:20px;flex:0 0 auto}
+.plat-copy{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.plat-name{font-size:14.5px;font-weight:650;letter-spacing:-.005em;white-space:nowrap}
+.plat-meta{margin-top:3px;font-size:11px;font-weight:500;color:var(--fg-3);white-space:nowrap}
+.plat.is-rec{background:var(--pill);border-color:transparent;color:var(--pill-fg);box-shadow:0 10px 28px rgba(91,140,255,.36)}
+.plat.is-rec .plat-meta{color:var(--pill-fg-soft)}
+.plat.is-busy{opacity:.55;pointer-events:none}
+.hero-hint{margin:20px auto 0;font-size:12.5px;color:var(--fg-4);line-height:1.95;max-width:780px}
+.hero-hint .dotsep{margin:0 6px;opacity:.55}
+.hero-hint a{color:var(--fg-3);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);transition:color .18s ease,text-decoration-color .18s ease}
+.hero-hint a:hover{color:var(--fg);text-decoration-color:var(--fg-3)}
 
-  /* ---------- 分区与卡片 ---------- */
-  section { margin-bottom: 34px; }
-  h2 {
-    font-size: 20px; margin-bottom: 16px; padding-bottom: 10px; font-weight: 700;
-    border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px;
-  }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 14px; }
-  .card {
-    position: relative; overflow: hidden;
-    background: linear-gradient(180deg, var(--card-2), var(--card));
-    border: 1px solid var(--line); border-radius: 16px;
-    padding: 18px 20px 20px; transition: border-color .18s, transform .18s, box-shadow .18s;
-  }
-  .card::before {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-3));
-    opacity: 0; transition: opacity .18s;
-  }
-  .card:hover { border-color: #3c4a75; transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,.3); }
-  .card:hover::before { opacity: .65; }
-  .card.fit {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px rgba(91,140,255,.35), 0 12px 30px rgba(91,140,255,.16);
-  }
-  .card.fit::before { opacity: 1; }
-  .card .fit-badge {
-    display: none; position: absolute; top: 14px; inset-inline-end: 14px;
-    font-size: 11px; font-weight: 700; letter-spacing: .02em;
-    color: #cfe0ff; background: rgba(91,140,255,.20);
-    border: 1px solid rgba(91,140,255,.55); border-radius: 999px;
-    padding: 3px 9px; white-space: nowrap;
-  }
-  .card.fit .fit-badge { display: inline-block; }
-  .card .name { font-size: 17px; font-weight: 700; margin-bottom: 7px; padding-inline-end: 8px; }
-  .card.fit .name { padding-inline-end: 112px; }
-  .card .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; line-height: 1.65; min-height: 42px; }
-  .card .fname { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
-    opacity: .8; margin-bottom: 12px; word-break: break-all; }
-  .card a {
-    display: inline-block; padding: 9px 18px; border-radius: 9px; text-decoration: none;
-    font-size: 14px; font-weight: 600; color: #fff;
-    background: linear-gradient(135deg, var(--accent), #6f97ff);
-    transition: filter .16s, transform .16s;
-  }
-  .card a:hover { filter: brightness(1.1); }
-  .card a.ghost {
-    background: transparent; border: 1px solid #3d4c7a; color: #a9c0ff; margin-left: 8px;
-  }
-  .card a.is-busy { opacity: .5; }
+/* ---------- promo video ---------- */
+.promo-wrap{margin:64px auto 0;max-width:1020px}
+.window{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+.winbar{position:relative;height:44px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line-soft);background:linear-gradient(180deg,#161c33,#10152a)}
+.win-dots{position:absolute;left:16px;top:50%;display:flex;gap:7px;transform:translateY(-50%)}
+.win-dots i{display:block;width:9px;height:9px;border-radius:50%;background:#3a456b}
+.win-dots i:first-child{background:#fb7185}.win-dots i:nth-child(2){background:#fbbf24}.win-dots i:nth-child(3){background:#34d399}
+.win-title{font-size:12px;font-weight:500;color:var(--fg-3);letter-spacing:.01em}
+.win-time{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--fg-4)}
+.video-shell{position:relative;background:var(--video-bg);aspect-ratio:16/9;overflow:hidden}
+.video-shell video{width:100%;height:100%;object-fit:contain;background:var(--video-bg);cursor:pointer}
+.play-btn{position:absolute;left:50%;top:50%;width:82px;height:82px;margin:-41px 0 0 -41px;border:0;border-radius:50%;background:linear-gradient(135deg,#5b8cff,#8b5cf6);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 14px 42px rgba(91,140,255,.45),0 0 0 8px rgba(91,140,255,.12);transition:transform .2s ease,opacity .2s ease,box-shadow .2s ease;z-index:2}
+.play-btn:hover{transform:scale(1.06);box-shadow:0 16px 46px rgba(139,92,246,.55),0 0 0 8px rgba(139,92,246,.16)}
+.play-btn svg{width:30px;height:30px;margin-left:4px}
+.play-btn.is-hidden{opacity:0;pointer-events:none;transform:scale(.9)}
 
-  /* ---------- 宣传片 ---------- */
-  .promo-card {
-    position: relative; overflow: hidden;
-    background: linear-gradient(180deg, var(--card-2), var(--card));
-    border: 1px solid var(--line); border-radius: 16px;
-    padding: 12px; box-shadow: 0 14px 38px rgba(0,0,0,.28);
-  }
-  .promo-card video {
-    display: block; width: 100%; aspect-ratio: 16 / 9;
-    border-radius: 10px; background: #000; outline: none;
-  }
+/* ---------- shared section headings ---------- */
+.section{padding:124px 0 0}
+.eyebrow{font-size:13px;font-weight:500;color:var(--fg-3);letter-spacing:.01em;margin:0 0 14px}
+.sec-title{margin:0;font-size:clamp(32px,4.4vw,48px);font-weight:800;letter-spacing:-.04em;line-height:1.14;text-wrap:balance}
+.sec-title .muted{color:var(--fg-3)}
+.sec-sub{margin:16px 0 0;max-width:620px;font-size:15.5px;line-height:1.8;color:var(--fg-2)}
 
-  /* ---------- 提示 ---------- */
-  .note {
-    background: rgba(26,32,54,.75); border-left: 3px solid #fbbf24; border-radius: 10px;
-    padding: 15px 18px; font-size: 14px; color: #cbd5e1; line-height: 1.75;
-  }
-  .note b { color: #fbbf24; }
-  footer { text-align: center; color: #5c6685; font-size: 13px; margin-top: 40px; line-height: 1.8; }
+/* ---------- features ---------- */
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);margin-top:42px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.feature{padding:28px 26px 30px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:186px;background:rgba(21,26,43,.42);transition:background .2s ease}
+.feature:hover{background:rgba(91,140,255,.08)}
+.feature svg{width:24px;height:24px;color:var(--accent);stroke-width:1.7}
+.feature h3{margin:24px 0 0;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.feature p{margin:9px 0 0;font-size:13.5px;line-height:1.72;color:var(--fg-2)}
 
-  /* ---------- 语言选择 ---------- */
-  .lang-bar { position: absolute; top: -24px; inset-inline-end: 0; z-index: 10; display: flex; align-items: center; gap: 6px; }
-  .lang-globe { font-size: 15px; line-height: 1; }
-  .lang-sel {
-    min-height: 32px; max-width: 200px; padding: 6px 26px 6px 10px;
-    border: 1px solid var(--line); border-radius: 8px; background: var(--card);
-    color: var(--text); font-size: 13px; cursor: pointer; outline: none;
-    -webkit-appearance: none; appearance: none;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238b94b8'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 9px center;
-  }
-  .lang-sel:hover, .lang-sel:focus { border-color: var(--accent); }
-  .lang-sel option { background: var(--card); color: var(--text); }
+/* ---------- live stats ---------- */
+.stats-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.svc{display:inline-flex;align-items:center;gap:7px;padding-bottom:5px;font-size:12.5px;color:var(--fg-2);white-space:nowrap}
+.svc i{display:block;width:7px;height:7px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 0 4px var(--accent-soft)}
+.svc.is-warn i{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.12)}
+.svc.is-off i{background:var(--fg-4);box-shadow:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:38px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:25px 22px 28px;border-right:1px solid var(--line-soft)}
+.stat:first-child{padding-left:0}
+.stat:last-child{border-right:0}
+.stat-num{font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-.045em;line-height:1.08;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,#7aa2ff,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat-label{margin-top:8px;font-size:12px;color:var(--fg-3)}
+.update-card{margin-top:28px;padding:22px 26px 24px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(26,32,54,.82),rgba(21,26,43,.82));box-shadow:inset 3px 0 0 #5b8cff}
+.update-card h3{margin:0;font-size:13.5px;font-weight:650;color:var(--fg)}
+.update-card ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:7px}
+.update-card li{position:relative;padding-left:16px;font-size:13px;line-height:1.7;color:var(--fg-2)}
+.update-card li::before{content:"–";position:absolute;left:0;top:0;color:var(--fg-4)}
 
-  @media (max-width: 640px) {
-    body { padding: 36px 16px 26px; }
-    h1 { font-size: 31px; }
-    .quick-play a { padding: 12px 20px; font-size: 14px; }
-    .lang-bar { position: static; text-align: right; margin-bottom: 14px; }
-    .smart { padding: 18px; gap: 14px; }
-    .smart-icon { font-size: 34px; }
-    .smart-name { font-size: 21px; }
-    .smart-btn { width: 100%; text-align: center; padding: 15px 22px; font-size: 16px; }
-    .card .meta { min-height: 0; }
-  }
+/* ---------- FAQ ---------- */
+.faq-list{margin-top:40px;border-top:1px solid var(--line-soft)}
+.faq-item{border-bottom:1px solid var(--line-soft)}
+.faq-item summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:21px 2px;cursor:pointer;font-size:15px;font-weight:600;letter-spacing:-.005em;color:var(--fg);transition:color .18s ease}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary:hover{color:var(--accent)}
+.faq-item .chev{width:17px;height:17px;flex:0 0 auto;color:var(--fg-3);transition:transform .22s ease,color .18s ease}
+.faq-item[open] .chev{transform:rotate(180deg);color:var(--fg)}
+.faq-a{padding:0 40px 22px 2px;margin:0;font-size:14px;line-height:1.8;color:var(--fg-2);max-width:780px}
 
+/* ---------- bottom CTA ---------- */
+.cta{padding:124px 0 72px;text-align:center}
+.cta h2{margin:0;font-size:clamp(32px,4.4vw,48px);font-weight:800;letter-spacing:-.04em;line-height:1.14;background:linear-gradient(100deg,#7aa2ff,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cta p{margin:14px auto 0;font-size:15px;line-height:1.7;color:var(--fg-2);max-width:520px}
+.cta .platforms{margin-top:30px}
+.more-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:20px;font-size:12.5px;color:var(--fg-3)}
+.more-links a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);transition:color .18s ease}
+.more-links a:hover{color:var(--fg)}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--line-soft);background:rgba(11,14,24,.45)}
+::selection{background:rgba(91,140,255,.35);color:#fff}
+.foot{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:18px;padding-bottom:18px;flex-wrap:wrap}
+.foot-brand{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:650}
+.foot-brand img{width:22px;height:22px;border-radius:6px}
+.foot-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.foot-links a{font-size:12.5px;color:var(--fg-3);transition:color .18s ease}
+.foot-links a:hover{color:var(--fg)}
+.foot-copy{font-size:12px;color:var(--fg-4)}
+
+@media (max-width:860px){
+  .wrap{padding:0 20px}
+  .feature-grid{grid-template-columns:repeat(2,1fr)}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(2){border-right:0}
+  .stat:nth-child(3){padding-left:0;border-top:1px solid var(--line-soft)}
+  .stat:nth-child(4){border-top:1px solid var(--line-soft)}
+  .section{padding-top:96px}
+  .cta{padding-top:96px}
+}
+@media (max-width:700px){
+  .nav{height:60px}
+  .nav-links{display:none}
+  .nav-right{gap:8px}
+  .hero{padding-top:54px}
+  .hero-pill{font-size:11.5px;padding:6px 12px}
+  .hero h1{margin-top:20px;letter-spacing:-.045em}
+  .hero-sub{margin-top:20px;font-size:15.5px}
+  .platforms{gap:9px;margin-top:26px}
+  .plat{min-height:48px;padding:7px 14px 7px 12px}
+  .plat svg{width:18px;height:18px}
+  .plat-name{font-size:13px}
+  .plat-meta{font-size:10px}
+  .hero-hint{font-size:11.5px;margin-top:16px}
+  .promo-wrap{margin-top:42px}
+  .winbar{height:38px}
+  .win-title{font-size:11px}
+  .win-time{display:none}
+  .play-btn{width:64px;height:64px;margin:-32px 0 0 -32px}
+  .play-btn svg{width:24px;height:24px}
+  .section{padding-top:82px}
+  .sec-title{font-size:32px}
+  .feature{padding:22px 18px 24px;min-height:0}
+  .feature h3{margin-top:18px;font-size:14px}
+  .feature p{font-size:12.5px}
+  .stats-head{flex-direction:column;align-items:flex-start;gap:10px}
+  .svc{padding-bottom:0;white-space:normal}
+  .stats{margin-top:24px}
+  .stat{padding:20px 16px 22px}
+  .stat-num{font-size:34px}
+  .update-card{padding:18px 18px 20px}
+  .faq-item summary{padding:18px 2px;font-size:14px}
+  .faq-a{padding:0 24px 20px 2px;font-size:13px}
+  .cta{padding:82px 0 52px}
+  .cta h2{font-size:32px}
+  .foot{justify-content:center;text-align:center}
+  .foot-links{justify-content:center;gap:14px}
+}
+@media (max-width:520px){
+  .feature-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *{transition-duration:.01ms!important}
+}
 </style>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
-<link rel="icon" type="image/png" href="favicon.png?v=20261219g">
-<link rel="apple-touch-icon" href="favicon.png?v=20261219g">
 </head>
 <body>
-<div class="container">
 
-  <div class="lang-bar">
-    <span class="lang-globe" aria-hidden="true">🌐</span>
-    <select id="langSel" class="lang-sel" aria-label="Language"></select>
+<header class="topbar">
+  <div class="wrap">
+    <nav class="nav" aria-label="主导航">
+      <a class="brand" href="/">
+        <img src="/favicon-clean.png" alt="">
+        <span class="brand-name" data-i18n="dpBrandShort">联机贪吃蛇</span>
+      </a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="#features" data-i18n="dpNavFeatures">亮点</a>
+          <a href="#promo" data-i18n="dpNavPromo">宣传片</a>
+          <a href="#faq" data-i18n="dpNavFaq">常见问题</a>
+          <a href="#download" data-i18n="dpNavDownload">下载</a>
+        </div>
+        <select id="langSel" class="lang-sel" aria-label="Language"></select>
+        <a class="nav-pill" href="#download" data-i18n="dpNavDownloadPill">下载</a>
+      </div>
+    </nav>
   </div>
+</header>
 
-  <header>
-    <h1><span class="emoji">🐍</span> <span class="grad" data-i18n="dlHead">联机贪吃蛇</span></h1>
-    <p class="subtitle" data-i18n="dlSub">多人联机 · 房间对战 · 排行榜 · 跨平台客户端</p>
-    <div class="quick-play">
-      <a href="/play/login" id="quickWeb" class="btn-primary" data-i18n="dlPlayWeb">🖥️ 网页版立即玩</a>
-      <a href="/mobile/login" id="quickMobile" class="btn-secondary" data-i18n="dlPlayMobile">📱 手机版立即玩</a>
-      <a href="/forum" class="btn-secondary">💬 <span data-i18n="forumTitle">论坛</span></a>
-    </div>
-  </header>
+<main>
+  <section class="hero" id="download">
+    <div class="wrap">
+      <div class="hero-pill"><b>Snake Online</b><span data-i18n="dpHeroPill">Windows · macOS · Linux · Android · iOS · 网页版</span></div>
+      <h1>
+        <span class="line" data-i18n="dpHeroT1">随时开局，</span>
+        <span class="line muted" data-i18n="dpHeroT2">本来就该这么好玩。</span>
+      </h1>
+      <p class="hero-sub" data-i18n="dpHeroSub">多人实时贪吃蛇。房间对战、单人闯关、排行榜和好友私聊都在这里，电脑、手机和网页随时接着玩。</p>
 
-  <!-- ============ 自动识别设备 ============ -->
-  <div class="smart" id="smartBox">
-    <div class="smart-icon" id="smartIcon">💻</div>
-    <div class="smart-text">
-      <div class="smart-label" data-i18n="dlSmart">检测到你的设备</div>
-      <div class="smart-name" id="smartName">—</div>
-      <div class="smart-tip" id="smartTip" data-i18n="dlSmartTip">点一下，直接下载对应安装包</div>
+      <div class="platforms" id="heroPlatforms">
+        <a class="plat" data-os="mac" href="/SnakeOnline.dmg?v=20261221a" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 19h19M9 19l.7-3M15 19l-.7-3"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatMacName">macOS 版</span><span class="plat-meta" data-i18n="dpPlatMacMeta">dmg · 通用架构</span></span>
+        </a>
+        <a class="plat" data-os="win" href="/SnakeOnline-Setup.exe?v=20261221b" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5l7-1v7H4zM13 4.3l7-1v8.2h-7zM4 13.5h7v7l-7-1zM13 13.5h7v8.2l-7-1z"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatWinName">Windows 版</span><span class="plat-meta" data-i18n="dpPlatWinMeta">exe · 安装包</span></span>
+        </a>
+        <a class="plat" data-os="linux" href="/SnakeOnline.deb?v=20261118d" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatLinuxName">Linux 版</span><span class="plat-meta" data-i18n="dpPlatLinuxMeta">deb · 安装包</span></span>
+        </a>
+        <a class="plat" data-os="android" href="/SnakeOnline.apk?v=20261118d" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.8"/><path d="M10 6h4M11 17.8h2"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatAndroidName">Android 版</span><span class="plat-meta" data-i18n="dpPlatAndroidMeta">apk · 安装包</span></span>
+        </a>
+        <a class="plat" data-os="web" href="/play/login">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.4 2.5 3.7 5.6 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.6-3.7-9S9.6 5.5 12 3z"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatWebName">网页版</span><span class="plat-meta" data-i18n="dpPlatWebMeta">打开即玩</span></span>
+        </a>
+      </div>
+
+      <div class="hero-hint">
+        <div data-i18n="dpHintRec">已按你的设备推荐，其他平台也能随时下载。</div>
+        <div>
+          <span data-i18n="dpHintMore">还需要其他入口？</span>
+          <a href="/SnakeOnline-unsigned.ipa?v=20261118d" data-i18n="dpLinkIos">iOS 未签名版</a><span class="dotsep">·</span>
+          <a href="/mobile/login" data-i18n="dpLinkMobile">手机触屏版</a><span class="dotsep">·</span>
+          <a href="/SnakeOnline.sb3?v=20261219a" data-i18n="dpLinkScratch">Scratch 版</a><span class="dotsep">·</span>
+          <a href="/ext" data-i18n="dpLinkExt">浏览器扩展</a>
+        </div>
+      </div>
+
+      <div class="promo-wrap" id="promo">
+        <div class="window">
+          <div class="winbar">
+            <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="win-title" data-i18n="dpPromoTitle">宣传片 · 联机贪吃蛇</span>
+            <span class="win-time">0:16</span>
+          </div>
+          <div class="video-shell">
+            <video id="promoVideo" controls playsinline preload="metadata" poster="/promo-poster.jpg" aria-label="联机贪吃蛇宣传片">
+              <source src="/promo.mp4" type="video/mp4">
+            </video>
+            <button class="play-btn" id="playBtn" type="button" aria-label="播放联机贪吃蛇宣传片" data-i18n-title="dpPlayAria">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2a1 1 0 0 0-1.5.86z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
-    <a class="smart-btn" id="smartBtn" href="#" style="display:none"><span data-i18n="dlDownload">下载</span></a>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <p class="eyebrow" data-i18n="dpFeatLabel">亮点</p>
+      <h2 class="sec-title">
+        <span data-i18n="dpFeatTitle1">该有的都有，</span><br>
+        <span data-i18n="dpFeatTitle2">不该有的一样没有。</span>
+      </h2>
+      <p class="sec-sub" data-i18n="dpFeatSub">没有花哨的打扰，只有顺手的对战、清晰的操作，每一个细节都为了让你玩得更久。</p>
+
+      <div class="feature-grid">
+        <article class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.3"/><path d="M3.5 19c.4-3.3 2.4-5 5.5-5s5.1 1.7 5.5 5M15 14.5c2.7 0 4.5 1.4 5 4"/></svg>
+          <h3 data-i18n="dpF1Title">多人实时对战</h3>
+          <p data-i18n="dpF1Desc">最多 12 人同场竞技，走位、抢食、反杀，每一次操作即时同步。</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
+          <h3 data-i18n="dpF2Title">房间与好友</h3>
+          <p data-i18n="dpF2Desc">创建或加入房间，房间聊天、好友私聊，约上搭子随时开一局。</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/><path d="M3.5 19h17"/></svg>
+          <h3 data-i18n="dpF3Title">排行榜与成长</h3>
+          <p data-i18n="dpF3Desc">实时排行榜、等级和每日签到金币，每一局都算数。</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h4"/><circle cx="16" cy="15" r="1.6"/></svg>
+          <h3 data-i18n="dpF4Title">单人闯关与皮肤</h3>
+          <p data-i18n="dpF4Desc">离线也能玩单人模式和闯关挑战，还有皮肤商店与道具背包。</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="10" rx="2"/><rect x="17" y="8" width="4" height="11" rx="1.6"/><path d="M7 19h6M10 15v4"/></svg>
+          <h3 data-i18n="dpF5Title">全平台互通</h3>
+          <p data-i18n="dpF5Desc">Windows、macOS、Linux、Android、iOS、网页版、Scratch 和浏览器扩展，一个账号接着玩。</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+          <h3 data-i18n="dpF6Title">多语言与细节</h3>
+          <p data-i18n="dpF6Desc">支持 75 种界面语言，自动跟随系统亮暗色，顺手又耐看。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="live">
+    <div class="wrap">
+      <div class="stats-head">
+        <div>
+          <p class="eyebrow" data-i18n="dpNowLabel">此刻</p>
+          <h2 class="sec-title" data-i18n="dpNowTitle">大家都在这里。</h2>
+        </div>
+        <div class="svc" id="svcStatus"><i></i><span id="svcText" data-i18n="dpSvcOnline">服务运行正常</span></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-num">75</div><div class="stat-label" data-i18n="dpNum1Label">种界面语言</div></div>
+        <div class="stat"><div class="stat-num">12</div><div class="stat-label" data-i18n="dpNum2Label">房间人数上限</div></div>
+        <div class="stat"><div class="stat-num">8</div><div class="stat-label" data-i18n="dpNum3Label">种下载与游玩方式</div></div>
+        <div class="stat"><div class="stat-num">3</div><div class="stat-label" data-i18n="dpNum4Label">大游戏模式</div></div>
+      </div>
+
+      <div class="update-card">
+        <h3 data-i18n="dpUpdateTitle">最近更新 · 2026/12/22</h3>
+        <ul>
+          <li data-i18n="dpUpdate1">下载页全新改版，新增加载更快的产品宣传片。</li>
+          <li data-i18n="dpUpdate2">维护期间只保留进行中的房间对局，大厅和登录页统一进入维护状态页。</li>
+          <li data-i18n="dpUpdate3">下载入口覆盖 Windows、macOS、Linux、Android、iOS、网页版、Scratch 与浏览器扩展。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <p class="eyebrow" data-i18n="dpFaqLabel">常见问题</p>
+      <h2 class="sec-title" data-i18n="dpFaqTitle">装之前，先看一眼。</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ1">Windows 提示「Windows 已保护你的电脑」怎么办？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA1">点击「更多信息」→「仍要运行」。安装包来自官网，如果仍有疑虑，也可以先用网页版直接开玩。</p>
+        </details>
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ2">macOS 提示「无法验证开发者」或打不开怎么办？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA2">到「系统设置 → 隐私与安全性」点击「仍要打开」，或右键应用选择「打开」。DMG 内附修复脚本，可以按提示执行。</p>
+        </details>
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ3">Android 提示「安装失败」或与已安装版本冲突？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA3">先卸载旧版本再安装。如果提示未知来源，请在系统设置里允许当前浏览器或文件管理器安装应用。</p>
+        </details>
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ4">iOS 的 IPA 怎么安装？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA4">提供的是未签名 IPA，需要自备签名工具或证书签名后安装。普通用户更推荐直接用手机浏览器打开网页版。</p>
+        </details>
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ5">Linux 版怎么安装？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA5">Ubuntu / Debian 可执行 sudo dpkg -i SnakeOnline.deb 安装；其他发行版可以直接使用网页版或 Scratch 版。</p>
+        </details>
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ6">网页版和客户端账号通用吗？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA6">通用。同一个账号可以在 Windows、macOS、Linux、Android、网页版等入口登录，排行榜和皮肤等数据跟着账号走。</p>
+        </details>
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ7">Scratch 版和浏览器扩展怎么用？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA7">Scratch 版下载 .sb3 后导入 Scratch 或 TurboWarp 编辑器；浏览器扩展在扩展页查看安装说明，新标签页就能开局。</p>
+        </details>
+        <details class="faq-item">
+          <summary><span data-i18n="dpFaqQ8">服务器维护时还能玩吗？</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p class="faq-a" data-i18n="dpFaqA8">维护期间只保留正在进行中的房间对局；新登录、大厅和下载页会进入维护状态页，维护结束后自动恢复。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2 data-i18n="dpCtaTitle">现在就开始玩吧。</h2>
+      <p data-i18n="dpCtaSub">免费畅玩，账号在电脑、手机和网页之间随时接着用。</p>
+      <div class="platforms" id="ctaPlatforms">
+        <a class="plat" data-os="mac" href="/SnakeOnline.dmg?v=20261221a" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 19h19M9 19l.7-3M15 19l-.7-3"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatMacName">macOS 版</span><span class="plat-meta" data-i18n="dpPlatMacMeta">dmg · 通用架构</span></span>
+        </a>
+        <a class="plat" data-os="win" href="/SnakeOnline-Setup.exe?v=20261221b" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5l7-1v7H4zM13 4.3l7-1v8.2h-7zM4 13.5h7v7l-7-1zM13 13.5h7v8.2l-7-1z"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatWinName">Windows 版</span><span class="plat-meta" data-i18n="dpPlatWinMeta">exe · 安装包</span></span>
+        </a>
+        <a class="plat" data-os="linux" href="/SnakeOnline.deb?v=20261118d" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatLinuxName">Linux 版</span><span class="plat-meta" data-i18n="dpPlatLinuxMeta">deb · 安装包</span></span>
+        </a>
+        <a class="plat" data-os="android" href="/SnakeOnline.apk?v=20261118d" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.8"/><path d="M10 6h4M11 17.8h2"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatAndroidName">Android 版</span><span class="plat-meta" data-i18n="dpPlatAndroidMeta">apk · 安装包</span></span>
+        </a>
+        <a class="plat" data-os="web" href="/play/login">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.4 2.5 3.7 5.6 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.6-3.7-9S9.6 5.5 12 3z"/></svg>
+          <span class="plat-copy"><span class="plat-name" data-i18n="dpPlatWebName">网页版</span><span class="plat-meta" data-i18n="dpPlatWebMeta">打开即玩</span></span>
+        </a>
+      </div>
+      <div class="more-links">
+        <a href="/mobile/login" data-i18n="dpLinkMobile">手机触屏版</a>
+        <a href="/SnakeOnline-unsigned.ipa?v=20261118d" data-i18n="dpLinkIos">iOS 未签名版</a>
+        <a href="/SnakeOnline.sb3?v=20261219a" data-i18n="dpLinkScratch">Scratch 版</a>
+        <a href="/ext" data-i18n="dpLinkExt">浏览器扩展</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="foot-brand" href="/">
+      <img src="/favicon-clean.png" alt="">
+      <span data-i18n="dpBrandShort">联机贪吃蛇</span>
+    </a>
+    <div class="foot-links">
+      <a href="#features" data-i18n="dpNavFeatures">亮点</a>
+      <a href="#promo" data-i18n="dpNavPromo">宣传片</a>
+      <a href="#faq" data-i18n="dpNavFaq">常见问题</a>
+      <a href="#download" data-i18n="dpNavDownload">下载</a>
+      <a href="/status" data-i18n="dpFootStatus">服务器状态</a>
+    </div>
+    <div class="foot-copy" data-i18n="dpFootCopy">© 2026 联机贪吃蛇 · Snake Online</div>
   </div>
+</footer>
 
-
-  <section>
-    <h2><span data-i18n="dlSecDesktop">📦 桌面客户端</span></h2>
-    <div class="grid">
-      <div class="card" data-platform="mac">
-        <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
-        <div class="name">🍎 <bdi>macOS</bdi></div>
-        <div class="meta" data-i18n="dlMacMeta">Snake Online.app · DMG · Intel/Apple Silicon 通用 · 拖到「应用程序」安装</div>
-        <div class="fname" data-fname="mac">SnakeOnline.dmg</div>
-        <a data-key="mac" href="/SnakeOnline.dmg?v=20261221a"><span data-i18n="dlDownload">下载</span> DMG</a>
-      </div>
-      <div class="card" data-platform="win">
-        <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
-        <div class="name">🖥️ <bdi>Windows</bdi></div>
-        <div class="meta" data-i18n="dlWinMeta">Setup.exe · 32/64 位通用 · 非 XP 用 WebView2 · XP 用浏览器</div>
-        <div class="fname" data-fname="win">SnakeOnline-Setup.exe</div>
-        <a data-key="win" href="/SnakeOnline-Setup.exe?v=20261221b"><span data-i18n="dlDownload">下载</span> Setup</a>
-      </div>
-      <div class="card" data-platform="linux">
-        <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
-        <div class="name">🐧 <bdi>Linux</bdi></div>
-        <div class="meta" data-i18n="dlLinuxMeta">snake-game · DEB 包 · Debian / Ubuntu / 深度</div>
-        <div class="fname" data-fname="linux">SnakeOnline.deb</div>
-        <a data-key="linux" href="/SnakeOnline.deb?v=20261118d"><span data-i18n="dlDownload">下载</span> DEB</a>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2><span data-i18n="dlSecMobile">📱 手机客户端</span></h2>
-    <div class="grid">
-      <div class="card" data-platform="android">
-        <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
-        <div class="name">🤖 <bdi>Android</bdi></div>
-        <div class="meta" data-i18n="dlAndroidMeta">com.snake.game · APK · Android 5.0+</div>
-        <div class="fname" data-fname="android">SnakeOnline.apk</div>
-        <a data-key="android" href="/SnakeOnline.apk?v=20261118d"><span data-i18n="dlDownload">下载</span> APK</a>
-      </div>
-      <div class="card" data-platform="ios">
-        <span class="fit-badge" data-i18n="dlFit">✓ 适合你的设备</span>
-        <div class="name" data-i18n="dlIosName">🍎 iOS（未签名）</div>
-        <div class="meta" data-i18n="dlIosMeta">IPA · 需自行签名 · 用 Sideloadly / AltStore 安装</div>
-        <div class="fname" data-fname="ios">SnakeOnline-unsigned.ipa</div>
-        <a data-key="ios" href="/SnakeOnline-unsigned.ipa?v=20261118d"><span data-i18n="dlDownload">下载</span> IPA</a>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2><span data-i18n="dlSecScratch">🧩 Scratch / TurboWarp</span></h2>
-    <div class="grid">
-      <div class="card">
-        <div class="name" data-i18n="dlSb3Name">🎮 Scratch 3 工程文件</div>
-        <div class="meta" data-i18n="dlSb3Meta">.sb3 · 导入 TurboWarp 点绿旗即玩 · 全屏打开最新网页版，永不落伍</div>
-        <div class="fname" data-fname="sb3">SnakeOnline.sb3</div>
-        <div class="fname" id="extUrl" title="TurboWarp → 添加扩展 → 自定义扩展 → 粘贴此地址（勾选「在沙盒外运行」）">https://snake-online.us.ci/snake-ext.js</div>
-        <a data-key="sb3" href="/SnakeOnline.sb3?v=20261219a"><span data-i18n="dlDownload">下载</span> SB3</a>
-        <a href="snake-ext.js" class="ghost" target="_blank" data-i18n="dlExt">查看扩展</a>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2><span data-i18n="dlSecExt">🧩 浏览器扩展 / 浮窗</span></h2>
-    <div class="grid">
-      <div class="card">
-        <div class="name" data-i18n="dlExtName">🐍 浮窗扩展</div>
-        <div class="meta" data-i18n="dlExtMeta">任意网页右下角浮个小窗玩 · Chrome / Edge / Opera / Firefox / Safari 通用 · 自动识别浏览器</div>
-        <div class="fname" data-fname="ext">SnakeOnline-ext.zip</div>
-        <a href="/ext" data-i18n="dlExtGo">按我的浏览器下载</a>
-        <a href="/ext" class="ghost" data-i18n="dlExtAll">看全部五个版本</a>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2><span data-i18n="dlSecPromo">🎬 宣传片</span></h2>
-    <div class="promo-card">
-      <video id="promoVideo" controls playsinline preload="metadata" poster="/promo-poster.jpg" aria-label="联机贪吃蛇宣传片">
-        <source src="/promo.mp4" type="video/mp4">
-      </video>
-    </div>
-  </section>
-
-  <section>
-    <div class="note">
-      <b data-i18n="dlTipsTitle">💡 使用提示</b><br>
-      <span data-i18n="dlTip1">网页版无需下载，打开即玩，支持账号注册 / 登录 / 房间系统 / 聊天 / 排行榜</span><br>
-      <span data-i18n="dlTip2">全屏版客户端 = 内置 TurboWarp + 联机扩展，启动后按积木提示输入用户名和密码</span><br>
-      <span data-i18n="dlTip3">网页版客户端 = 内置完整网页，打开就是登录界面</span><br>
-      <span data-i18n="dlTip4">支持 Windows XP / 7 / 8 / 10 / 11 · 32 位与 64 位 · Intel/AMD 与 ARM 通用</span><br>
-      <span data-i18n="dlTip5">iOS IPA 未签名，需要通过 Sideloadly / AltStore / Xcode 自签安装</span>
-    </div>
-  </section>
-
-  <footer><span data-i18n="dlFooter">🐍 联机贪吃蛇 · 多人实时对战 · 支持 50ms 超快模式</span><br><span style="opacity:.65;font-size:12px">© 2026 Nie Qizhong</span> · <a href="/status" style="color:#7f8db0;text-decoration:none">Status</a></footer>
-
-</div>
-<script src="i18n.js?v=20261221b"></script>
-<script src="lang-late.js?v=20261204b"></script>
+<script src="/i18n.js?v=20261222b"></script>
+<script src="/lang-late.js?v=20261222b"></script>
 <script>
-(function () {
-  /* ---------- 识别当前设备：以服务端按请求头 UA 判断的结果为准 ---------- */
-  function detectLocal(){
+(function(){
+  'use strict';
+
+  // 按设备给下载按钮加推荐样式
+  function detectOS(){
     var ua = navigator.userAgent || '';
-    var pf = navigator.platform || '';
-    var touch = navigator.maxTouchPoints || 0;
+    var p = navigator.platform || '';
     if (/Android/i.test(ua)) return 'android';
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
-    // iPadOS 13+ 的默认 UA 伪装成 Mac，靠触摸点数区分
-    if (/Mac/i.test(pf) && touch > 1) return 'ios';
-    if (/Windows/i.test(ua) || /^Win/i.test(pf)) return 'win';
-    if (/Mac/i.test(ua) || /Mac/i.test(pf)) return 'mac';
-    if (/Linux|X11/i.test(ua) || /Linux/i.test(pf)) return 'linux';
-    return '';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'web';
+    if (/Mac/i.test(ua) || /Mac/i.test(p)) return 'mac';
+    if (/Win/i.test(ua) || /Win/i.test(p)) return 'win';
+    if (/Linux/i.test(ua) || /Linux/i.test(p)) return 'linux';
+    return 'web';
   }
-
-  // 调试用：?plat=win|mac|linux|android|ios 直接指定平台，在任意设备上都能预览各平台样式
-  var qplat = (new URLSearchParams(location.search).get('plat') || '').toLowerCase();
-
-  // 安装包统一走线上地址，避免静态托管站点缺文件
-  var BASE = location.origin + '/';
-  var MAP = {
-    mac:     { name: 'macOS',   icon: '🍎', href: BASE + 'SnakeOnline.dmg?v=20261221a',         ext: 'DMG' },
-    win:     { name: 'Windows', icon: '🖥️', href: BASE + 'SnakeOnline-Setup.exe?v=20261221b',   ext: 'EXE' },
-    linux:   { name: 'Linux',   icon: '🐧', href: BASE + 'SnakeOnline.deb?v=20261118d',         ext: 'DEB' },
-    android: { name: 'Android', icon: '🤖', href: BASE + 'SnakeOnline.apk?v=20261118d',         ext: 'APK' },
-    ios:     { name: 'iOS',     icon: '📱', href: BASE + 'SnakeOnline-unsigned.ipa?v=20261118d', ext: 'IPA' }
-  };
-  /* ---------- 文件名跟随界面语言切换 ---------- */
-  /* 名字直接取当前语言界面里的游戏名（TRANSLATIONS[lang].dlHead），和界面完全一致；
-     扩展名固定 ASCII，下载下来的文件和卡片上写的是同一个名字。 */
-  var FN_SUFFIX = { mac: '.dmg', win: '-Setup.exe', linux: '.deb',
-                    android: '.apk', ios: '-unsigned.ipa', sb3: '.sb3' };
-  var FN_SHORT  = { 'zh-CN': '贪吃蛇', 'zh-TW': '貪吃蛇' };   // 中文沿用惯用短名
-  function fnBase(){
-    var lang = String((window.getLang && window.getLang()) || document.documentElement.lang || 'en');
-    if (FN_SHORT[lang]) return FN_SHORT[lang];
-    var T = window.TRANSLATIONS || {};
-    var d = T[lang] || {};
-    var enHead = (T.en && T.en.dlHead) || 'Snake Online';
-    var s = d.dlHead || enHead;
-    // 有些语言的 dlHead 直接照抄了英文名（Snake Online），这种改用该语言的完整标题
-    if (lang !== 'en' && s === enHead && d.appTitle) s = d.appTitle;
-    s = String(s)
-      .replace(/^[^0-9A-Za-z\u00AA\u00B5\u00BA\u00C0-\u02FF\u0370-\u1FFF\u2C00-\uD7FF\uE000-\uFFFF]+/, '')      // 去开头表情/符号（兼容 Firefox 52，不用 \p{L}）
-      .replace(/[\\/:*?"<>|]+/g, '')        // 去文件名非法字符
-      .replace(/\s+/g, ' ')                  // 空格保留，压成一个
-      .replace(/^[\s.]+|[\s.]+$/g, '');      // Windows 不允许结尾空格/点
-    return s || 'snake-online';
-  }
-  function applyFileNames(){
-    var base = fnBase();
-    var links = document.querySelectorAll('a[data-key]');
-    for (var i = 0; i < links.length; i++){
-      var k = links[i].getAttribute('data-key');
-      var sx = FN_SUFFIX[k];
-      if (!sx) continue;
-      var name = base + sx;
-      links[i].setAttribute('download', name);   // 存盘时用这个文件名
-      var box = document.querySelector('.fname[data-fname="' + k + '"]');
-      if (box) box.textContent = name;
+  try {
+    var os = detectOS();
+    var all = document.querySelectorAll('#heroPlatforms .plat, #ctaPlatforms .plat');
+    for (var i = 0; i < all.length; i++){
+      all[i].classList.toggle('is-rec', all[i].getAttribute('data-os') === os);
     }
-  }
-  applyFileNames();
-  window.addEventListener('snakelangchange', applyFileNames);
-  setTimeout(applyFileNames, 300);
+  } catch (e) {}
 
-  function applyPlat(plat){
-    var info = MAP[plat];
-
-    // 手机/平板：把「手机版立即玩」设为主按钮（蓝色推荐），网页版改为备选（灰色）；
-    // 电脑或识别不到设备时保持网页版为推荐
-    var isMobileDev = (plat === 'android' || plat === 'ios');
-    var qw = document.getElementById('quickWeb'), qm = document.getElementById('quickMobile');
-    if (qw && qm){
-      qw.classList.toggle('btn-primary', !isMobileDev);
-      qw.classList.toggle('btn-secondary', isMobileDev);
-      qm.classList.toggle('btn-primary', isMobileDev);
-      qm.classList.toggle('btn-secondary', !isMobileDev);
-    }
-
-    // 给对应卡片打上「适合你的设备」标记
-    var cards = document.querySelectorAll('.card[data-platform]');
-    for (var c = 0; c < cards.length; c++) {
-      cards[c].classList.toggle('fit', cards[c].getAttribute('data-platform') === plat);
-    }
-
-    var box = document.getElementById('smartBox');
-    if (!box) return;
-    if (info) {
-      document.getElementById('smartIcon').textContent = info.icon;
-      document.getElementById('smartName').innerHTML = '<bdi>' + info.name + '</bdi>';
-      var btn = document.getElementById('smartBtn');
-      btn.href = info.href;
-      btn.innerHTML = '<span data-i18n="dlDownload">下载</span> ' + info.ext;
-      btn.style.display = '';
-      btn.setAttribute('data-key', plat);
-      if (typeof applyFileNames === 'function') applyFileNames();
-      if (window.applyI18n) applyI18n(btn);
-    } else {
-      document.getElementById('smartIcon').textContent = '🌐';
-      document.getElementById('smartName').textContent = '—';
-      document.getElementById('smartBtn').style.display = 'none';
-      var tip = document.getElementById('smartTip');
-      tip.setAttribute('data-i18n', 'dlSmartUnknown');
-      if (window.applyI18n) applyI18n(box);
-    }
+  // 宣传片：封面播放按钮与原生 controls 联动
+  var v = document.getElementById('promoVideo');
+  var btn = document.getElementById('playBtn');
+  if (v && btn){
+    function hideBtn(){ btn.classList.add('is-hidden'); }
+    function showBtn(){ btn.classList.remove('is-hidden'); }
+    btn.addEventListener('click', function(){
+      var p = v.play();
+      if (p && typeof p.catch === 'function') p.catch(function(){});
+    });
+    v.addEventListener('play', hideBtn);
+    v.addEventListener('pause', showBtn);
+    v.addEventListener('ended', showBtn);
+    v.addEventListener('click', function(){ if (v.paused) hideBtn(); });
   }
 
-  var isQ = (qplat === 'mac' || qplat === 'win' || qplat === 'linux' || qplat === 'android' || qplat === 'ios');
-  if (isQ) { applyPlat(qplat); }
-  else {
-    // 先按浏览器自己的判断画一遍，免得等接口时是空白
-    var local = detectLocal();
-    if (local) applyPlat(local);
-    // 再问服务端：它按请求头 UA 判断，KukeChat 就是这么认设备的
-    fetch('/api/platform', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.ok || !j.platform) return;
-      // iPadOS 的 UA 会伪装成 Mac，客户端能靠触摸点数认出 iOS，这种别被服务端改回去
-      var keepIos = (local === 'ios' && j.platform === 'mac');
-      if (j.platform !== local && !keepIos) applyPlat(j.platform);
-    }).catch(function () {});
+  // 服务器实时状态（维护时提示大厅受影响，房间内对局仍保留）
+  var svc = document.getElementById('svcStatus');
+  var svcText = document.getElementById('svcText');
+  function paintSvc(state){
+    if (!svc || !svcText) return;
+    svc.classList.toggle('is-warn', state === 'maint');
+    svc.classList.toggle('is-off', state === 'off');
+    var key = state === 'maint' ? 'dpSvcMaint' : (state === 'off' ? 'dpSvcOff' : 'dpSvcOnline');
+    svcText.setAttribute('data-i18n', key);
+    svcText.textContent = (typeof window.t === 'function') ? window.t(key) : (state === 'maint' ? '维护中，房间内对局不受影响' : (state === 'off' ? '状态暂时无法获取' : '服务运行正常'));
   }
+  function loadSvc(){
+    if (!window.fetch) return;
+    fetch('/api/status', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+      paintSvc(j && j.maintenance ? 'maint' : 'ok');
+    }).catch(function(){ paintSvc('off'); });
+  }
+  loadSvc();
+  window.addEventListener('snakelangchange', function(){ loadSvc(); });
 
-
-  /* ---------- 防连点：同一个下载 2.5 秒内只触发一次 ---------- */
-  var BUSY_MS = 2500;
-  document.addEventListener('click', function (ev) {
+  // 下载按钮防重复点击
+  document.addEventListener('click', function(ev){
     var el = ev.target;
     while (el && el.tagName !== 'A') el = el.parentNode;
-    if (!el || !/\.(dmg|zip|apk|ipa|deb|sb3)$/i.test(el.getAttribute('href') || '')) return;
+    if (!el || !/\.(dmg|exe|apk|ipa|deb|sb3)(\?|$)/i.test(el.getAttribute('href') || '')) return;
     if (el.dataset.busy) { ev.preventDefault(); return; }
     el.dataset.busy = '1';
     el.classList.add('is-busy');
-    setTimeout(function () {
-      el.dataset.busy = '';
-      el.classList.remove('is-busy');
-    }, BUSY_MS);
+    setTimeout(function(){ el.dataset.busy = ''; el.classList.remove('is-busy'); }, 2600);
   }, true);
-})();
-</script>
-<script>
-(function(){
-  var el=document.getElementById('extUrl'); if(!el) return;
-  var txt=el.textContent.trim();
-  el.style.cursor='pointer';
-  el.addEventListener('click',function(){
-    var done=function(){ var o=el.textContent; el.textContent='✓ '+txt; el.style.color='#22c55e';
-      setTimeout(function(){ el.textContent=o; el.style.color=''; },1200); };
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){});
-    else { var t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select();
-      try{document.execCommand('copy');}catch(e){} t.remove(); done(); }
-  });
 })();
 </script>
 </body>
