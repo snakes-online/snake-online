@@ -3875,7 +3875,8 @@ const MIME = {
   '.apk':'application/vnd.android.package-archive', '.ipa':'application/octet-stream',
   '.dmg':'application/x-apple-diskimage', '.zip':'application/zip',
   '.woff2':'font/woff2', '.woff':'font/woff', '.ttf':'font/ttf',
-  '.map':'application/json'
+  '.map':'application/json', '.mp4':'video/mp4', '.webm':'video/webm',
+  '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.mp3':'audio/mpeg'
 };
 
 // ============================================================
@@ -3997,7 +3998,7 @@ const server = http.createServer(async (req, res) => {
     urlPath = rest ? ('/' + rest.replace(/^\/+/, '')) : '/';
   }
 
-  if (urlPath === '/') urlPath = '/index.html';
+  if (urlPath === '/' || urlPath === '/download' || urlPath === '/download/') urlPath = '/index.html';
   // 旧的单页入口已废弃：/play.html、/mobile.html 一律跳到路径式地址
   // 注意要放在下面的 rewrite 之前，否则 /play/login → /play.html 会被自己 301 成死循环
   if (urlPath === '/play.html' || urlPath === '/mobile.html'){
