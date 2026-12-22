@@ -1954,6 +1954,7 @@ document.querySelectorAll('#speedRow .speed-btn, #speedRow2 .speed-btn').forEach
 
 // —— 设置面板：默认速度 / 界面主题 / 账号改名 ——
 const setModal = $('settingsModal');
+let settingsPrevHash = null;
 function openSettings(){
   const s = loadSettings();
   const cur = Number(s.speed) || chosenMs;
@@ -1988,19 +1989,29 @@ function openSettings(){
   paintAvPreview();
   loadFrames();
   setModal.classList.remove('hidden');
+  if (location.hash !== '#settings'){
+    settingsPrevHash = location.hash || '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + '#settings'); } catch(_){}
+  }
 }
 function closeSettings(){
   setModal.classList.add('hidden');
   if (location.hash === '#settings'){
-    try { history.replaceState(history.state, '', location.pathname + location.search); } catch(_){}
+    const back = settingsPrevHash || '';
+    settingsPrevHash = null;
+    try { history.replaceState(history.state, '', location.pathname + location.search + back); } catch(_){}
   }
 }
 $('settingsBtn').addEventListener('click', openSettings);
 $('settingsClose').addEventListener('click', closeSettings);
 setModal.addEventListener('click', e => { if (e.target === setModal) closeSettings(); });
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#settings' && authUser && setModal.classList.contains('hidden'))
+  if (location.hash === '#settings' && authUser && setModal.classList.contains('hidden')){
+    settingsPrevHash = null;
     setTimeout(() => { try { openSettings(); } catch(_){} }, 50);
+  } else if (location.hash !== '#settings' && !setModal.classList.contains('hidden')){
+    setModal.classList.add('hidden');
+  }
 });
 
 document.querySelectorAll('#setSpeeds .speed-btn').forEach(b => {
