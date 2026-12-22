@@ -93,6 +93,8 @@
     if (h){
       try { h = decodeURIComponent(h); } catch (e) {}
       if (h.indexOf('group+') === 0) group = h.slice(6);
+      // 与面板锚点重名的用户名（如 settings）私聊时用 dm+<用户名>，避免和 #settings 冲突
+      else if (h.indexOf('dm+') === 0) dm = h.slice(3) || null;
       // 这些 hash 是面板自己的锚点，不是用户名，别当成私聊目标
       else if (h !== 'solo' && h !== 'store' && h !== 'shop' && h !== 'settings') dm = h;
     }
@@ -101,6 +103,13 @@
 
   function setAuthTab(tab){
     if (typeof global.setAuthTab === 'function') global.setAuthTab(tab === 'register' ? 'register' : 'login');
+  }
+
+  // 私聊地址里的用户名片段；和面板锚点重名时加 dm+ 前缀
+  function dmHash(user){
+    var enc = encodeURIComponent(user);
+    if (user === 'solo' || user === 'store' || user === 'shop' || user === 'settings') return 'dm+' + enc;
+    return enc;
   }
 
   // 单人房 / 闯关模式的固定地址尾巴：/play/room/onlyme、/play/room/campaign
@@ -201,7 +210,7 @@
       if (authed && pending && (r.view === 'login' || r.view === 'home') && (pending.room || pending.dm || pending.group)){
         var p = pending; pending = null;
         if (p.room) go('/room/' + encodeURIComponent(p.room), true);
-        else if (p.dm){ go('/home', true); goHash(encodeURIComponent(p.dm), true); }
+        else if (p.dm){ go('/home', true); goHash(dmHash(p.dm), true); }
         else if (p.group){ go('/home', true); goHash('group+' + encodeURIComponent(p.group), true); }
       }
       enter(false);
@@ -225,7 +234,7 @@
 
     dm: function(user){
       if (!user) return;
-      goHash(encodeURIComponent(user), true);
+      goHash(dmHash(user), true);
     },
 
     dmClosed: function(){ goHash('', true); },
