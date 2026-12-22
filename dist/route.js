@@ -93,7 +93,7 @@
     if (h){
       try { h = decodeURIComponent(h); } catch (e) {}
       if (h.indexOf('group+') === 0) group = h.slice(6);
-      // 与面板锚点重名的用户名（如 settings）私聊时用 dm+<用户名>，避免和 #settings 冲突
+      // 私聊统一使用 dm+<用户名> 前缀；旧地址里的裸用户名仍然兼容
       else if (h.indexOf('dm+') === 0) dm = h.slice(3) || null;
       // 这些 hash 是面板自己的锚点，不是用户名，别当成私聊目标
       else if (h !== 'solo' && h !== 'store' && h !== 'shop' && h !== 'settings') dm = h;
@@ -105,11 +105,9 @@
     if (typeof global.setAuthTab === 'function') global.setAuthTab(tab === 'register' ? 'register' : 'login');
   }
 
-  // 私聊地址里的用户名片段；和面板锚点重名时加 dm+ 前缀
+  // 私聊地址统一用 dm+<用户名> 前缀，避免和面板锚点或普通路径混淆
   function dmHash(user){
-    var enc = encodeURIComponent(user);
-    if (user === 'solo' || user === 'store' || user === 'shop' || user === 'settings') return 'dm+' + enc;
-    return enc;
+    return 'dm+' + encodeURIComponent(user);
   }
 
   // 单人房 / 闯关模式的固定地址尾巴：/play/room/onlyme、/play/room/campaign
