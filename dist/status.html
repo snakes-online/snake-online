@@ -263,6 +263,21 @@
   var footNote = $('footNote'), footNoteAlt = $('footNoteAlt'), footTime = $('footTime');
   var langSel = $('langSel');
 
+  // 手机端（或从 /mobile 页面进来）点「进入游戏」要进手机版，不要跳回电脑版
+  function setupPlayLink(){
+    var path = location.pathname || '';
+    var mobilePath = /\/mobile(?:\/|$)/.test(path);
+    var desktopPath = /\/play(?:\/|$)/.test(path);
+    var ua = navigator.userAgent || '';
+    var phoneUA = /Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(ua);
+    var touch = (navigator.maxTouchPoints || 0) > 1;
+    var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    var narrow = !!(window.matchMedia && matchMedia('(max-width: 768px)').matches);
+    var mobile = mobilePath || (!desktopPath && (phoneUA || touch || coarse || narrow));
+    try { playBtn.setAttribute('href', mobile ? '/mobile/login' : '/play/login'); } catch (e) {}
+  }
+  setupPlayLink();
+
   function hasLang(c){ return !!(c && DATA[c]); }
   function matchLang(v){
     v = String(v || '').trim();
