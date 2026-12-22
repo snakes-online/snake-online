@@ -200,8 +200,8 @@
       <span id="badgeText" dir="auto">Scheduled maintenance · 计划维护</span>
     </span>
     <h1 id="title"><span class="grad" id="titleMain" dir="auto">Under Maintenance.</span><span class="h1-alt" id="titleAlt" dir="auto">正在维护服务器</span></h1>
-    <p class="sub" id="sub" dir="auto">A short maintenance is in progress. Games already in progress are unaffected; please check back shortly.</p>
-    <p class="sub-alt" id="subAlt" dir="auto">服务器正在进行短时维护。正在进行的对局不受影响，请稍后刷新进入。</p>
+    <p class="sub" id="sub" dir="auto">A short maintenance is in progress. Ongoing matches are unaffected, but the lobby is temporarily unavailable. Please check back shortly.</p>
+    <p class="sub-alt" id="subAlt" dir="auto">服务器正在进行短时维护。正在进行的对局不受影响，大厅暂停进入，请稍后刷新。</p>
     <section class="panel" aria-live="polite">
       <div class="row">
         <span class="row-label">
@@ -233,12 +233,12 @@
     </div>
   </main>
   <div class="foot">
-    <span id="footNote" dir="auto">Only new page visits are blocked during maintenance; games already in progress continue.</span><br>
-    <span id="footNoteAlt" dir="auto">维护期间只限制新页面进入，已经开始的游戏会继续运行。</span><br>
+    <span id="footNote" dir="auto">Only ongoing matches continue during maintenance; entering the lobby is blocked until maintenance ends.</span><br>
+    <span id="footNoteAlt" dir="auto">维护期间仅正在进行的对局不受影响，进入大厅会暂停到维护结束。</span><br>
     <a href="/">Snake Online</a> · <span id="footTime" dir="auto"></span>
   </div>
 </div>
-<script src="/status-i18n.js?v=1"></script>
+<script src="/status-i18n.js?v=2"></script>
 <script>
 (function(){
   var LANGS = window.STATUS_LANGS || [{ code:'en', name:'English' }, { code:'zh-CN', name:'简体中文' }];

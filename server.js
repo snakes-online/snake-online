@@ -82,6 +82,9 @@ function maintenanceInfo(now){
     nextStartAt
   });
 }
+function maintWsPayload(){
+  return Object.assign({ t: 'maintenance' }, maintenanceInfo());
+}
 // 页面里脚本的 ?v= 由这里自动填：谁最后改过 js/css，版本号就跟谁走，
 // 免得「代码已经发上去了，浏览器还在用缓存里的旧文件」。
 const ASSET_STAMP = (() => {
@@ -1730,6 +1733,22 @@ const loggedInSockets = new Set(); // WSSocket
 const LOBBY_HISTORY_MAX = 50;
 const lobbyHistory = [];
 
+// 维护开始时通知还在大厅里的连接切到维护页；房间内的对局连接不动
+function notifyLobbyMaintenance(){
+  if (!maintenanceInfo().maintenance) return;
+  const msg = JSON.stringify(maintWsPayload());
+  for (const ws of loggedInSockets){
+    if (ws.room) continue;
+    try { ws.sendText(msg); } catch {}
+  }
+}
+let maintWasActive = maintenanceInfo().maintenance;
+setInterval(function(){
+  const active = maintenanceInfo().maintenance;
+  if (active && !maintWasActive) notifyLobbyMaintenance();
+  maintWasActive = active;
+}, 5000).unref();
+
 // ============================================================
 //  HTTP API（注册/登录/排行榜）
 // ============================================================
@@ -3193,6 +3212,7 @@ async function handleApi(req, res, urlPath){
     const minutes = Math.max(1, Math.min(60, Math.round(Number(body && body.minutes) || 10)));
     const now = Date.now();
     manualMaint = { startedAt: now, endsAt: now + minutes * 60000 };
+    notifyLobbyMaintenance();
     console.log('  🔧 管理员开启维护：' + minutes + ' 分钟');
     return sendJSON(res, 200, Object.assign({ok:true, msg:'已开启 ' + minutes + ' 分钟维护'}, maintenanceInfo(now)));
   }
@@ -3656,11 +3676,16 @@ function handleWsMessage(ws, text){
         loggedInSockets.add(ws);
         addSocket(ws);           // 好友在线状态 / 实时消息靠它找到人
         ws.sendText(JSON.stringify({t:'auth_ok', user}));
-        // 刚进大厅：把最近的大厅聊天补发给它，接着再给房间列表
-        for (const h of lobbyHistory) ws.sendText(JSON.stringify({t:'chat', from:h.from, text:h.text, history:true}));
-        ws.sendText(JSON.stringify({t:'rooms', items:[...rooms.values()].filter(r => !r.isSolo).map(r => ({
-          id:r.id, name:r.name, owner:r.owner, count:r.count, max:MAX_PLAYERS_PER_ROOM, hasPwd:r.hasPassword()
-        }))}));
+        if (maintenanceInfo().maintenance){
+          // 维护期间大厅暂停进入；已在房间里的对局连接不受影响
+          ws.sendText(JSON.stringify(maintWsPayload()));
+        } else {
+          // 刚进大厅：把最近的大厅聊天补发给它，接着再给房间列表
+          for (const h of lobbyHistory) ws.sendText(JSON.stringify({t:'chat', from:h.from, text:h.text, history:true}));
+          ws.sendText(JSON.stringify({t:'rooms', items:[...rooms.values()].filter(r => !r.isSolo).map(r => ({
+            id:r.id, name:r.name, owner:r.owner, count:r.count, max:MAX_PLAYERS_PER_ROOM, hasPwd:r.hasPassword()
+          }))}));
+        }
       } else {
         ws.sendText(JSON.stringify({t:'auth_fail', msg:'登录已过期，请重新登录', key:'authExpired'}));
       }
@@ -3672,6 +3697,11 @@ function handleWsMessage(ws, text){
 
   // —— 大厅（未加入房间）：房间管理 + 聊天到全局大厅 ——
   if (!ws.room){
+    if (maintenanceInfo().maintenance){
+      if (msg.t === 'ping'){ ws.sendText(JSON.stringify({t:'pong', ts:msg.ts})); return; }
+      ws.sendText(JSON.stringify(maintWsPayload()));
+      return;
+    }
     if (msg.t === 'list_rooms'){
       ws.sendText(JSON.stringify({t:'rooms', items:[...rooms.values()].filter(r => !r.isSolo).map(r => ({
         id:r.id, name:r.name, owner:r.owner, count:r.count, max:MAX_PLAYERS_PER_ROOM, hasPwd:r.hasPassword()
@@ -3755,6 +3785,10 @@ function handleWsMessage(ws, text){
     // 房间没人就销毁
     if (room.count === 0){ room.destroy(); rooms.delete(room.id); broadcastRooms(); }
     ws.sendText(JSON.stringify({t:'left_room'}));
+    if (maintenanceInfo().maintenance){
+      ws.sendText(JSON.stringify(maintWsPayload()));
+      return;
+    }
     ws.sendText(JSON.stringify({t:'rooms', items:[...rooms.values()].filter(r => !r.isSolo).map(r => ({
       id:r.id, name:r.name, owner:r.owner, count:r.count, max:MAX_PLAYERS_PER_ROOM, hasPwd:r.hasPassword()
     }))}));

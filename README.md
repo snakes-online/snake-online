@@ -180,7 +180,7 @@ node server.js
 
 同一个 Wi-Fi 下的手机可以用 `http://<你的内网IP>:8180`。
 
-状态页：`/status`（别名 `/verify-status`）。默认每 6 小时自动维护 10 分钟：维护期间只拦截新打开的页面，已经进入的对局（WebSocket 连接）和接口照常工作。后台的「维护」标签页可以随时手动开启一次 10 分钟维护，也可以随时停止当前维护（包括正在进行的定期维护）。状态页支持 `dist/i18n.js` 里的全部 75 种语言（文案在 `dist/status-i18n.js`），会按 `/语言代码/status`、`?lang=`、`snakeLang` 或浏览器语言自动选择，并同时显示第二语言（英文/中文）。可用 `MAINTENANCE_ENABLED=0`、`MAINTENANCE_EVERY_MIN`、`MAINTENANCE_LAST_SEC`、`MAINTENANCE_OFFSET_MIN` 调整。
+状态页：`/status`（别名 `/verify-status`）。默认每 6 小时自动维护 10 分钟：维护期间只保留已经在房间内进行的对局不受影响；新打开的页面、登录后进入大厅、从房间退回大厅以及原本就在大厅里的连接都会被引导到维护状态页，大厅相关操作暂停。后台的「维护」标签页可以随时手动开启一次 10 分钟维护，也可以随时停止当前维护（包括正在进行的定期维护）。状态页支持 `dist/i18n.js` 里的全部 75 种语言（文案在 `dist/status-i18n.js`），会按 `/语言代码/status`、`?lang=`、`snakeLang` 或浏览器语言自动选择，并同时显示第二语言（英文/中文）。可用 `MAINTENANCE_ENABLED=0`、`MAINTENANCE_EVERY_MIN`、`MAINTENANCE_LAST_SEC`、`MAINTENANCE_OFFSET_MIN` 调整。
 
 > 想让外网也能访问，可以用 [Tailscale Funnel](https://tailscale.com/kb/1223/funnel)：`tailscale funnel --bg 8180`
 

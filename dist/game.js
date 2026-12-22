@@ -11,7 +11,17 @@
 const $ = id => document.getElementById(id);
 const panels = { auth: $('panel-auth'), lobby: $('panel-lobby'), game: $('panel-game') };
 let currentPanel = null;
+let maintSeen = false;
+function goMaintenancePage(){
+  try { location.replace('/status'); } catch(_) { location.href = '/status'; }
+}
+function onMaintNotice(){
+  maintSeen = true;
+  if (currentPanel === 'game' || localSolo) return;   // 正在进行的对局不受影响
+  goMaintenancePage();
+}
 function showPanel(name){
+  if (name === 'lobby' && maintSeen){ goMaintenancePage(); return; }
   if (currentPanel === name) return;
   currentPanel = name;
   panels.auth.classList.toggle('hidden', name !== 'auth');
@@ -1118,6 +1128,7 @@ function handleWs(msg){
   switch (msg.t){
     case 'auth_ok': onAuthOk(msg.user); break;
     case 'auth_fail': onAuthFail(msg.msg); break;
+    case 'maintenance': onMaintNotice(); break;
     case 'need_auth': // WS 要求重认证
       localStorage.removeItem('snakeToken'); localStorage.removeItem('snakeUser');
       authToken = null; authUser = null; showPanel('auth'); break;
