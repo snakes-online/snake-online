@@ -261,7 +261,7 @@
       else if (r.view === 'signup') target = '/signup';
       else if (r.view === 'room' && r.room) target = '/room/' + encodeURIComponent(r.room);
       go(target, true);
-      if (r.dm) goHash(encodeURIComponent(r.dm), true);
+      if (r.dm) goHash(dmHash(r.dm), true);
       else if (r.group) goHash('group+' + encodeURIComponent(r.group), true);
     },
 
