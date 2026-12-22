@@ -3011,6 +3011,7 @@ async function handleApi(req, res, urlPath){
     const body = await readBody(req);
     if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const withWho = String(body.with||'').trim();
+    if (withWho === me) return sendJSON(res, 400, {ok:false,msg:'不能和自己私聊', key:'selfDmTip'});
     if (!areFriends(me, withWho)) return sendJSON(res, 403, {ok:false,msg:'你们还不是好友', key:'notFriends'});
     const k = pairKey(me, withWho);
     let items = social.msgs[k] || [];
@@ -3034,6 +3035,7 @@ async function handleApi(req, res, urlPath){
     const to = String(body.to||'').trim();
     const text = String(body.text||'').trim().slice(0, 200);
     if (!text) return sendJSON(res, 400, {ok:false,msg:'不能发空消息', key:'emptyMsg'});
+    if (to === me) return sendJSON(res, 400, {ok:false,msg:'不能和自己私聊', key:'selfDmTip'});
     if (!areFriends(me, to)) return sendJSON(res, 403, {ok:false,msg:'你们还不是好友', key:'notFriends'});
     const left = muteLeftOf(me);
     if (left > 0) return sendJSON(res, 403, {ok:false,msg:'你正在禁言中，还需等待 ' + fmtLeft(left), key:'mutedLeft', args:{ t: fmtLeft(left) }});

@@ -1463,6 +1463,13 @@ function onPresence(user, online){
 
 // —— 私聊小窗口 ——
 function openDm(user){
+  if (authUser && String(user) === String(authUser)){
+    dmWith = null;
+    if ($('dmBox')) $('dmBox').classList.add('hidden');
+    if (window.Router && Router.dmClosed) Router.dmClosed();
+    showToast(t('selfDmTip'));
+    return;
+  }
   dmWith = user;
   if (window.Router) Router.dm(user);
   $('dmTitle').innerHTML = '💬 ' + avHtml(user, 'av-sm') + escHtml(dispName(user));

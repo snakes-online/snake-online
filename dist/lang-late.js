@@ -1082,3 +1082,20 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', repaint);
   else repaint();
 })();
+
+
+/* 补丁：自己不能私聊 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { selfDmTip: "You can't message yourself." },
+    'zh-CN': { selfDmTip: '不能和自己私聊' },
+    'zh-TW': { selfDmTip: '不能和自己私聊' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+})();
