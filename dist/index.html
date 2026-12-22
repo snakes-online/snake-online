@@ -337,7 +337,7 @@
     for (var i = 0; i < LANG_LIST.length; i++) {
       var o = document.createElement('option');
       o.value = LANG_LIST[i].code;
-      o.textContent = LANG_LIST[i].name;
+      o.textContent = '🌐 ' + LANG_LIST[i].name;
       sel.appendChild(o);
     }
     sel.value = window.getLang ? getLang() : 'en';

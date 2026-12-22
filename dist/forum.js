@@ -604,7 +604,7 @@
     const sel = $('#langSel');
     if (sel && window.LANG_LIST && !sel.options.length) {
       sel.innerHTML = window.LANG_LIST.map((l) =>
-        '<option value="' + l.code + '">' + esc(l.name) + '</option>').join('');
+        '<option value="' + l.code + '">🌐 ' + esc(l.name) + '</option>').join('');
       try { sel.value = window.getLang ? window.getLang() : 'zh-CN'; } catch (e) {}
     }
     try {

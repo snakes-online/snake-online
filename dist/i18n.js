@@ -1249,12 +1249,18 @@
     for (var si = 0; si < list.length; si++){
       var s = list[si];
       // 页面自己写死选项的（>1 个）只同步当前值；只有一个的说明是 syncSelect 抢先补的当前语言，要重建
-      if (s.options.length > 1){ s.value = CURRENT; continue; }
+      if (s.options.length > 1){
+        for (var oi = 0; oi < s.options.length; oi++){
+          var ot = s.options[oi].textContent || '';
+          if (!/^\s*🌐/.test(ot)) s.options[oi].textContent = '🌐 ' + ot;
+        }
+        s.value = CURRENT; continue;
+      }
       if (s.options.length === 1) s.innerHTML = '';
       for (var li = 0; li < LANG_LIST.length; li++){
         var o = document.createElement('option');
         o.value = LANG_LIST[li].code;
-        o.textContent = LANG_LIST[li].name;
+        o.textContent = '🌐 ' + LANG_LIST[li].name;
         s.appendChild(o);
       }
       s.value = CURRENT;
