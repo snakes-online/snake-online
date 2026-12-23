@@ -540,6 +540,36 @@ footer{border-top:1px solid var(--line-soft);background:rgba(11,14,24,.45)}
     v.addEventListener('click', function(){ if (v.paused) hideBtn(); });
   }
 
+  // 宣传片按界面语言切换：中文看中文版，其余语言看英文版（画面与字幕全英文）
+  function promoLangIsZh(){
+    var lang = (typeof window.getLang === 'function') ? window.getLang() : (document.documentElement.lang || '');
+    return String(lang || '').toLowerCase().indexOf('zh') === 0;
+  }
+  function paintPromoLang(){
+    if (!v) return;
+    var zh = promoLangIsZh();
+    var src = zh ? '/promo.mp4?v=20261222b' : '/promo-en.mp4?v=20261223a';
+    var poster = zh ? '/promo-poster.jpg?v=20261222b' : '/promo-poster-en.jpg?v=20261223a';
+    var source = v.querySelector('source');
+    if (source && source.getAttribute('src') !== src){
+      source.setAttribute('src', src);
+      v.setAttribute('poster', poster);
+      v.load();
+      if (btn) btn.classList.remove('is-hidden');
+    } else if (v.getAttribute('poster') !== poster){
+      v.setAttribute('poster', poster);
+    }
+    if (typeof window.t === 'function'){
+      var lab = window.t('dpPlayAria');
+      if (lab && lab !== 'dpPlayAria'){
+        v.setAttribute('aria-label', lab);
+        if (btn){ btn.setAttribute('aria-label', lab); btn.setAttribute('title', lab); }
+      }
+    }
+  }
+  paintPromoLang();
+  window.addEventListener('snakelangchange', paintPromoLang);
+
   // 服务器实时状态（维护时提示大厅受影响，房间内对局仍保留）
   var svc = document.getElementById('svcStatus');
   var svcText = document.getElementById('svcText');
