@@ -2884,7 +2884,7 @@ function drawCampaignScene(c, W, H, now){
         g.strokeStyle = '#ffd166'; g.lineWidth = Math.max(2.5, cell * 0.10);
         g.beginPath(); g.arc(dx, dy, cell * (0.48 + 0.07 * (1 - k)), 0, Math.PI * 2); g.stroke();
         g.fillStyle = 'rgba(255,170,40,0.16)'; g.beginPath(); g.arc(dx, dy, cell * 0.48, 0, Math.PI * 2); g.fill();
-        g.shadowBlur = cell * 0.3; g.fillStyle = '#fff6d8'; g.font = '900 ' + Math.round(cell * 0.62) + 'px system-ui,sans-serif';
+        g.shadowBlur = cell * 0.3; g.fillStyle = '#fff6d8'; g.font = '700 ' + Math.round(cell * 0.66) + 'px SnakeArcade,system-ui,sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', dx, dy + cell * 0.02);
         g.restore();
       }

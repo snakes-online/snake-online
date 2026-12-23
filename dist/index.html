@@ -9,6 +9,7 @@
 <meta name="author" content="联机贪吃蛇">
 <meta name="theme-color" content="#0b0e18">
 <link rel="icon" type="image/png" href="/favicon-clean.png">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/SnakeArcade-Bold.woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="联机贪吃蛇 - 多人在线对战 · 下载中心">
 <meta property="og:description" content="多人实时对战、房间系统、排行榜、好友私聊和单人闯关。Windows、macOS、Linux、Android、iOS、网页版随时开玩。">
@@ -243,6 +244,34 @@ footer{border-top:1px solid var(--line-soft);background:rgba(11,14,24,.45)}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   *{transition-duration:.01ms!important}
+}
+
+/* ---------- 品牌字体：游蛇体 SnakeArcade ---------- */
+@font-face{
+  font-family:'SnakeArcade';
+  src:url('/fonts/SnakeArcade-Bold.woff2') format('woff2');
+  font-weight:700;font-style:normal;font-display:swap;
+}
+.brand-name,.nav-pill,.hero-pill b,.hero h1,.plat-name,.win-title,
+.sec-title,.feature h3,.stat-num,.cta h2,.foot-brand{
+  font-family:'SnakeArcade',-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-weight:700;font-style:normal;font-synthesis-weight:none;
+}
+.brand-name{font-size:18px;letter-spacing:.02em}
+.nav-pill{font-size:15px;letter-spacing:.03em}
+.hero-pill b{font-size:14px}
+.hero h1{letter-spacing:-.005em;line-height:1.12}
+.plat-name{font-size:16px;letter-spacing:.01em}
+.win-title{font-size:13px;letter-spacing:.02em}
+.sec-title{letter-spacing:0}
+.feature h3{font-size:18px;letter-spacing:.01em}
+.stat-num{letter-spacing:.01em}
+.cta h2{letter-spacing:0}
+.foot-brand{font-size:15px;letter-spacing:.02em}
+@media (max-width:700px){
+  .brand-name{font-size:16px}
+  .plat-name{font-size:14px}
+  .feature h3{font-size:16px}
 }
 </style>
 </head>

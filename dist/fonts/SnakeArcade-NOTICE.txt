@@ -1,0 +1,6 @@
+SnakeArcade / 游蛇体 Bold
+Copyright 2026 Snake Online project (new outline treatment, metrics, extended coverage).
+Derived from:
+- ZCOOL QingKe HuangYou, Copyright 2018 The ZCOOL QingKe HuangYou Project Authors
+- Noto Sans SC, Copyright 2014-2021 Adobe (Reserved Font Name "Source" is not used)
+Both under SIL Open Font License 1.1. Full license texts: SnakeArcade-OFL-ZCOOL.txt, SnakeArcade-OFL-NotoSansSC.txt.

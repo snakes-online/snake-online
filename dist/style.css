@@ -1058,3 +1058,37 @@ html[data-theme="light"] .public-room-badge,
 html[data-theme="light"] .public-room-mini { color:#0e7490; background:#e0f5fc; border-color:#a5dff2; }
 html[data-theme="light"] .public-room-desc { color:#4c5a78; }
 html[data-theme="light"] .room-row.public-room-row { background:linear-gradient(135deg,#eef4ff,#f3eeff); border-color:#b8cdfa; }
+
+/* ============ 品牌字体：游蛇体 SnakeArcade ============ */
+@font-face {
+  font-family:'SnakeArcade';
+  src:url('/fonts/SnakeArcade-Bold.woff2') format('woff2');
+  font-weight:700; font-style:normal; font-display:swap;
+}
+.auth-card h1, .auth-tabs .tab, .auth-body button, .auth-foot button,
+.lobby-brand, .lobby-left h3, .lobby-right h3,
+.public-room-title, .public-room-badge, .public-room-enter,
+.create-room button, .brand, .hud-item, .panel h2, #enterBtn, #respawnBtn,
+.tut-title, .campaign-banner .cb-kicker, .campaign-banner .cb-title {
+  font-family:'SnakeArcade', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-weight:700; font-style:normal; font-synthesis-weight:none;
+}
+.auth-card h1 { font-size:31px; line-height:1.25; letter-spacing:.03em; }
+.auth-tabs .tab { font-size:15px; letter-spacing:.02em; }
+.auth-body button, .auth-foot button { font-size:17px; letter-spacing:.03em; }
+.lobby-brand { font-size:22px; letter-spacing:.03em; }
+.lobby-left h3, .lobby-right h3 { font-size:15px; letter-spacing:.03em; }
+.lobby-left h3 .ghost-btn, .lobby-right h3 .ghost-btn {
+  font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-weight:500; font-size:12px; letter-spacing:0;
+}
+.public-room-title { font-size:17px; letter-spacing:.02em; }
+.public-room-badge { font-size:12px; letter-spacing:.02em; }
+.public-room-enter { font-size:15px; letter-spacing:.02em; }
+.create-room button { font-size:15px; letter-spacing:.02em; }
+.brand { font-size:21px; letter-spacing:.03em; }
+.hud-item { font-size:14px; letter-spacing:.02em; }
+.panel h2 { font-size:24px; letter-spacing:.02em; }
+#enterBtn, #respawnBtn { font-size:17px; letter-spacing:.03em; }
+.tut-title { font-size:17px; letter-spacing:.02em; }
+.campaign-banner .cb-title { letter-spacing:.02em; }

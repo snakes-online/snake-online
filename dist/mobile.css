@@ -653,3 +653,29 @@ body.campaign-mode #toast { top: 84px; }
   margin-left:7px; font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px;
   color:#7dd3fc; background:rgba(34,211,238,.14); border:1px solid rgba(34,211,238,.3);
 }
+
+/* ============ 品牌字体：游蛇体 SnakeArcade ============ */
+@font-face {
+  font-family:'SnakeArcade';
+  src:url('/fonts/SnakeArcade-Bold.woff2') format('woff2');
+  font-weight:700; font-style:normal; font-display:swap;
+}
+.auth-card h1, .auth-tabs .tab, .auth-body button,
+.lobby-section h3, .public-room-title, .public-room-badge, .public-room-enter,
+.room-title, .panel h2 {
+  font-family:'SnakeArcade', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-weight:700; font-style:normal; font-synthesis-weight:none;
+}
+.auth-card h1 { font-size:27px; line-height:1.25; letter-spacing:.02em; }
+.auth-tabs .tab { font-size:15px; letter-spacing:.02em; }
+.auth-body button { font-size:17px; letter-spacing:.03em; }
+.lobby-section h3 { font-size:14px; letter-spacing:.03em; }
+.lobby-section h3 .ghost-btn {
+  font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-weight:500; font-size:12px; letter-spacing:0;
+}
+.public-room-title { font-size:17px; letter-spacing:.02em; }
+.public-room-badge { font-size:12px; letter-spacing:.02em; }
+.public-room-enter { font-size:16px; letter-spacing:.03em; }
+.room-title { font-weight:700; font-size:15px; }
+.panel h2 { font-size:21px; letter-spacing:.02em; }
