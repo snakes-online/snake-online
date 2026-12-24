@@ -897,7 +897,7 @@ function paintTotpQr(text){
       }
     }
   } catch (e) {
-    totpSetTip('二维码生成失败，请手动输入下方密钥', true);
+    totpSetTip(tt('totpQrFail','二维码生成失败，请手动输入下方密钥'), true);
   }
 }
 async function loadTotpStatus(){

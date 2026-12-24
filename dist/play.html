@@ -402,19 +402,19 @@ body.solo-local #soloItems{display:flex}
       <div class="set-group" id="totpGroup">
         <label data-i18n="totpTitle">两步验证（TOTP）</label>
         <p class="set-tip" data-i18n="totpHint">用 Google Authenticator、1Password 等验证器 App 扫码绑定，登录时需要输入 6 位动态验证码。</p>
-        <p id="totpStatus" class="set-tip">未开启</p>
+        <p id="totpStatus" class="set-tip" data-i18n="totpOff">未开启</p>
         <div id="totpSetupBox" class="hidden">
           <div class="set-row" style="justify-content:center"><canvas id="totpQr" width="180" height="180" style="background:#fff;border-radius:10px;padding:6px;width:180px;height:180px"></canvas></div>
-          <p class="set-tip" style="word-break:break-all">密钥：<code id="totpSecret"></code></p>
+          <p class="set-tip" style="word-break:break-all"><span data-i18n="totpSecretLabel">密钥：</span><code id="totpSecret"></code></p>
           <div class="set-row">
-            <input id="totpCodeInput" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码">
+            <input id="totpCodeInput" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码" data-i18n-ph="code6">
             <button id="totpEnableBtn" type="button" data-i18n="totpEnable">确认开启</button>
           </div>
         </div>
         <button id="totpSetupBtn" type="button" class="ghost-btn" style="width:100%;margin-top:8px" data-i18n="totpSetup">🔐 开启两步验证</button>
         <div id="totpDisableBox" class="hidden" style="margin-top:8px">
           <div class="set-row">
-            <input id="totpDisableCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="当前 6 位验证码">
+            <input id="totpDisableCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="当前 6 位验证码" data-i18n-ph="totpDisablePh">
             <button id="totpDisableBtn" type="button" data-i18n="totpDisable">关闭两步验证</button>
           </div>
         </div>
