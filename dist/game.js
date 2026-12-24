@@ -970,6 +970,11 @@ async function loadTotpStatus(){
     } catch (e) { totpSetTip(t('networkError'), true); }
     finally { disableBtn.disabled = false; }
   });
+  // 切换界面语言时，TOTP 状态和提示是 JS 动态写入的，需要跟着刷新
+  window.addEventListener('snakelangchange', () => {
+    totpSetTip('');
+    loadTotpStatus().catch(() => {});
+  });
 })();
 // =================================================================
 
