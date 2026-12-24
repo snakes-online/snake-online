@@ -398,6 +398,28 @@ body.solo-local #soloItems{display:flex}
         <button id="passkeyAddBtn2" type="button" class="ghost-btn" style="width:100%;margin-top:8px" data-i18n="pkAdd">🔐 给这个账号加通行密钥</button>
         <p class="set-tip pk-tip"></p>
       </div>
+
+      <div class="set-group" id="totpGroup">
+        <label data-i18n="totpTitle">两步验证（TOTP）</label>
+        <p class="set-tip" data-i18n="totpHint">用 Google Authenticator、1Password 等验证器 App 扫码绑定，登录时需要输入 6 位动态验证码。</p>
+        <p id="totpStatus" class="set-tip">未开启</p>
+        <div id="totpSetupBox" class="hidden">
+          <div class="set-row" style="justify-content:center"><canvas id="totpQr" width="180" height="180" style="background:#fff;border-radius:10px;padding:6px;width:180px;height:180px"></canvas></div>
+          <p class="set-tip" style="word-break:break-all">密钥：<code id="totpSecret"></code></p>
+          <div class="set-row">
+            <input id="totpCodeInput" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码">
+            <button id="totpEnableBtn" type="button" data-i18n="totpEnable">确认开启</button>
+          </div>
+        </div>
+        <button id="totpSetupBtn" type="button" class="ghost-btn" style="width:100%;margin-top:8px" data-i18n="totpSetup">🔐 开启两步验证</button>
+        <div id="totpDisableBox" class="hidden" style="margin-top:8px">
+          <div class="set-row">
+            <input id="totpDisableCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="当前 6 位验证码">
+            <button id="totpDisableBtn" type="button" data-i18n="totpDisable">关闭两步验证</button>
+          </div>
+        </div>
+        <p id="totpTip" class="set-tip"></p>
+      </div>
     </div>
   </div>
 
@@ -532,15 +554,16 @@ body.solo-local #soloItems{display:flex}
 </div>
 
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
-<script src="i18n.js?v=20261223b"></script>
-<script src="lang-late.js?v=20261217g"></script>
+<script src="i18n.js?v=20261224a"></script>
+<script src="lang-late.js?v=20261224a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261222a"></script>
 <script src="pai-table.js?v=20261215a"></script>
 <script src="pai.js?v=20261215a"></script>
 <script src="solo-local.js?v=20261220g"></script>
 <script src="ai.js?v=20261220e"></script>
-<script src="game.js?v=20261223b"></script>
+<script src="qrcode-lib.js?v=20261224a"></script>
+<script src="game.js?v=20261224a"></script>
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>

@@ -565,12 +565,13 @@ function errMsg(r, fallback){
   return fb;
 }
 
-// 官方账号第二步：弹出邮箱验证码输入框。确定返回字符串，取消返回 null。
-function askOfficialCode(message, email){
+// 官方账号第二步：弹出验证码输入框。确定返回字符串，取消返回 null。
+function askOfficialCode(message, email, opts){
   return new Promise(function(resolve){
     var tx = function(k, fb){ var s = (typeof t === 'function') ? t(k) : k; return (s && s !== k) ? s : fb; };
-    var L = { title: tx('officialCodeTitle','Email code'),
-              tip: tx('needOfficialCode','A 6-digit code was sent to the official mailbox.'),
+    opts = opts || {};
+    var L = { title: opts.title || tx('officialCodeTitle','Email code'),
+              tip: opts.tip || tx('needOfficialCode','A 6-digit code was sent to the official mailbox.'),
               cancel: tx('cancel','Cancel'), ok: tx('ok','Confirm') };
     // 这个弹窗以前用了没定义的 en，官方登录一弹就抛 ReferenceError，
     // 被外层 catch 当成「网络错误」。语言判断统一在这里做。
@@ -680,6 +681,19 @@ async function doAuthAction(){
       const ru = await api('/api/official/code', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: c }) });
       if (!ru.ok){ $('authErr').textContent = errMsg(ru, t('officialCodeWrong')); return; }
       authToken = ru.token; authUser = ru.user;
+      localStorage.setItem('snakeToken', authToken);
+      localStorage.setItem('snakeUser', authUser);
+      enterLobby();
+      return;
+    }
+    // TOTP 两步验证：密码/邮箱验证码通过后再填验证器 App 的 6 位动态码
+    if (r && r.needTotp){
+      const tc = await askOfficialCode('', '', { title: tt('totpTitle','两步验证'), tip: tt('needTotp','请输入验证器 App 中的 6 位验证码') });
+      if (tc === null){ $('authErr').textContent = ''; return; }
+      if (!tc){ $('authErr').textContent = t('errNeedCode'); return; }
+      const rt = await api('/api/totp/verify', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: tc }) });
+      if (!rt.ok){ $('authErr').textContent = errMsg(rt, tt('totpWrong','验证码不对')); return; }
+      authToken = rt.token; authUser = rt.user;
       localStorage.setItem('snakeToken', authToken);
       localStorage.setItem('snakeUser', authUser);
       enterLobby();
@@ -854,6 +868,111 @@ async function loadPasskeyList(){
 })();
 // =================================================================
 
+// ================= TOTP 两步验证 =================
+function totpSetTip(msg, isErr){
+  const tip = $('totpTip');
+  if (!tip) return;
+  tip.textContent = msg || '';
+  tip.classList.toggle('err', !!isErr);
+}
+function paintTotpQr(text){
+  const cv = $('totpQr');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  try {
+    if (typeof qrcode !== 'function') throw new Error('qr lib missing');
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    const pad = 10;
+    const cell = Math.max(2, Math.floor((cv.width - pad * 2) / n));
+    const off = Math.floor((cv.width - cell * n) / 2);
+    ctx.fillStyle = '#000';
+    for (let r = 0; r < n; r++){
+      for (let c = 0; c < n; c++){
+        if (qr.isDark(r, c)) ctx.fillRect(off + c * cell, off + r * cell, cell, cell);
+      }
+    }
+  } catch (e) {
+    totpSetTip('二维码生成失败，请手动输入下方密钥', true);
+  }
+}
+async function loadTotpStatus(){
+  const status = $('totpStatus');
+  if (!status) return;
+  const setupBox = $('totpSetupBox'), disBox = $('totpDisableBox');
+  const setupBtn = $('totpSetupBtn'), group = $('totpGroup');
+  totpSetTip('');
+  if (!authUser || isGuestUser){
+    if (group) group.classList.add('hidden');
+    return;
+  }
+  if (group) group.classList.remove('hidden');
+  try {
+    const me = await api('/api/me');
+    if (!me || !me.ok) return;
+    if (me.totpEnabled){
+      status.textContent = tt('totpOn','已开启');
+      setupBox.classList.add('hidden');
+      disBox.classList.remove('hidden');
+      setupBtn.classList.add('hidden');
+    } else {
+      status.textContent = tt('totpOff','未开启');
+      disBox.classList.add('hidden');
+      setupBox.classList.add('hidden');
+      setupBtn.classList.remove('hidden');
+    }
+  } catch (e) {}
+}
+(function(){
+  const setupBtn = $('totpSetupBtn');
+  const enableBtn = $('totpEnableBtn');
+  const disableBtn = $('totpDisableBtn');
+  if (setupBtn) setupBtn.addEventListener('click', async () => {
+    totpSetTip('');
+    setupBtn.disabled = true;
+    try {
+      const r = await api('/api/totp/setup', { method:'POST', body: '{}' });
+      if (!r.ok){ totpSetTip(errMsg(r, tt('totpSetupFail','生成密钥失败')), true); return; }
+      $('totpSecret').textContent = r.secret || '';
+      paintTotpQr(r.uri || '');
+      $('totpSetupBox').classList.remove('hidden');
+      $('totpCodeInput').value = '';
+      $('totpCodeInput').focus();
+    } catch (e) { totpSetTip(t('networkError'), true); }
+    finally { setupBtn.disabled = false; }
+  });
+  if (enableBtn) enableBtn.addEventListener('click', async () => {
+    const code = $('totpCodeInput').value.replace(/[^0-9]/g, '');
+    if (code.length !== 6){ totpSetTip(tt('totpNeedCode','请输入 6 位验证码'), true); return; }
+    enableBtn.disabled = true;
+    try {
+      const r = await api('/api/totp/enable', { method:'POST', body: JSON.stringify({ code }) });
+      if (!r.ok){ totpSetTip(errMsg(r, tt('totpWrong','验证码不对')), true); return; }
+      await loadTotpStatus();
+      totpSetTip(tt('totpEnabledOk','两步验证已开启'), false);
+    } catch (e) { totpSetTip(t('networkError'), true); }
+    finally { enableBtn.disabled = false; }
+  });
+  if (disableBtn) disableBtn.addEventListener('click', async () => {
+    const code = $('totpDisableCode').value.replace(/[^0-9]/g, '');
+    if (code.length !== 6){ totpSetTip(tt('totpNeedCode','请输入 6 位验证码'), true); return; }
+    disableBtn.disabled = true;
+    try {
+      const r = await api('/api/totp/disable', { method:'POST', body: JSON.stringify({ code }) });
+      if (!r.ok){ totpSetTip(errMsg(r, tt('totpWrong','验证码不对')), true); return; }
+      $('totpDisableCode').value = '';
+      await loadTotpStatus();
+      totpSetTip(tt('totpDisabledOk','两步验证已关闭'), false);
+    } catch (e) { totpSetTip(t('networkError'), true); }
+    finally { disableBtn.disabled = false; }
+  });
+})();
+// =================================================================
+
 // ================= 道具背包 =================
 const BAG_META = {
   revive:  { icon:'💖', name:'复活卡' },
@@ -1012,6 +1131,21 @@ async function handleOauthReturn(){
   if (code){
     try {
       const r = await api('/api/oauth/exchange', { method:'POST', body: JSON.stringify({ code }) });
+      if (r && r.needTotp){
+        const tc = await askOfficialCode('', '', { title: tt('totpTitle','两步验证'), tip: tt('needTotp','请输入验证器 App 中的 6 位验证码') });
+        if (!tc){ showPanel('auth'); return false; }
+        const rt = await api('/api/totp/verify', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: tc }) });
+        if (rt && rt.ok && rt.token){
+          authToken = rt.token; authUser = rt.user; isGuestUser = false;
+          localStorage.setItem('snakeToken', authToken);
+          localStorage.setItem('snakeUser', authUser);
+          enterLobby();
+          return true;
+        }
+        showPanel('auth');
+        const e2 = $('authErr'); if (e2) e2.textContent = errMsg(rt, tt('totpWrong','验证码不对'));
+        return false;
+      }
       if (r && r.ok && r.token){
         authToken = r.token; authUser = r.user; isGuestUser = false;
         localStorage.setItem('snakeToken', authToken);
@@ -2015,6 +2149,7 @@ function openSettings(){
   if (rt){ rt.className = 'set-tip'; rt.textContent = ''; }
   pkTip('');
   loadPasskeyList();
+  loadTotpStatus();
   const ag = $('setAvGroup');
   if (ag) ag.classList.toggle('hidden', !!isGuestUser);
   const fg = $('setFrameGroup');

@@ -526,12 +526,13 @@ function errMsg(r, fallback){
   return fb;
 }
 
-// 官方账号第二步：弹出邮箱验证码输入框。确定返回字符串，取消返回 null。
-function askOfficialCode(message, email){
+// 官方账号第二步：弹出验证码输入框。确定返回字符串，取消返回 null。
+function askOfficialCode(message, email, opts){
   return new Promise(function(resolve){
     var tx = function(k, fb){ var s = (typeof t === 'function') ? t(k) : k; return (s && s !== k) ? s : fb; };
-    var L = { title: tx('officialCodeTitle','Email code'),
-              tip: tx('needOfficialCode','A 6-digit code was sent to the official mailbox.'),
+    opts = opts || {};
+    var L = { title: opts.title || tx('officialCodeTitle','Email code'),
+              tip: opts.tip || tx('needOfficialCode','A 6-digit code was sent to the official mailbox.'),
               cancel: tx('cancel','Cancel'), ok: tx('ok','Confirm') };
     // 这个弹窗以前用了没定义的 en，官方登录一弹就抛 ReferenceError，
     // 被外层 catch 当成「网络错误」。语言判断统一在这里做。
@@ -624,6 +625,15 @@ async function doAuth(){
     if (!lcode) { $('authErr').textContent = t('errNeedCode'); return; }
     try {
       const r = await api('/api/login-code', { method:'POST', body: JSON.stringify({ email: lemail, code: lcode, ...cap }) });
+      if (r && r.needTotp){
+        const tc = await askOfficialCode('', '', { title: tt('totpTitle','两步验证'), tip: tt('needTotp','请输入验证器 App 中的 6 位验证码') });
+        if (tc === null){ $('authErr').textContent = ''; return; }
+        if (!tc){ $('authErr').textContent = t('errNeedCode'); return; }
+        const rt = await api('/api/totp/verify', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: tc }) });
+        if (!rt.ok){ $('authErr').textContent = errMsg(rt, tt('totpWrong','验证码不对')); return; }
+        saveAuth(rt);
+        return;
+      }
       if (!r.ok){
         $('authErr').textContent = errMsg(r, t('opFailed'));
         hcReset();
@@ -653,6 +663,15 @@ async function doAuth(){
       const ru = await api('/api/official/code', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: c }) });
       if (!ru.ok){ $('authErr').textContent = errMsg(ru, t('officialCodeWrong')); return; }
       saveAuth(ru);
+      return;
+    }
+    if (r && r.needTotp){
+      const tc = await askOfficialCode('', '', { title: tt('totpTitle','两步验证'), tip: tt('needTotp','请输入验证器 App 中的 6 位验证码') });
+      if (tc === null){ $('authErr').textContent = ''; return; }
+      if (!tc){ $('authErr').textContent = t('errNeedCode'); return; }
+      const rt = await api('/api/totp/verify', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: tc }) });
+      if (!rt.ok){ $('authErr').textContent = errMsg(rt, tt('totpWrong','验证码不对')); return; }
+      saveAuth(rt);
       return;
     }
     if (!r.ok){

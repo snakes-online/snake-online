@@ -1544,6 +1544,49 @@
     if (!TRANSLATIONS[qk]) TRANSLATIONS[qk] = {};
     for (var qkey in PATCH13[qk]) TRANSLATIONS[qk][qkey] = PATCH13[qk][qkey]; }
 
+  // PATCH13B：TOTP 两步验证
+  var PATCH13B = {
+    'zh-CN': {
+      totpTitle:'两步验证（TOTP）',
+      totpHint:'用 Google Authenticator、1Password 等验证器 App 扫码绑定，登录时需要输入 6 位动态验证码。',
+      totpSetup:'🔐 开启两步验证', totpEnable:'确认开启', totpDisable:'关闭两步验证',
+      totpOn:'已开启', totpOff:'未开启',
+      needTotp:'请输入验证器 App 中的 6 位验证码',
+      totpWrong:'验证码不对', totpNeedCode:'请输入 6 位验证码',
+      totpExpired:'验证已过期，请重新登录', totpTooMany:'验证码错太多次了，请重新登录',
+      totpAlreadyOn:'两步验证已经开启', totpNoSetup:'请先生成两步验证密钥', totpNotOn:'两步验证还没开启',
+      totpSetupFail:'生成密钥失败', totpEnabledOk:'两步验证已开启', totpDisabledOk:'两步验证已关闭',
+      guestNoTotp:'游客不能开启两步验证，先注册账号'
+    },
+    'zh-TW': {
+      totpTitle:'兩步驗證（TOTP）',
+      totpHint:'用 Google Authenticator、1Password 等驗證器 App 掃碼綁定，登入時需要輸入 6 位動態驗證碼。',
+      totpSetup:'🔐 開啟兩步驗證', totpEnable:'確認開啟', totpDisable:'關閉兩步驗證',
+      totpOn:'已開啟', totpOff:'未開啟',
+      needTotp:'請輸入驗證器 App 中的 6 位驗證碼',
+      totpWrong:'驗證碼不對', totpNeedCode:'請輸入 6 位驗證碼',
+      totpExpired:'驗證已過期，請重新登入', totpTooMany:'驗證碼錯誤次數過多，請重新登入',
+      totpAlreadyOn:'兩步驗證已經開啟', totpNoSetup:'請先生成兩步驗證密鑰', totpNotOn:'兩步驗證還沒開啟',
+      totpSetupFail:'生成密鑰失敗', totpEnabledOk:'兩步驗證已開啟', totpDisabledOk:'兩步驗證已關閉',
+      guestNoTotp:'遊客不能開啟兩步驗證，先註冊帳號'
+    },
+    'en': {
+      totpTitle:'Two-factor authentication (TOTP)',
+      totpHint:'Scan with Google Authenticator, 1Password or another authenticator app. You will need a 6-digit code when signing in.',
+      totpSetup:'🔐 Enable two-factor authentication', totpEnable:'Confirm', totpDisable:'Disable two-factor authentication',
+      totpOn:'Enabled', totpOff:'Off',
+      needTotp:'Enter the 6-digit code from your authenticator app',
+      totpWrong:'Wrong code', totpNeedCode:'Enter the 6-digit code',
+      totpExpired:'Verification expired, please sign in again', totpTooMany:'Too many wrong attempts, please sign in again',
+      totpAlreadyOn:'Two-factor authentication is already enabled', totpNoSetup:'Generate a two-factor secret first', totpNotOn:'Two-factor authentication is not enabled',
+      totpSetupFail:'Could not generate a secret', totpEnabledOk:'Two-factor authentication enabled', totpDisabledOk:'Two-factor authentication disabled',
+      guestNoTotp:'Guests cannot enable two-factor authentication; register an account first'
+    }
+  };
+  for (var qbk in PATCH13B){ if (!Object.prototype.hasOwnProperty.call(PATCH13B, qbk)) continue;
+    if (!TRANSLATIONS[qbk]) TRANSLATIONS[qbk] = {};
+    for (var qbkey in PATCH13B[qbk]) TRANSLATIONS[qbk][qbkey] = PATCH13B[qbk][qbkey]; }
+
   // PATCH14：群组相关提示
   var PATCH14 = {
     'zh-CN': {

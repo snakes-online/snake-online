@@ -350,7 +350,7 @@ function loadUsers(){
   try {
     // x = 累计经验（每局得分累加，用来算等级）；老数据没有就按 0 算
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)) }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -561,7 +561,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0, tf:a.totpSecret||'', te:a.totpEnabled?1:0}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -1119,6 +1119,13 @@ async function handleOauth(req, res, urlPath){
       return sendJSON(res, 400, { ok:false, msg:'登录已过期，请重试', key:'oauthFail' });
     }
     oauthTickets.delete(code);
+    const a = accounts.get(t.user);
+    if (a && a.totpEnabled){
+      const ticket = crypto.randomBytes(18).toString('hex');
+      totpTickets.set(ticket, { u: t.user, exp: Date.now() + TOTP_TICKET_TTL, tries: 0 });
+      for (const [k, v] of totpTickets) if (v.exp < Date.now()) totpTickets.delete(k);
+      return sendJSON(res, 200, { ok:false, needTotp:true, ticket, msg:'请输入验证器 App 中的 6 位验证码', key:'needTotp' });
+    }
     const token = newToken(t.user, req);
 
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
@@ -1272,6 +1279,57 @@ function verifyPass(pass, salt, hash){
     return crypto.timingSafeEqual(Buffer.from(h), Buffer.from(hash));
   } catch { return false; }
 }
+
+// —— TOTP 两步验证（RFC 6238，兼容 Google Authenticator / 1Password）——
+const TOTP_B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function base32Encode(buf){
+  let bits = 0, value = 0, out = '';
+  for (const byte of buf){
+    value = (value << 8) | byte; bits += 8;
+    while (bits >= 5){ out += TOTP_B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += TOTP_B32[(value << (5 - bits)) & 31];
+  return out;
+}
+function base32Decode(s){
+  const clean = String(s || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0, value = 0; const out = [];
+  for (const ch of clean){
+    const idx = TOTP_B32.indexOf(ch);
+    if (idx < 0) continue;
+    value = (value << 5) | idx; bits += 5;
+    if (bits >= 8){ out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Buffer.from(out);
+}
+function totpCode(secret, step){
+  const key = base32Decode(secret);
+  const counter = Buffer.alloc(8);
+  counter.writeUInt32BE(Math.floor(step / 0x100000000), 0);
+  counter.writeUInt32BE(step >>> 0, 4);
+  const mac = crypto.createHmac('sha1', key).update(counter).digest();
+  const off = mac[mac.length - 1] & 0x0f;
+  const bin = ((mac[off] & 0x7f) << 24) | (mac[off + 1] << 16) | (mac[off + 2] << 8) | mac[off + 3];
+  return String(bin % 1000000).padStart(6, '0');
+}
+function verifyTotp(secret, token, window = 1){
+  const code = String(token || '').replace(/[^0-9]/g, '');
+  if (!secret || code.length !== 6) return false;
+  const step = Math.floor(Date.now() / 30000);
+  for (let d = -window; d <= window; d++){
+    const want = totpCode(secret, step + d);
+    try { if (crypto.timingSafeEqual(Buffer.from(code), Buffer.from(want))) return true; } catch {}
+  }
+  return false;
+}
+function newTotpSecret(){ return base32Encode(crypto.randomBytes(20)); }
+function totpUri(user, secret){
+  const issuer = 'Snake Online';
+  const label = issuer + ':' + user;
+  return 'otpauth://totp/' + encodeURIComponent(label) + '?secret=' + secret + '&issuer=' + encodeURIComponent(issuer) + '&algorithm=SHA1&digits=6&period=30';
+}
+const totpTickets = new Map(); // 一次性票据：密码/邮箱验证通过后，TOTP 通过才发令牌
+const TOTP_TICKET_TTL = 5 * 60 * 1000;
 
 // token 管理：Map<token, username>
 const tokens = new Map();
@@ -2460,6 +2518,13 @@ async function handleApi(req, res, urlPath){
     loginCodes.delete(email);
     const u = rec.u;
     if (!accounts.has(u)) return sendJSON(res, 404, {ok:false,msg:'这个邮箱还没有注册账号', key:'emailNotRegistered'});
+    const a = accounts.get(u);
+    if (a && a.totpEnabled){
+      const ticket = crypto.randomBytes(18).toString('hex');
+      totpTickets.set(ticket, { u, exp: Date.now() + TOTP_TICKET_TTL, tries: 0 });
+      for (const [k, v] of totpTickets) if (v.exp < Date.now()) totpTickets.delete(k);
+      return sendJSON(res, 200, {ok:false, needTotp:true, ticket, msg:'请输入验证器 App 中的 6 位验证码', key:'needTotp'});
+    }
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
     return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token)});
@@ -2540,6 +2605,12 @@ async function handleApi(req, res, urlPath){
         ok:false, needOfficialCode:true, ticket, email: OFFICIAL_EMAIL,
         msg:'验证码已发到官方邮箱，10 分钟内有效', key:'needOfficialCode'
       });
+    }
+    if (a.totpEnabled){
+      const ticket = crypto.randomBytes(18).toString('hex');
+      totpTickets.set(ticket, { u, exp: Date.now() + TOTP_TICKET_TTL, tries: 0 });
+      for (const [k, v] of totpTickets) if (v.exp < Date.now()) totpTickets.delete(k);
+      return sendJSON(res, 200, {ok:false, needTotp:true, ticket, msg:'请输入验证器 App 中的 6 位验证码', key:'needTotp'});
     }
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
@@ -2749,13 +2820,76 @@ async function handleApi(req, res, urlPath){
     a.fr = id; accounts.set(u, a); saveUsers();
     return sendJSON(res, 200, {ok:true, coins:a.coins||0, owned:ownedFramesOf(u,a), frame:id});
   }
+  // —— TOTP 两步验证（绑定 / 开启 / 关闭 / 登录第二步）——
+  if (req.method === 'POST' && urlPath === '/api/totp/setup'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客不能开启两步验证，先注册账号', key:'guestNoTotp'});
+    const a = accounts.get(u);
+    if (!a) return sendJSON(res, 404, {ok:false,msg:'账号不存在', key:'noAccount'});
+    if (a.totpEnabled) return sendJSON(res, 400, {ok:false,msg:'两步验证已经开启', key:'totpAlreadyOn'});
+    const secret = newTotpSecret();
+    a.totpSecret = secret;
+    a.totpEnabled = false;
+    saveUsers();
+    return sendJSON(res, 200, {ok:true, secret, uri: totpUri(u, secret)});
+  }
+  if (req.method === 'POST' && urlPath === '/api/totp/enable'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const a = accounts.get(u);
+    if (!a || !a.totpSecret) return sendJSON(res, 400, {ok:false,msg:'请先生成两步验证密钥', key:'totpNoSetup'});
+    if (a.totpEnabled) return sendJSON(res, 400, {ok:false,msg:'两步验证已经开启', key:'totpAlreadyOn'});
+    if (!verifyTotp(a.totpSecret, body.code)) return sendJSON(res, 400, {ok:false,msg:'验证码不对，检查一下验证器 App 的时间', key:'totpWrong'});
+    a.totpEnabled = true;
+    saveUsers();
+    return sendJSON(res, 200, {ok:true, totpEnabled:true});
+  }
+  if (req.method === 'POST' && urlPath === '/api/totp/disable'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const a = accounts.get(u);
+    if (!a || !a.totpEnabled) return sendJSON(res, 400, {ok:false,msg:'两步验证还没开启', key:'totpNotOn'});
+    if (!verifyTotp(a.totpSecret, body.code)) return sendJSON(res, 400, {ok:false,msg:'验证码不对', key:'totpWrong'});
+    a.totpEnabled = false;
+    a.totpSecret = '';
+    saveUsers();
+    return sendJSON(res, 200, {ok:true, totpEnabled:false});
+  }
+  if (req.method === 'POST' && urlPath === '/api/totp/verify'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const ticket = String(body.ticket || '').trim();
+    const rec = totpTickets.get(ticket);
+    if (!rec || rec.exp < Date.now()){
+      totpTickets.delete(ticket);
+      return sendJSON(res, 400, {ok:false,msg:'验证已过期，请重新登录', key:'totpExpired'});
+    }
+    if (rec.tries >= 5){
+      totpTickets.delete(ticket);
+      return sendJSON(res, 429, {ok:false,msg:'验证码错太多次了，请重新登录', key:'totpTooMany'});
+    }
+    const a = accounts.get(rec.u);
+    if (!a || !a.totpEnabled || !verifyTotp(a.totpSecret, body.code)){
+      rec.tries++;
+      return sendJSON(res, 400, {ok:false,msg:'验证码不对，还可以试 ' + (5 - rec.tries) + ' 次', key:'codeWrongLeft', args:{ n: 5 - rec.tries }});
+    }
+    totpTickets.delete(ticket);
+    const token = newToken(rec.u, req);
+    if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
+    return sendJSON(res, 200, {ok:true, token, user:rec.u, muteLeft: muteLeftOf(rec.u)}, {'Set-Cookie': authCookie(token)});
+  }
   if (req.method === 'GET' && urlPath === '/api/me'){
     const u = authFromReq(req);
     if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const score = leaderboard.find(x=>x.u===u);
     const meAcc = accounts.get(u) || {};
     const lvi = isGuest(u) ? { lv:0, xp:0, base:0, next:0 } : levelOfUser(u);
-    return sendJSON(res, 200, {ok:true, user:u, av: (meAcc.avp || avatarOf(u)), avPending: !!meAcc.avp, fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME, lv: lvi.lv, xp: lvi.xp, lvBase: lvi.base, lvNext: lvi.next});
+    return sendJSON(res, 200, {ok:true, user:u, av: (meAcc.avp || avatarOf(u)), avPending: !!meAcc.avp, fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME, lv: lvi.lv, xp: lvi.xp, lvBase: lvi.base, lvNext: lvi.next, totpEnabled: !!meAcc.totpEnabled});
   }
   // —— 皮肤商店 / 签到 / 金币 ——
   if (req.method === 'GET' && urlPath === '/api/shop'){
