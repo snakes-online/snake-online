@@ -1793,7 +1793,7 @@ function startSolo(diff){
     onState: (msg) => onState(msg),
     onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }
   });
-  renderSoloItems(); updateSoloBest();
+  renderSoloItems(); updateSoloBest(); syncPauseUI();
 }
 function startCampaign(){
   if (!window.Solo){ showToast('闯关模式需要本地单人模块'); return; }
@@ -1822,7 +1822,7 @@ function startCampaign(){
     onState: (msg) => onState(msg),
     onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }
   });
-  updateSoloBest();
+  updateSoloBest(); syncPauseUI();
 }
 function leaveLocalSolo(){
   if (window.Solo) Solo.stop();
@@ -1847,7 +1847,42 @@ function leaveLocalSolo(){
   // 地址栏也要跟着回大厅：之前调的是不存在的 Router.panel，本地单人局退出后一直停在 /play/room/onlyme
   if (window.Router){ if (Router.left) Router.left(); else if (Router.panel) Router.panel('lobby'); }
   updateSoloBest();
+  syncPauseUI();
 }
+
+// —— 单人模式暂停 ——
+function canPauseNow(){
+  if (!localSolo || !window.Solo) return false;
+  const ov = $('pauseOverlay');
+  if (!ov) return false;
+  const hidden = (id) => { const el = $(id); return !el || el.classList.contains('hidden'); };
+  return hidden('menu') && hidden('dead') && hidden('campaignComplete');
+}
+function syncPauseUI(){
+  const paused = !!(localSolo && window.Solo && Solo.isPaused && Solo.isPaused());
+  const ov = $('pauseOverlay');
+  if (ov) ov.classList.toggle('hidden', !paused);
+  const btn = $('pauseBtn');
+  if (btn) btn.textContent = paused ? t('resume') : t('pauseBtn');
+  document.body.classList.toggle('solo-paused', paused);
+}
+function togglePause(){
+  if (!localSolo || !window.Solo) return;
+  if (Solo.isPaused()) {
+    Solo.resume();
+  } else {
+    if (!canPauseNow()) return;
+    Solo.pause();
+  }
+  syncPauseUI();
+}
+function resumeSolo(){
+  if (localSolo && window.Solo && Solo.isPaused()) Solo.resume();
+  syncPauseUI();
+}
+if ($('pauseBtn')) $('pauseBtn').addEventListener('click', togglePause);
+if ($('resumeBtn')) $('resumeBtn').addEventListener('click', resumeSolo);
+if ($('pauseLeaveBtn')) $('pauseLeaveBtn').addEventListener('click', () => { leaveLocalSolo(); });
 window.startSolo = startSolo;
 window.startCampaign = startCampaign;
 
@@ -2378,6 +2413,7 @@ $('resetPassBtn').addEventListener('click', async () => {
 const KEYMAP = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
   w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right' };
 function sendDir(dir){
+  if (localSolo && window.Solo && Solo.isPaused && Solo.isPaused()) return;
   // 愚人节：上→下、下→上、左→右、右→左（神圣的反转只作用于玩家输入）
   if (window.Festive && Festive.dir) dir = Festive.dir(dir);
   // 闯关模式：逐格移动，不走经典模式的转向队列和反向过滤
@@ -2399,8 +2435,15 @@ window.addEventListener('keydown', e => {
   const tag = (el && el.tagName) || '';
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (el && el.isContentEditable)) return;
   if (!wsPlayerId) return;
-  if (e.key === ' ') { if (!campaignActive) doRespawn(); e.preventDefault(); return; }
-  if (e.key === 'Escape') { $('leaveBtn').click(); return; }
+  if (localSolo && (e.key === 'p' || e.key === 'P')) { e.preventDefault(); togglePause(); return; }
+  if (e.key === ' ') {
+    if (localSolo && window.Solo && Solo.isPaused && Solo.isPaused()) { e.preventDefault(); resumeSolo(); return; }
+    if (!campaignActive) doRespawn(); e.preventDefault(); return;
+  }
+  if (e.key === 'Escape') {
+    if (localSolo) { e.preventDefault(); if ((window.Solo && Solo.isPaused && Solo.isPaused()) || canPauseNow()) togglePause(); return; }
+    $('leaveBtn').click(); return;
+  }
   const d = KEYMAP[e.key]; if (d) { sendDir(d); e.preventDefault(); }
 });
 

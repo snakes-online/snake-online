@@ -1311,7 +1311,7 @@ function startSolo(diff){
     onState: (msg) => onState(msg),
     onChat: (msg) => { if (currentPanel === 'game') appendRoomChat(msg); }   // 手机版函数叫 appendRoomChat，之前写错名，start 直接抛错、单人局根本不走拍
   });
-  renderSoloItems(); updateSoloBest();
+  renderSoloItems(); updateSoloBest(); syncPauseUI();
 }
 function startCampaign(){
   if (!window.Solo){ showToast('闯关模式需要本地单人模块'); return; }
@@ -1340,7 +1340,7 @@ function startCampaign(){
     onState: (msg) => onState(msg),
     onChat: (msg) => { if (currentPanel === 'game') appendRoomChat(msg); }
   });
-  updateSoloBest();
+  updateSoloBest(); syncPauseUI();
 }
 function leaveLocalSolo(){
   if (window.Solo) Solo.stop();
@@ -1361,7 +1361,37 @@ function leaveLocalSolo(){
   refreshRooms();
   if (window.Router) Router.left();
   updateSoloBest();
+  syncPauseUI();
 }
+
+// —— 单人模式暂停 ——
+function canPauseNow(){
+  if (!localSolo || !window.Solo) return false;
+  if (!$('pauseOverlay')) return false;
+  const hidden = (id) => { const el = $(id); return !el || el.classList.contains('hidden'); };
+  return hidden('menu') && hidden('dead') && hidden('campaignComplete');
+}
+function syncPauseUI(){
+  const paused = !!(localSolo && window.Solo && Solo.isPaused && Solo.isPaused());
+  const ov = $('pauseOverlay');
+  if (ov) ov.classList.toggle('hidden', !paused);
+  const btn = $('pauseBtn');
+  if (btn) btn.textContent = paused ? t('resume') : t('pauseBtn');
+  document.body.classList.toggle('solo-paused', paused);
+}
+function togglePause(){
+  if (!localSolo || !window.Solo) return;
+  if (Solo.isPaused()) Solo.resume();
+  else { if (!canPauseNow()) return; Solo.pause(); }
+  syncPauseUI();
+}
+function resumeSolo(){
+  if (localSolo && window.Solo && Solo.isPaused()) Solo.resume();
+  syncPauseUI();
+}
+if ($('pauseBtn')) $('pauseBtn').addEventListener('click', togglePause);
+if ($('resumeBtn')) $('resumeBtn').addEventListener('click', resumeSolo);
+if ($('pauseLeaveBtn')) $('pauseLeaveBtn').addEventListener('click', () => { leaveLocalSolo(); });
 window.startSolo = startSolo;
 window.startCampaign = startCampaign;
 
@@ -1550,6 +1580,7 @@ $('respawnBtn').addEventListener('click', doRespawn);
 // 注意：手机版之前漏了这个函数，方向键一点就抛 ReferenceError，看起来像"按键没反应"
 const OPPOSITE_DIR = { up:'down', down:'up', left:'right', right:'left' };
 function sendDir(dir){
+  if (localSolo && window.Solo && Solo.isPaused && Solo.isPaused()) return;
   // 愚人节：上→下、下→上、左→右、右→左（神圣的反转只作用于玩家输入）
   if (window.Festive && Festive.dir) dir = Festive.dir(dir);
   // 闯关模式：逐格移动，不走经典模式的转向队列和反向过滤

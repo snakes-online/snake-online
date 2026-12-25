@@ -30,6 +30,9 @@ body.solo-local #soloItems{display:flex}
   box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #soloItems .solo-item b{font-size:13px;font-weight:600;color:#9fb0ff}
 #soloItems .solo-item[disabled]{opacity:.42;cursor:not-allowed}
+body:not(.solo-local) #pauseBtn{display:none !important}
+#pauseBtn{cursor:pointer;color:var(--text);font-family:inherit}
+#pauseOverlay .panel{max-width:340px}
 </style>
 </head>
 <body>
@@ -435,6 +438,7 @@ body.solo-local #soloItems{display:flex}
       <div id="topbar">
         <div class="brand"><span data-i18n="appTitle">🐍 多人贪吃蛇</span> · <span id="curRoomName" data-i18n="roomWord">房间</span></div>
         <div id="hud">
+          <button id="pauseBtn" class="hud-item pause-btn" type="button" data-i18n="pauseBtn">⏸ 暂停</button>
           <span id="myScore" class="hud-item">得分 0</span>
           <span id="online" class="hud-item">在线 0 人</span>
           <span id="ping" class="hud-item">延迟 -</span>
@@ -492,6 +496,18 @@ body.solo-local #soloItems{display:flex}
             <div class="cc-btns">
               <button id="ccRestart" data-i18n="campaignRestart">再闯一次</button>
               <button id="ccLobby" class="ghost-btn" data-i18n="campaignLobby">返回大厅</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 单人模式暂停 -->
+        <div id="pauseOverlay" class="overlay hidden">
+          <div class="panel small">
+            <h2 data-i18n="pausedTitle">已暂停</h2>
+            <p class="sub" data-i18n="pausedSub">单人模式已暂停，蛇不会继续移动。</p>
+            <div class="cc-btns">
+              <button id="resumeBtn" data-i18n="resume">继续游戏</button>
+              <button id="pauseLeaveBtn" class="ghost-btn" data-i18n="backLobby">返回大厅</button>
             </div>
           </div>
         </div>
@@ -555,15 +571,15 @@ body.solo-local #soloItems{display:flex}
 
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
 <script src="i18n.js?v=20261224a"></script>
-<script src="lang-late.js?v=20261224a"></script>
+<script src="lang-late.js?v=20261225a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261222a"></script>
 <script src="pai-table.js?v=20261215a"></script>
 <script src="pai.js?v=20261215a"></script>
-<script src="solo-local.js?v=20261220g"></script>
+<script src="solo-local.js?v=20261225a"></script>
 <script src="ai.js?v=20261220e"></script>
 <script src="qrcode-lib.js?v=20261224a"></script>
-<script src="game.js?v=20261224a"></script>
+<script src="game.js?v=20261225a"></script>
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>

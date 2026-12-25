@@ -301,7 +301,7 @@
 
   // 每一步：AI 决策 → 转向 → 算新头 → 判死 → 吃/长 → 补食物 → 出状态
   function step() {
-    if (!S) return;
+    if (!S || S.paused) return;
     S.tick++;
 
     for (const p of S.players) {
@@ -490,7 +490,8 @@
       mode: 'campaign', diff: 'campaign', tickMs: 120, tick: 0, foods: [],
       players: [], playerMap: new Map(), assist: false,
       onState: o.onState || null, onChat: o.onChat || null,
-      timer: null, campTimer: null, inv: {}, used: new Set(), won: false
+      timer: null, campTimer: null, inv: {}, used: new Set(), won: false,
+      paused: false, pausedAt: 0, warpRemain: null
     };
     const campTotal = CAMPAIGN_LEVELS.reduce((n, lv) => n + lv.rows.join('').split('*').length - 1, 0);
     S.camp = {
@@ -549,8 +550,37 @@
     if (S.onState) S.onState(snapshot());
   }
 
+  function scheduleWarpAdvance(C, delay) {
+    if (!S) return;
+    if (S.campTimer) clearTimeout(S.campTimer);
+    S.campTimer = setTimeout(() => {
+      if (!S || S.mode !== 'campaign' || S.camp !== C) return;
+      S.campTimer = null;
+      S.warpRemain = null;
+      const p = S.me;
+      if (C.level >= CAMPAIGN_LEVELS.length - 1) {
+        C.warp = null;
+        S.won = true;
+        const b = bestGet('campaign');
+        if (p.score > b) bestSet('campaign', p.score);
+        campSaveClear();
+        emitChat('🏆 全部通关！总分 ' + p.score, 'campaignWin', { n: p.score });
+        if (S.onState) S.onState(snapshot());
+        return;
+      }
+      loadCampLevel(C, C.level + 1);
+      p.body = [{ x: C.start.x, y: C.start.y }];
+      p.dir = 'right';
+      p.alive = true;
+      p.seq++;
+      campSaveWrite();
+      if (S.onState) S.onState(snapshot());
+      emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: campChatName(C), nameZh: C.name, nameEn: C.nameEn || C.name });
+    }, delay);
+  }
+
   function campaignMove(d) {
-    if (!S || S.mode !== 'campaign' || S.won) return;
+    if (!S || S.mode !== 'campaign' || S.won || S.paused) return;
     const C = S.camp;
     const now = performance.now();
     if (C.warp || now - C.lastMoveAt < 68) return;
@@ -605,29 +635,7 @@
     if (onPortal) {
       C.warp = { startedAt: now, duration: 1100, x: nx, y: ny };
       if (S.onState) S.onState(snapshot());
-      if (S.campTimer) clearTimeout(S.campTimer);
-      S.campTimer = setTimeout(() => {
-        if (!S || S.mode !== 'campaign' || S.camp !== C) return;
-        S.campTimer = null;
-        if (C.level >= CAMPAIGN_LEVELS.length - 1) {
-          C.warp = null;
-          S.won = true;
-          const b = bestGet('campaign');
-          if (p.score > b) bestSet('campaign', p.score);
-          campSaveClear();
-          emitChat('🏆 全部通关！总分 ' + p.score, 'campaignWin', { n: p.score });
-          if (S.onState) S.onState(snapshot());
-          return;
-        }
-        loadCampLevel(C, C.level + 1);
-        p.body = [{ x: C.start.x, y: C.start.y }];
-        p.dir = 'right';
-        p.alive = true;
-        p.seq++;
-        campSaveWrite();
-        if (S.onState) S.onState(snapshot());
-        emitChat('🌀 进入第 ' + (C.level + 1) + ' 关 · ' + C.name, 'campaignLevel', { n: C.level + 1, name: campChatName(C), nameZh: C.name, nameEn: C.nameEn || C.name });
-      }, 1100);
+      scheduleWarpAdvance(C, 1100);
       return;
     }
     campSaveWrite();
@@ -644,7 +652,8 @@
     S = {
       diff, tickMs: Math.max(50, Math.min(500, Number(o.tickMs) || 150)),
       tick: 0, foods: [], players: [], playerMap: new Map(), assist: !!assistWanted,
-      onState: o.onState || null, onChat: o.onChat || null, timer: null
+      onState: o.onState || null, onChat: o.onChat || null, timer: null,
+      paused: false, pausedAt: 0
     };
 
     const me = {
@@ -689,7 +698,7 @@
   }
 
   function dir(d) {
-    if (!S || !S.me) return;
+    if (!S || !S.me || S.paused) return;
     if (S.mode === 'campaign') { campaignMove(d); return; }
     const p = S.me;
     if (!p.alive || !DIRS[d]) return;
@@ -701,7 +710,7 @@
   }
 
   function respawn() {
-    if (!S || !S.me || S.me.alive || S.mode === 'campaign') return;
+    if (!S || S.paused || !S.me || S.me.alive || S.mode === 'campaign') return;
     resetPlayer(S.me);
     S.used = new Set();
     if (S.onState) S.onState(snapshot());
@@ -710,7 +719,7 @@
   // 用道具：规则照着服务器的意思来（每条命每种只能用一次），但只在本地生效
   const ITEM_TEXT = { revive: 'soloItemRevive', speed: 'soloItemSpeed', through: 'soloItemThrough' };
   function useItem(sku) {
-    if (!S || !S.me) return { ok: false, key: 'notInRoom' };
+    if (!S || S.paused || !S.me) return { ok: false, key: 'notInRoom' };
     if (S.mode === 'campaign') return { ok: false, key: 'noItem' };
     if (!Object.prototype.hasOwnProperty.call(S.inv, sku)) return { ok: false, key: 'noItem' };
     const p = S.me;
@@ -731,6 +740,50 @@
     if (S.onChat) S.onChat({ t: 'chat', from: S.me.name, sys: 0, text: String(text).slice(0, 200) });
   }
 
+  function pause() {
+    if (!S || S.paused) return false;
+    S.paused = true;
+    S.pausedAt = Date.now();
+    if (S.mode === 'campaign') {
+      const C = S.camp;
+      if (C && C.warp && S.campTimer) {
+        S.warpRemain = Math.max(0, C.warp.duration - (performance.now() - C.warp.startedAt));
+        clearTimeout(S.campTimer);
+        S.campTimer = null;
+      }
+    } else if (S.timer) {
+      clearInterval(S.timer);
+      S.timer = null;
+    }
+    return true;
+  }
+
+  function resume() {
+    if (!S || !S.paused) return false;
+    S.paused = false;
+    if (S.mode === 'campaign') {
+      const C = S.camp;
+      if (C && C.warp && S.warpRemain != null) {
+        const remain = Math.max(0, S.warpRemain);
+        S.warpRemain = null;
+        C.warp.startedAt = performance.now() - (C.warp.duration - remain);
+        scheduleWarpAdvance(C, remain);
+      }
+      return true;
+    }
+    const delta = Date.now() - (S.pausedAt || Date.now());
+    for (const p of S.players) if (p.botRespawnAt) p.botRespawnAt += delta;
+    S.pausedAt = 0;
+    if (!S.timer) S.timer = setInterval(step, S.tickMs);
+    return true;
+  }
+
+  function togglePause() {
+    if (!S) return false;
+    if (S.paused) { resume(); return false; }
+    pause(); return true;
+  }
+
   function setSpeed(ms) {
     if (!S) return;
     const v = Math.max(50, Math.min(500, Math.round(Number(ms) || 150)));
@@ -746,6 +799,7 @@
 
   window.Solo = {
     start, stop, dir, respawn, chat, setSpeed, useItem, setAssist,
+    pause, resume, togglePause, isPaused: () => !!(S && S.paused),
     clearCampaignSave: campSaveClear,
     assist: () => !!(S && S.mode !== 'campaign' && S.assist),
     inv: () => (S ? Object.assign({}, S.inv) : null),

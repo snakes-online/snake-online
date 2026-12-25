@@ -1362,3 +1362,24 @@
     try { window.applyI18n(document); } catch (e) {}
   }
 })();
+
+/* 补丁 15：单人模式暂停 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { pauseBtn:'⏸ Pause', pausedTitle:'Paused', pausedSub:'Single-player is paused. The snake will not move.', resume:'Resume', backLobby:'Back to lobby' },
+    'zh-CN': { pauseBtn:'⏸ 暂停', pausedTitle:'已暂停', pausedSub:'单人模式已暂停，蛇不会继续移动。', resume:'继续游戏', backLobby:'返回大厅' },
+    'zh-TW': { pauseBtn:'⏸ 暫停', pausedTitle:'已暫停', pausedSub:'單人模式已暫停，蛇不會繼續移動。', resume:'繼續遊戲', backLobby:'返回大廳' },
+    'ja': { pauseBtn:'⏸ 一時停止', pausedTitle:'一時停止中', pausedSub:'ソロモードは一時停止中です。ヘビは動きません。', resume:'再開', backLobby:'ロビーに戻る' },
+    'ko': { pauseBtn:'⏸ 일시정지', pausedTitle:'일시정지됨', pausedSub:'싱글 플레이가 일시정지되었습니다. 뱀이 움직이지 않습니다.', resume:'계속하기', backLobby:'로비로 돌아가기' },
+    'ru': { pauseBtn:'⏸ Пауза', pausedTitle:'Пауза', pausedSub:'Одиночная игра на паузе. Змейка не двигается.', resume:'Продолжить', backLobby:'В лобби' },
+    'de': { pauseBtn:'⏸ Pause', pausedTitle:'Pausiert', pausedSub:'Einzelspieler ist pausiert. Die Schlange bewegt sich nicht.', resume:'Weiter', backLobby:'Zur Lobby' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();
