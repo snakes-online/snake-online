@@ -190,6 +190,8 @@ class App:
         self.room_rows = ROWS
         self.ping_ms: Optional[int] = None
         self.last_ping_at = 0.0
+        self.last_pong_at = 0.0
+        self.ping_pending: dict = {}
         self.next_tick = 0.0
         self.prev_me_alive = True
         self.prev_won = False
@@ -290,9 +292,13 @@ class App:
             self.handle_net(msg)
         if self.screen == "game" and self.game_kind == "online" and self.net.alive:
             now = time.time()
-            if now - self.last_ping_at > 3:
+            if now - self.last_ping_at > 1.0:
                 self.last_ping_at = now
-                self.net.send({"t": "ping", "ts": int(now * 1000)})
+                ts = int(now * 1000)
+                self.ping_pending[ts] = time.monotonic()
+                for old_ts in [x for x in self.ping_pending if now - x / 1000 > 12]:
+                    self.ping_pending.pop(old_ts, None)
+                self.net.send({"t": "ping", "ts": ts})
 
     def append_lobby(self, line: str) -> None:
         self.lobby_chat.append(line)
@@ -338,6 +344,10 @@ class App:
             self.tick_ms = int(m.get("tickMs") or 120)
             self.online_state = None
             self.inventory = {}
+            self.ping_ms = None
+            self.last_ping_at = 0.0
+            self.last_pong_at = 0.0
+            self.ping_pending.clear()
             self.game_kind = "online"
             self.offline = None
             self.campaign = None
@@ -383,7 +393,12 @@ class App:
         if t == "pong":
             ts = m.get("ts")
             if isinstance(ts, (int, float)):
-                self.ping_ms = max(0, int(time.time() * 1000 - ts))
+                sent = self.ping_pending.pop(int(ts), None)
+                if sent is not None:
+                    self.ping_ms = max(0, int((time.monotonic() - sent) * 1000))
+                else:
+                    self.ping_ms = max(0, int(time.time() * 1000 - ts))
+                self.last_pong_at = time.monotonic()
             return
 
     def save_auth(self) -> None:
@@ -1231,7 +1246,10 @@ class App:
         else:
             title = f"🐍 {self.room_name or '房间'}"
             if self.ping_ms is not None:
-                title += f" · ping {self.ping_ms}ms"
+                if self.last_pong_at and time.monotonic() - self.last_pong_at > 5:
+                    title += " · 网络卡顿"
+                else:
+                    title += f" · ping {self.ping_ms}ms"
             title += f" · {self.tick_ms}ms/拍"
         put(s, 0, 1, fit_text(title, max_x - 2), p.attr(curses.COLOR_CYAN, bold=True))
 

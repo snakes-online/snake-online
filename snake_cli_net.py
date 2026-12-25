@@ -9,7 +9,9 @@ import queue
 import socket
 import ssl
 import struct
+import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -90,10 +92,12 @@ class WS:
     """够用的 WebSocket 客户端：文本帧 + 掩码 + ping/pong + 分片拼接。"""
 
     def __init__(self, host: str = HOST, path: str = "/", timeout: int = 15,
-                 port=None, tls=None):
+                 port=None, tls=None, connect_ip=None):
         port = PORT if port is None else port
         tls = TLS if tls is None else tls
-        raw = socket.create_connection((host, port), timeout=timeout)
+        addr = connect_ip or host
+        raw = socket.create_connection((addr, port), timeout=timeout)
+        self.ip = raw.getpeername()[0]
         if tls:
             self.sock = ssl_context().wrap_socket(raw, server_hostname=host)
         else:
@@ -214,6 +218,146 @@ class WS:
             pass
 
 
+_WS_IP = None
+ROUTE_FILE = os.path.expanduser("~/.snake-online-cli-route.json")
+
+
+def _resolve_ws_ips():
+    if HOST in ("localhost", "127.0.0.1", "::1"):
+        return []
+    try:
+        socket.inet_aton(HOST)
+        return []
+    except OSError:
+        pass
+    try:
+        infos = socket.getaddrinfo(HOST, PORT, type=socket.SOCK_STREAM)
+    except OSError:
+        return []
+    out = []
+    for info in infos:
+        ip = info[4][0]
+        if ip not in out and ":" not in ip:
+            out.append(ip)
+    return out
+
+
+def _read_route_cache():
+    try:
+        cfg = json.loads(open(ROUTE_FILE, encoding="utf-8").read())
+        if cfg.get("host") == HOST and cfg.get("ip") and time.time() - cfg.get("at", 0) < 86400:
+            return cfg["ip"]
+    except Exception:
+        pass
+    return None
+
+
+def _write_route_cache(ip: str) -> None:
+    try:
+        with open(ROUTE_FILE, "w", encoding="utf-8") as f:
+            json.dump({"host": HOST, "ip": ip, "at": time.time()}, f)
+    except OSError:
+        pass
+
+
+def _probe_ws_ip(ip: str, token: str):
+    """用真实鉴权 + 两次 list_rooms 往返测一个 IP，避免 DNS 挑到慢线路。"""
+    ws = None
+    try:
+        t0 = time.monotonic()
+        ws = WS(connect_ip=ip, timeout=2.0)
+        ws.sock.settimeout(2.0)
+        ws.send({"t": "auth", "token": token})
+        auth_ms = None
+        end = time.monotonic() + 2.5
+        while time.monotonic() < end:
+            try:
+                m = json.loads(ws.recv())
+            except Exception:
+                return None
+            if m.get("t") == "auth_ok":
+                auth_ms = (time.monotonic() - t0) * 1000
+                break
+            if m.get("t") == "auth_fail":
+                return None
+        if auth_ms is None:
+            return None
+        lats = []
+        for _ in range(2):
+            t = time.monotonic()
+            ws.send({"t": "list_rooms"})
+            end = time.monotonic() + 1.2
+            got = None
+            while time.monotonic() < end:
+                try:
+                    m = json.loads(ws.recv())
+                except Exception:
+                    return None
+                if m.get("t") == "rooms":
+                    got = (time.monotonic() - t) * 1000
+                    break
+            if got is None:
+                return None
+            lats.append(got)
+            time.sleep(0.03)
+        lats.sort()
+        return (lats[-1] + auth_ms * 0.15, ip)
+    except Exception:
+        return None
+    finally:
+        if ws:
+            try:
+                ws.close()
+            except Exception:
+                pass
+
+
+def choose_ws_ip(token: str, allow_cache: bool = True):
+    """给 WebSocket 选延迟最低的解析 IP；只有多 IP 域名才探测，结果缓存一天。"""
+    global _WS_IP
+    forced = os.environ.get("SNAKECLI_WS_IP")
+    if forced:
+        return forced
+    if _WS_IP is not None:
+        return _WS_IP or None
+    if os.environ.get("SNAKECLI_NO_PROBE") == "1" or not token:
+        _WS_IP = ""
+        return None
+    if allow_cache:
+        cached = _read_route_cache()
+        if cached:
+            _WS_IP = cached
+            return cached
+    ips = _resolve_ws_ips()
+    if len(ips) <= 1:
+        _WS_IP = ips[0] if ips else ""
+        return _WS_IP or None
+    from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FTimeout
+    ex = ThreadPoolExecutor(max_workers=min(6, len(ips)))
+    futs = [ex.submit(_probe_ws_ip, ip, token) for ip in ips]
+    results = []
+    try:
+        for f in as_completed(futs, timeout=3.2):
+            try:
+                r = f.result()
+            except Exception:
+                r = None
+            if r:
+                results.append(r)
+    except FTimeout:
+        pass
+    ex.shutdown(wait=False, cancel_futures=True)
+    if not results:
+        _WS_IP = ""
+        return None
+    results.sort()
+    _WS_IP = results[0][1]
+    _write_route_cache(_WS_IP)
+    if os.environ.get("SNAKECLI_DEBUG") == "1":
+        print("WS 路由:", [(ip, round(sc)) for sc, ip in results], "->", _WS_IP, file=sys.stderr, flush=True)
+    return _WS_IP
+
+
 class Net:
     def __init__(self):
         self.ws = None
@@ -225,7 +369,20 @@ class Net:
 
     def connect(self, token: str, user=None) -> None:
         self.close()
-        self.ws = WS()
+        ip = choose_ws_ip(token)
+        try:
+            self.ws = WS(connect_ip=ip)
+        except Exception:
+            if not ip:
+                raise
+            global _WS_IP
+            _WS_IP = None
+            try:
+                os.remove(ROUTE_FILE)
+            except OSError:
+                pass
+            self.ws = WS(connect_ip=choose_ws_ip(token, allow_cache=False))
+        self.ip = getattr(self.ws, "ip", ip)
         self.token = token
         self.user = user
         self.alive = True
