@@ -245,7 +245,7 @@ def _resolve_ws_ips():
 def _read_route_cache():
     try:
         cfg = json.loads(open(ROUTE_FILE, encoding="utf-8").read())
-        if cfg.get("host") == HOST and cfg.get("ip") and time.time() - cfg.get("at", 0) < 86400:
+        if cfg.get("host") == HOST and cfg.get("ip") and time.time() - cfg.get("at", 0) < 3600:
             return cfg["ip"]
     except Exception:
         pass
@@ -337,7 +337,7 @@ def choose_ws_ip(token: str, allow_cache: bool = True):
     futs = [ex.submit(_probe_ws_ip, ip, token) for ip in ips]
     results = []
     try:
-        for f in as_completed(futs, timeout=3.2):
+        for f in as_completed(futs, timeout=2.8):
             try:
                 r = f.result()
             except Exception:
