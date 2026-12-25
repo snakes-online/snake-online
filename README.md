@@ -28,6 +28,18 @@ Listens on port `8180` by default; open <http://localhost:8180>. Override with `
 
 Players on the same Wi-Fi can use `http://<your-lan-ip>:8180`.
 
+### Terminal CLI
+
+A zero-dependency single-player version for the terminal (macOS / Linux, Python 3.10+):
+
+```bash
+python3 snake-cli.py
+python3 snake-cli.py --speed hard --width 42 --height 28
+python3 snake-cli.py --self-test
+```
+
+Arrow keys / WASD move, `P` or Space pauses, `R` restarts, `Q` quits. High scores are stored in `~/.snake-online-cli.json`.
+
 Status page: `/status` (alias `/verify-status`). Scheduled maintenance runs every 6 hours for 10 minutes by default: new page visits see the maintenance page, while games already in progress (WebSocket connections) and APIs keep working. In the admin console's **Maintenance** tab, an admin can start a one-off 10-minute maintenance window at any time or stop any active maintenance immediately. The status page supports all 75 languages from `dist/i18n.js` (via `dist/status-i18n.js`), detects the language from `/xx/status`, `?lang=`, `snakeLang` or the browser, and shows a second language (English/Chinese) below the primary one. Configure with `MAINTENANCE_ENABLED=0`, `MAINTENANCE_EVERY_MIN`, `MAINTENANCE_LAST_SEC`, `MAINTENANCE_OFFSET_MIN`.
 
 > For public access, [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) works well: `tailscale funnel --bg 8180`
