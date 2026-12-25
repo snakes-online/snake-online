@@ -472,8 +472,16 @@ def main(argv=None) -> int:
     if args.width > 200 or args.height > 100:
         parser.error("地图太大：宽度最多 200，高度最多 100")
 
-    if not sys.stdout.isatty():
-        print("请直接在交互式终端里运行：python3 snake-cli.py", file=sys.stderr)
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print("这个 CLI 需要交互式终端（stdin/stdout 都必须是终端）。", file=sys.stderr)
+        print("请在 Terminal.app / iTerm2 里进入项目目录运行：", file=sys.stderr)
+        print("  cd /Users/niemac13/snake-online && python3 snake-cli.py", file=sys.stderr)
+        print("如果你是在编辑器的“运行/输出”面板里点的按钮，那里没有终端输入，请改用系统终端。", file=sys.stderr)
+        return 2
+
+    term = os.environ.get("TERM", "")
+    if not term or term == "dumb":
+        print(f"当前终端类型 TERM={term!r} 不支持交互控制，请换用 Terminal.app / iTerm2。", file=sys.stderr)
         return 2
 
     try:
@@ -486,6 +494,13 @@ def main(argv=None) -> int:
         return curses.wrapper(run_curses, args)
     except KeyboardInterrupt:
         return 130
+    except curses.error as exc:
+        print(f"终端初始化失败：{exc}", file=sys.stderr)
+        print("请在 Terminal.app / iTerm2 中直接运行：python3 snake-cli.py", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"终端读写失败：{exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
