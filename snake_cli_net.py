@@ -20,6 +20,45 @@ BASE = os.environ.get("SNAKECLI_BASE", ("https://" if TLS else "http://") + HOST
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36")
 
+_SSL_CTX = None
+
+
+def ssl_context():
+    """带系统 CA 兜底的 SSL 上下文：python.org 的 macOS 版常没装证书，会导致 CERTIFICATE_VERIFY_FAILED。"""
+    global _SSL_CTX
+    if _SSL_CTX is not None:
+        return _SSL_CTX
+    if os.environ.get("SNAKECLI_INSECURE") == "1":
+        _SSL_CTX = ssl._create_unverified_context()
+        return _SSL_CTX
+    try:
+        ctx = ssl.create_default_context()
+    except Exception:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.verify_mode = ssl.CERT_REQUIRED
+        ctx.check_hostname = True
+    candidates = [os.environ.get("SNAKECLI_CA_FILE")]
+    try:
+        import certifi
+        candidates.append(certifi.where())
+    except Exception:
+        pass
+    candidates += [
+        "/etc/ssl/cert.pem",
+        "/etc/ssl/certs/ca-certificates.crt",
+        "/usr/local/etc/openssl/cert.pem",
+        "/opt/homebrew/etc/openssl@3/cert.pem",
+        "/usr/local/etc/openssl@3/cert.pem",
+    ]
+    for path in candidates:
+        if path and os.path.isfile(path):
+            try:
+                ctx.load_verify_locations(cafile=path)
+            except Exception:
+                pass
+    _SSL_CTX = ctx
+    return ctx
+
 
 def api(path: str, data=None, timeout: int = 15) -> dict:
     """打一个 JSON 接口。data 为 None 时 GET，否则 POST。"""
@@ -32,7 +71,7 @@ def api(path: str, data=None, timeout: int = 15) -> dict:
         "accept": "application/json",
     })
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout, context=ssl_context()) as r:
             return json.loads(r.read().decode() or "{}")
     except urllib.error.HTTPError as e:
         try:
@@ -56,8 +95,7 @@ class WS:
         tls = TLS if tls is None else tls
         raw = socket.create_connection((host, port), timeout=timeout)
         if tls:
-            ctx = ssl.create_default_context()
-            self.sock = ctx.wrap_socket(raw, server_hostname=host)
+            self.sock = ssl_context().wrap_socket(raw, server_hostname=host)
         else:
             self.sock = raw
         self.sock.settimeout(timeout)
