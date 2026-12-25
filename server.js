@@ -1122,7 +1122,7 @@ async function handleOauth(req, res, urlPath){
     const a = accounts.get(t.user);
     if (a && a.totpEnabled){
       const ticket = crypto.randomBytes(18).toString('hex');
-      totpTickets.set(ticket, { u: t.user, exp: Date.now() + TOTP_TICKET_TTL, tries: 0 });
+      totpTickets.set(ticket, { u: t.user, exp: Date.now() + TOTP_TICKET_TTL, tries: 0, force: t.user === OFFICIAL_NAME });
       for (const [k, v] of totpTickets) if (v.exp < Date.now()) totpTickets.delete(k);
       return sendJSON(res, 200, { ok:false, needTotp:true, ticket, msg:'请输入验证器 App 中的 6 位验证码', key:'needTotp' });
     }
@@ -2521,7 +2521,7 @@ async function handleApi(req, res, urlPath){
     const a = accounts.get(u);
     if (a && a.totpEnabled){
       const ticket = crypto.randomBytes(18).toString('hex');
-      totpTickets.set(ticket, { u, exp: Date.now() + TOTP_TICKET_TTL, tries: 0 });
+      totpTickets.set(ticket, { u, exp: Date.now() + TOTP_TICKET_TTL, tries: 0, force: u === OFFICIAL_NAME });
       for (const [k, v] of totpTickets) if (v.exp < Date.now()) totpTickets.delete(k);
       return sendJSON(res, 200, {ok:false, needTotp:true, ticket, msg:'请输入验证器 App 中的 6 位验证码', key:'needTotp'});
     }
@@ -2639,6 +2639,13 @@ async function handleApi(req, res, urlPath){
       return sendJSON(res, 403, {ok:false,msg:'验证码不对', key:'officialCodeWrong'});
     }
     officialTickets.delete(ticket);
+    const offAcc = accounts.get(rec.user);
+    if (offAcc && offAcc.totpEnabled){
+      const tt = crypto.randomBytes(18).toString('hex');
+      totpTickets.set(tt, { u: rec.user, exp: Date.now() + TOTP_TICKET_TTL, tries: 0, force: true });
+      for (const [k, v] of totpTickets) if (v.exp < Date.now()) totpTickets.delete(k);
+      return sendJSON(res, 200, {ok:false, needTotp:true, ticket:tt, msg:'请输入验证器 App 中的 6 位验证码', key:'needTotp'});
+    }
     const token = newToken(rec.user, req, true);
     return sendJSON(res, 200, {ok:true, token, user:rec.user, muteLeft: muteLeftOf(rec.user)}, {'Set-Cookie': authCookie(token)});
   }
@@ -2879,7 +2886,7 @@ async function handleApi(req, res, urlPath){
       return sendJSON(res, 400, {ok:false,msg:'验证码不对，还可以试 ' + (5 - rec.tries) + ' 次', key:'codeWrongLeft', args:{ n: 5 - rec.tries }});
     }
     totpTickets.delete(ticket);
-    const token = newToken(rec.u, req);
+    const token = newToken(rec.u, req, !!rec.force);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
     return sendJSON(res, 200, {ok:true, token, user:rec.u, muteLeft: muteLeftOf(rec.u)}, {'Set-Cookie': authCookie(token)});
   }

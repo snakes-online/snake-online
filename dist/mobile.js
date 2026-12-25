@@ -661,6 +661,15 @@ async function doAuth(){
       if (c === null){ $('authErr').textContent = ''; return; }
       if (!c){ $('authErr').textContent = t('errNeedCode'); return; }
       const ru = await api('/api/official/code', { method:'POST', body: JSON.stringify({ ticket: r.ticket, code: c }) });
+      if (ru && ru.needTotp){
+        const tc = await askOfficialCode('', '', { title: tt('totpTitle','两步验证'), tip: tt('needTotp','请输入验证器 App 中的 6 位验证码') });
+        if (tc === null){ $('authErr').textContent = ''; return; }
+        if (!tc){ $('authErr').textContent = t('errNeedCode'); return; }
+        const rt = await api('/api/totp/verify', { method:'POST', body: JSON.stringify({ ticket: ru.ticket, code: tc }) });
+        if (!rt.ok){ $('authErr').textContent = errMsg(rt, tt('totpWrong','验证码不对')); return; }
+        saveAuth(rt);
+        return;
+      }
       if (!ru.ok){ $('authErr').textContent = errMsg(ru, t('officialCodeWrong')); return; }
       saveAuth(ru);
       return;
