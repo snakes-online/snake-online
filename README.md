@@ -154,8 +154,6 @@ Two providers are supported. The server picks one by which pair of env vars is p
 2. Use the block `start multiplayer server address [ ] username [ ] password [ ]` to connect
 3. Then read player positions, send directions and chat through blocks
 
-`dist/scratch-in-scratch.js` is the fun one: a block that opens a full-screen, fully editable Scratch editor inside Scratch.
-
 ---
 
 ## Supported platforms
@@ -307,8 +305,6 @@ snake-online/
 1. TurboWarp Desktop → 添加扩展 → 选「加载本地扩展文件」→ 挑 `snake-ext.js`
 2. 用积木 `启动联机 服务器地址 [ ] 用户名 [ ] 密码 [ ]` 连上去
 3. 之后就能用积木读玩家坐标、发转向、发聊天
-
-`dist/scratch-in-scratch.js` 更好玩：一块积木在 Scratch 里打开一个全屏、可编辑的 Scratch 编辑器。
 
 ---
 
