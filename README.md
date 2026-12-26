@@ -121,7 +121,7 @@ Two providers are supported. The server picks one by which pair of env vars is p
 
 | Env vars | Provider |
 |---|---|
-| `GEETEST_ID` + `GEETEST_KEY` | GeeTest 极验 v4 (`product: float`, button rendered inline in the login form) |
+| `GEETEST_ID` + `GEETEST_KEY` | GeeTest v4 (`product: float`, button rendered inline in the login form) |
 | `HCAPTCHA_SITE_KEY` + `HCAPTCHA_SECRET` | hCaptcha |
 | none | No CAPTCHA at all |
 
