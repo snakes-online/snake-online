@@ -59,7 +59,7 @@
   .click-hint { margin: 6px 0 10px; font-size: 13px; color: var(--muted); min-height: 20px; }
   .egg {
     position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
-    padding: 18px; background: rgba(4, 7, 16, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    padding: 18px; background: rgba(4, 7, 16, .88);
   }
   .egg[hidden] { display: none; }
   .egg-card {
@@ -78,7 +78,7 @@
   .egg-text {
     margin: 0; padding: 14px; border-radius: 12px; border: 1px solid var(--line);
     background: #080b15; color: #dce6ff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px; line-height: 1.75; white-space: pre-wrap; word-break: break-all;
+    font-size: 12px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
     overflow: auto; flex: 1 1 auto; min-height: 120px; user-select: text; -webkit-user-select: text;
   }
   .egg-foot { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
@@ -183,6 +183,13 @@
   eggClose.textContent = e.close;
   eggFoot.textContent = e.foot;
 
+  // 把 18 万字母的超长单词切成短行再放进 <pre>，避免 Chrome 排版一个超长单词时卡死
+  function wrapLongWord(txt) {
+    var out = [];
+    for (var i = 0; i < txt.length; i += 90) out.push(txt.slice(i, i + 90));
+    return out.join('\n');
+  }
+
   function openEgg() {
     lastFocus = document.activeElement;
     document.body.classList.add('egg-open');
@@ -192,7 +199,11 @@
     eggText.textContent = e.loading;
     fetch('/titin-name.txt', { cache: 'force-cache' })
       .then(function (r) { if (!r.ok) throw new Error('bad'); return r.text(); })
-      .then(function (txt) { eggText.textContent = txt.replace(/\s+$/, ''); eggLoaded = true; })
+      .then(function (txt) {
+        var raw = txt.replace(/\s+$/, '');
+        eggText.textContent = wrapLongWord(raw);
+        eggLoaded = true;
+      })
       .catch(function () { eggText.textContent = e.fail; });
   }
   function closeEgg() {
