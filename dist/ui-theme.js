@@ -45,15 +45,20 @@
     netErr: '网络出错，再试一次',
     customUiResetDone: '已恢复默认主题',
     customUiExport: '导出 CSS',
-    customUiExported: 'CSS 已导出，可在下载文件夹里找到'
+    customUiExported: 'CSS 已导出，可在下载文件夹里找到',
+    customUiImport: '导入 CSS',
+    customUiImported: 'CSS 已导入预览，保存后生效',
+    customUiImportBad: '这个 CSS 里没有找到可用的主题变量',
+    customUiImportTooBig: 'CSS 文件太大了'
   };
 
   var ui = {
     prompt: null, genRow: null, generate: null, bar: null, name: null, desc: null,
-    regenerate: null, cancel: null, setDefault: null, save: null, exportBtn: null, status: null, reset: null
+    regenerate: null, cancel: null, setDefault: null, save: null, exportBtn: null, importBtn: null, fileInput: null, status: null, reset: null
   };
   var previewTheme = null;
   var previewActive = false;
+  var previewSource = '';
   var generating = false;
   var abortCtrl = null;
   var lastPrompt = '';
@@ -97,6 +102,90 @@
   function themeMode(theme) {
     if (theme && (theme.mode === 'light' || theme.mode === 'dark')) return theme.mode;
     return 'dark';
+  }
+
+  function parseCssColor(v) {
+    v = String(v || '').trim();
+    var m = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (m) {
+      var h = m[1].toLowerCase();
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return '#' + h;
+    }
+    m = v.match(/^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i);
+    if (m) {
+      function hx(x) {
+        var n = Math.max(0, Math.min(255, Math.round(Number(x) || 0))).toString(16);
+        return n.length < 2 ? '0' + n : n;
+      }
+      return '#' + hx(m[1]) + hx(m[2]) + hx(m[3]);
+    }
+    return '';
+  }
+  function parseThemeCss(text, fileName) {
+    text = String(text || '');
+    if (!text || text.length > 256 * 1024) return null;
+    var nameM = text.match(/\/\*\s*主题[：:]\s*([^\n*]*?)\s*\*\//);
+    var descM = text.match(/\/\*\s*描述[：:]\s*([^\n*]*?)\s*\*\//);
+    var name = nameM ? nameM[1] : '';
+    var desc = descM ? descM[1] : '';
+    if (!name && fileName) name = String(fileName).replace(/^snake-theme-/i, '').replace(/\.css$/i, '');
+    name = String(name || '导入的主题').replace(/[\r\n]+/g, ' ').slice(0, 40).trim() || '导入的主题';
+    desc = String(desc || '').replace(/[\r\n]+/g, ' ').slice(0, 120).trim();
+    var raw = text.replace(/\/\*[\s\S]*?\*\//g, '');
+    var vars = {};
+    var re = /(?:^|[;{\s])--([a-z0-9-]+)\s*:\s*([^;{}]+);/gi;
+    var m;
+    while ((m = re.exec(raw))) vars[m[1].toLowerCase()] = m[2].trim();
+    var bg = parseCssColor(vars['bg']);
+    var textColor = parseCssColor(vars['text']);
+    var accent = parseCssColor(vars['accent']);
+    if (!bg || !textColor || !accent) return null;
+    var light = luminance(bg) > 0.4;
+    var panel = parseCssColor(vars['panel-solid']) || parseCssColor(vars['panel']) || (light ? '#ffffff' : '#161f33');
+    var panel2 = parseCssColor(vars['panel2']) || panel;
+    var line = parseCssColor(vars['line']) || accent;
+    var muted = parseCssColor(vars['muted']) || textColor;
+    var accent2Raw = parseCssColor(vars['accent-grad-2']) || parseCssColor(vars['accent2']) || parseCssColor(vars['accent-2']) || accent;
+    var accent2Text = parseCssColor(vars['accent-2']) || parseCssColor(vars['accent2']) || accent2Raw;
+    var accentText = parseCssColor(vars['accent-text']) || accent;
+    var purple = parseCssColor(vars['purple']) || accent;
+    var gold = parseCssColor(vars['gold']) || accent2Raw;
+    var danger = parseCssColor(vars['danger']) || '#dc2626';
+    var radius = parseFloat(vars['radius']);
+    if (isNaN(radius)) radius = 16;
+    radius = Math.max(0, Math.min(28, Math.round(radius)));
+    var glow = 0.22;
+    var ga = String(vars['glow'] || '').match(/rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\s*\)/i);
+    if (ga) glow = Math.max(0, Math.min(0.5, (parseFloat(ga[1]) - 0.1) / 0.3));
+    glow = Math.round(glow * 100) / 100;
+    var fontRaw = String(vars['font-ui'] || '').replace(/\s+/g, '').toLowerCase();
+    var font = 'system';
+    for (var fk in FONTS) {
+      if (FONTS[fk].replace(/\s+/g, '').toLowerCase() === fontRaw) { font = fk; break; }
+    }
+    if (font === 'system' && fontRaw) {
+      if (/mono|menlo|consolas/.test(fontRaw)) font = 'mono';
+      else if (/georgia|songti|simsun|stsong/.test(fontRaw)) font = 'serif';
+      else if (/rounded|nunito/.test(fontRaw)) font = 'rounded';
+    }
+    var pattern = 'grid';
+    var after = raw.match(/body::after\s*\{([^}]*)\}/i);
+    if (after) {
+      if (/background-image\s*:\s*none/i.test(after[1])) pattern = 'none';
+      else if (/radial-gradient/i.test(after[1])) pattern = 'dots';
+    }
+    return {
+      name: name,
+      description: desc,
+      mode: light ? 'light' : 'dark',
+      colors: {
+        bg: bg, panel: panel, panel2: panel2, line: line, text: textColor, muted: muted,
+        accent: accent, accentText: accentText, accent2: accent2Raw, accent2Text: accent2Text,
+        purple: purple, gold: gold, danger: danger
+      },
+      radius: radius, glow: glow, font: font, pattern: pattern
+    };
   }
   function clearCustomVars() {
     for (var i = 0; i < VARS.length; i++) root.style.removeProperty(VARS[i]);
@@ -308,6 +397,7 @@
     [ui.generate, ui.regenerate, ui.setDefault, ui.save].forEach(function (b) {
       if (b) b.disabled = busy;
     });
+    if (ui.regenerate) ui.regenerate.classList.toggle('hidden', previewSource === 'import');
     if (ui.cancel) ui.cancel.disabled = false;
     if (ui.exportBtn) ui.exportBtn.classList.toggle('hidden', !(previewActive || !!loadSettings().customTheme));
   }
@@ -354,6 +444,7 @@
     abortCtrl = null;
     previewActive = false;
     previewTheme = null;
+    previewSource = '';
     applySavedTheme();
     syncPreviewUI();
     say(quiet ? '' : 'customUiCanceled', '');
@@ -409,6 +500,7 @@
       }
       previewTheme = j.theme;
       previewActive = true;
+      previewSource = 'ai';
       lastPrompt = prompt;
       generating = false;
       abortCtrl = null;
@@ -432,15 +524,61 @@
   function finishPreview(mode) {
     if (!previewActive || !previewTheme) return;
     var prompt = ui.prompt ? String(ui.prompt.value || '').trim() : '';
-    var patch = { customTheme: previewTheme, theme: 'custom', uiPrompt: prompt };
+    var patch = { customTheme: previewTheme, theme: 'custom' };
+    if (previewSource !== 'import') patch.uiPrompt = prompt;
     if (mode === 'default') patch.defaultTheme = 'custom';
     saveSettings(patch);
     previewActive = false;
     previewTheme = null;
+    previewSource = '';
     applyCustom(patch.customTheme);
     syncThemeButtons();
     syncPreviewUI();
     say(mode === 'default' ? 'customUiSavedDefault' : 'customUiSaved', 'ok');
+  }
+
+  function importCssText(text, fileName) {
+    var theme = parseThemeCss(text, fileName);
+    if (!theme) { say('customUiImportBad', 'err'); return false; }
+    if (generating && abortCtrl) {
+      try { abortCtrl.abort(); } catch (e) {}
+    }
+    generating = false;
+    abortCtrl = null;
+    previewTheme = theme;
+    previewActive = true;
+    previewSource = 'import';
+    applyCustom(theme);
+    syncThemeButtons();
+    syncPreviewUI();
+    say('customUiImported', 'ok');
+    return true;
+  }
+
+  function onImportClick() {
+    if (!ui.fileInput) return;
+    try { ui.fileInput.value = ''; } catch (e) {}
+    ui.fileInput.click();
+  }
+
+  function onImportFile() {
+    var f = ui.fileInput && ui.fileInput.files && ui.fileInput.files[0];
+    if (!f) return;
+    if (f.size > 256 * 1024) {
+      say('customUiImportTooBig', 'err');
+      try { ui.fileInput.value = ''; } catch (e) {}
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      importCssText(String(reader.result || ''), f.name || '');
+      try { ui.fileInput.value = ''; } catch (e) {}
+    };
+    reader.onerror = function () {
+      say('customUiImportBad', 'err');
+      try { ui.fileInput.value = ''; } catch (e) {}
+    };
+    reader.readAsText(f);
   }
 
   function bind() {
@@ -455,6 +593,8 @@
     ui.setDefault = document.getElementById('customUiSetDefault');
     ui.save = document.getElementById('customUiSave');
     ui.exportBtn = document.getElementById('customUiExport');
+    ui.importBtn = document.getElementById('customUiImport');
+    ui.fileInput = document.getElementById('customUiImportFile');
     ui.status = document.getElementById('customUiStatus');
     ui.reset = document.getElementById('themeResetBtn');
 
@@ -477,6 +617,8 @@
     if (ui.save) ui.save.addEventListener('click', function () { finishPreview('save'); });
     if (ui.setDefault) ui.setDefault.addEventListener('click', function () { finishPreview('default'); });
     if (ui.exportBtn) ui.exportBtn.addEventListener('click', onExportClick);
+    if (ui.importBtn) ui.importBtn.addEventListener('click', onImportClick);
+    if (ui.fileInput) ui.fileInput.addEventListener('change', onImportFile);
     syncThemeButtons();
     syncPreviewUI();
   }
@@ -502,6 +644,8 @@
     onSettingsHide: onSettingsHide,
     currentMode: function () { return previewActive || generating ? 'custom' : currentSavedMode(); },
     previewing: function () { return previewActive || generating; },
-    exportCss: function (theme) { exportThemeCss(theme || previewTheme || loadSettings().customTheme); }
+    exportCss: function (theme) { exportThemeCss(theme || previewTheme || loadSettings().customTheme); },
+    parseCss: parseThemeCss,
+    importCss: importCssText
   };
 })();

@@ -1492,3 +1492,22 @@
   }
   if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
 })();
+
+/* 补丁 18：AI 自定义主题导入 CSS */
+(function(){
+  'use strict';
+  var L = {
+    'en': { customUiImport:'Import CSS', customUiImported:'CSS imported as preview — save to apply', customUiImportBad:'No usable theme variables found in this CSS', customUiImportTooBig:'CSS file is too large' },
+    'zh-CN': { customUiImport:'导入 CSS', customUiImported:'CSS 已导入预览，保存后生效', customUiImportBad:'这个 CSS 里没有找到可用的主题变量', customUiImportTooBig:'CSS 文件太大了' },
+    'zh-TW': { customUiImport:'匯入 CSS', customUiImported:'CSS 已匯入預覽，儲存後生效', customUiImportBad:'這個 CSS 裡沒有找到可用的主題變數', customUiImportTooBig:'CSS 檔案太大了' },
+    'ja': { customUiImport:'CSS を読み込む', customUiImported:'CSS をプレビューに読み込みました。保存すると適用されます', customUiImportBad:'この CSS に使えるテーマ変数が見つかりません', customUiImportTooBig:'CSS ファイルが大きすぎます' },
+    'ko': { customUiImport:'CSS 가져오기', customUiImported:'CSS를 미리보기로 가져왔습니다. 저장하면 적용됩니다', customUiImportBad:'이 CSS에서 사용할 수 있는 테마 변수를 찾지 못했습니다', customUiImportTooBig:'CSS 파일이 너무 큽니다' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();
