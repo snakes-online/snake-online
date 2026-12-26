@@ -8,7 +8,7 @@
   var root = document.documentElement;
   var VARS = [
     '--bg', '--panel', '--panel-solid', '--panel2', '--line', '--text', '--muted',
-    '--accent', '--accent-2', '--accent2', '--purple', '--gold', '--danger',
+    '--accent', '--accent-text', '--accent-2', '--accent2', '--purple', '--gold', '--danger',
     '--radius', '--shadow', '--glow', '--bg-glow-1', '--bg-glow-2', '--bg-glow-3',
     '--grid-line', '--font-ui', '--card-bg', '--card-border', '--accent-grad-2', '--on-accent'
   ];
@@ -113,6 +113,7 @@
     var font = FONTS[theme.font] || FONTS.system;
     var light = mode === 'light';
     var accent2Text = c.accent2Text || c.accent2;
+    var accentText = c.accentText || c.accent;
     return [
       ['--bg', c.bg],
       ['--panel', rgba(c.panel, light ? 0.9 : 0.84)],
@@ -122,6 +123,7 @@
       ['--text', c.text],
       ['--muted', c.muted],
       ['--accent', c.accent],
+      ['--accent-text', accentText],
       ['--accent-2', accent2Text],
       ['--accent-grad-2', c.accent2],
       ['--accent2', accent2Text],

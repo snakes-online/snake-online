@@ -102,6 +102,8 @@ module.exports = function createUiTheme(ctx) {
     const cs = (src.colors && typeof src.colors === 'object') ? src.colors : src;
     const c = {};
     for (const k of COLOR_KEYS) c[k] = parseHex(cs[k]) || DEFAULT_COLORS[k];
+    const accentRaw = c.accent;
+    const accentText = readable(accentRaw, c.bg, 3.2);
     const accent2Raw = c.accent2;
 
     // 修正可读性：正文、次要文字在背景上能看清
@@ -111,8 +113,7 @@ module.exports = function createUiTheme(ctx) {
     const accent2Text = readable(accent2Raw, c.bg, 3.0);
     c.gold = readable(c.gold, c.bg, 3.0);
     c.danger = readable(c.danger, c.bg, 3.0);
-    // 主强调色保留鲜艳的霓虹感，只修正它在背景上看不清的情况；按钮文字颜色由前端 --on-accent 自动适配
-    c.accent = readable(c.accent, c.bg, 2.6);
+    // 主强调色同样保留鲜艳色用于按钮/边框/光斑，另行派生可读文字色
     // GLM 有时会把 panel/panel2/line 返回成和 bg 一样的颜色，导致面板、边框、网格完全看不见；这里补出层次
     const lightBg = luminance(c.bg) > 0.42;
     if (colorDist(c.panel, c.bg) < 22) {
@@ -124,6 +125,8 @@ module.exports = function createUiTheme(ctx) {
     if (colorDist(c.line, c.bg) < 24) {
       c.line = mix(c.bg, c.accent, 0.55);
     }
+    c.accent = accentRaw;
+    c.accentText = accentText;
     c.accent2 = accent2Raw;
     c.accent2Text = accent2Text;
     const mode = lightBg ? 'light' : 'dark';
@@ -158,7 +161,7 @@ module.exports = function createUiTheme(ctx) {
       '输出格式固定如下：',
       '{"name":"主题名","description":"一句话说明","colors":{"bg":"#RRGGBB","panel":"#RRGGBB","panel2":"#RRGGBB","line":"#RRGGBB","text":"#RRGGBB","muted":"#RRGGBB","accent":"#RRGGBB","accent2":"#RRGGBB","purple":"#RRGGBB","gold":"#RRGGBB","danger":"#RRGGBB"},"radius":16,"glow":0.22,"font":"system","pattern":"grid"}',
       '规则：',
-      '- 所有颜色必须是 6 位十六进制 #RRGGBB；bg 是页面背景，panel/panel2 是面板背景，line 是边框线，text 是正文，muted 是次要文字，accent 是主按钮色，accent2 是辅助亮色（会用于按钮渐变和点缀，可用鲜艳明亮的颜色），purple/gold/danger 分别是紫/金/警示色。',
+      '- 所有颜色必须是 6 位十六进制 #RRGGBB；bg 是页面背景，panel/panel2 是面板背景，line 是边框线，text 是正文，muted 是次要文字，accent 是主按钮渐变的起始色，accent2 是渐变第二色和点缀色；两者都可以用鲜艳明亮的颜色，按钮/文字会自动适配深浅；purple/gold/danger 分别是紫/金/警示色。',
       '- text 对 bg 对比度至少 4.5，muted 对 bg 至少 3.2；accent 和 accent2 可以用鲜艳的亮色，按钮文字和强调文字的颜色会自动适配深浅。',
       '- panel、panel2 必须比 bg 更亮或更暗，三者不能是同一个颜色；line 是可见的边框线颜色，不能和 bg 相同；grid-line 会由 line 自动派生。',
       '- font 只能是 system、rounded、serif、mono 之一；pattern 只能是 grid、dots、none 之一；radius 是 0 到 28 的整数；glow 是 0 到 0.5 的数字。',
