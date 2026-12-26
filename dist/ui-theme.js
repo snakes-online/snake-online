@@ -10,7 +10,7 @@
     '--bg', '--panel', '--panel-solid', '--panel2', '--line', '--text', '--muted',
     '--accent', '--accent-2', '--accent2', '--purple', '--gold', '--danger',
     '--radius', '--shadow', '--glow', '--bg-glow-1', '--bg-glow-2', '--bg-glow-3',
-    '--grid-line', '--font-ui', '--card-bg', '--card-border', '--accent-grad-2'
+    '--grid-line', '--font-ui', '--card-bg', '--card-border', '--accent-grad-2', '--on-accent'
   ];
   var FONTS = {
     system: "-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif",
@@ -77,6 +77,23 @@
     var alpha = Math.round(a * 1000) / 1000;
     return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
   }
+  function luminance(hex) {
+    var c = rgb(hex).map(function (v) {
+      var s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) {
+    var la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  function onAccentColor(c) {
+    var dark = '#07101f', white = '#ffffff';
+    var scoreDark = Math.min(contrast(c.accent, dark), contrast(c.accent2, dark));
+    var scoreWhite = Math.min(contrast(c.accent, white), contrast(c.accent2, white));
+    return scoreDark > scoreWhite ? dark : white;
+  }
   function themeMode(theme) {
     if (theme && (theme.mode === 'light' || theme.mode === 'dark')) return theme.mode;
     return 'dark';
@@ -107,6 +124,7 @@
       ['--accent-2', c.accent2],
       ['--accent-grad-2', c.accent2],
       ['--accent2', c.accent2],
+      ['--on-accent', onAccentColor(c)],
       ['--purple', c.purple],
       ['--gold', c.gold],
       ['--danger', c.danger],

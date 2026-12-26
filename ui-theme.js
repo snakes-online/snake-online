@@ -68,6 +68,10 @@ module.exports = function createUiTheme(ctx) {
     const la = luminance(a), lb = luminance(b);
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
   }
+  function colorDist(a, b) {
+    const A = rgb(a), B = rgb(b);
+    return Math.sqrt(Math.pow(A[0] - B[0], 2) + Math.pow(A[1] - B[1], 2) + Math.pow(A[2] - B[2], 2));
+  }
   function readable(fg, bg, min, target) {
     if (contrast(fg, bg) >= min) return fg;
     const preferred = target || (luminance(bg) > 0.42 ? '#0b1020' : '#ffffff');
@@ -105,16 +109,20 @@ module.exports = function createUiTheme(ctx) {
     c.accent2 = readable(c.accent2, c.bg, 3.0);
     c.gold = readable(c.gold, c.bg, 3.0);
     c.danger = readable(c.danger, c.bg, 3.0);
-    // 主按钮常用白字：主强调色不能太浅
-    if (contrast(c.accent, '#ffffff') < 2.6) {
-      let fixed = c.accent;
-      for (let t = 0.15; t <= 0.85; t += 0.15) {
-        fixed = mix(c.accent, '#000000', t);
-        if (contrast(fixed, '#ffffff') >= 2.6) break;
-      }
-      c.accent = fixed;
+    // 主强调色保留鲜艳的霓虹感，只修正它在背景上看不清的情况；按钮文字颜色由前端 --on-accent 自动适配
+    c.accent = readable(c.accent, c.bg, 2.6);
+    // GLM 有时会把 panel/panel2/line 返回成和 bg 一样的颜色，导致面板、边框、网格完全看不见；这里补出层次
+    const lightBg = luminance(c.bg) > 0.42;
+    if (colorDist(c.panel, c.bg) < 22) {
+      c.panel = lightBg ? mix(c.bg, '#ffffff', 0.65) : mix(c.bg, '#ffffff', 0.085);
     }
-    const mode = luminance(c.bg) > 0.42 ? 'light' : 'dark';
+    if (colorDist(c.panel2, c.bg) < 22 || colorDist(c.panel2, c.panel) < 16) {
+      c.panel2 = lightBg ? mix(c.panel, '#000000', 0.06) : mix(c.panel, '#ffffff', 0.075);
+    }
+    if (colorDist(c.line, c.bg) < 24) {
+      c.line = mix(c.bg, c.accent, 0.55);
+    }
+    const mode = lightBg ? 'light' : 'dark';
     const theme = {
       name: cleanText(src.name, 24) || 'AI 自定义主题',
       description: cleanText(src.description, 80) || '由 GLM 根据描述生成的界面主题',
@@ -147,7 +155,8 @@ module.exports = function createUiTheme(ctx) {
       '{"name":"主题名","description":"一句话说明","colors":{"bg":"#RRGGBB","panel":"#RRGGBB","panel2":"#RRGGBB","line":"#RRGGBB","text":"#RRGGBB","muted":"#RRGGBB","accent":"#RRGGBB","accent2":"#RRGGBB","purple":"#RRGGBB","gold":"#RRGGBB","danger":"#RRGGBB"},"radius":16,"glow":0.22,"font":"system","pattern":"grid"}',
       '规则：',
       '- 所有颜色必须是 6 位十六进制 #RRGGBB；bg 是页面背景，panel/panel2 是面板背景，line 是边框线，text 是正文，muted 是次要文字，accent 是主按钮色，accent2 是辅助亮色，purple/gold/danger 分别是紫/金/警示色。',
-      '- text 对 bg 对比度至少 4.5，muted 对 bg 至少 3.2，accent2 对 bg 至少 3.0；accent 不要用太浅的颜色，因为按钮上是白字。',
+      '- text 对 bg 对比度至少 4.5，muted 对 bg 至少 3.2，accent2 对 bg 至少 3.0；accent 可以用鲜艳的霓虹色（按钮文字会自动适配深浅）。',
+      '- panel、panel2 必须比 bg 更亮或更暗，三者不能是同一个颜色；line 是可见的边框线颜色，不能和 bg 相同；grid-line 会由 line 自动派生。',
       '- font 只能是 system、rounded、serif、mono 之一；pattern 只能是 grid、dots、none 之一；radius 是 0 到 28 的整数；glow 是 0 到 0.5 的数字。',
       '- name 不超过 12 个汉字（或 24 个字符），description 不超过 40 个字。',
       '- 用户描述是中文就用中文起名，是英文就用英文起名。',
