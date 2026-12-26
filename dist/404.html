@@ -55,11 +55,40 @@
   a.btn.ghost { background: rgba(255,255,255,.06); border: 1px solid var(--line); box-shadow: none; color: var(--text); }
   a.btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(91,140,255,.36); }
   a.btn.ghost:hover { box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+  .code { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .click-hint { margin: 6px 0 10px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .egg {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(4, 7, 16, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .egg[hidden] { display: none; }
+  .egg-card {
+    width: min(920px, 100%); max-height: 88vh; display: flex; flex-direction: column; text-align: left;
+    background: #101526; border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: 0 24px 80px rgba(0,0,0,.55); padding: 18px 18px 14px; gap: 10px;
+  }
+  .egg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .egg-title { font-size: 19px; font-weight: 700; margin: 0 0 4px; }
+  .egg-sub { font-size: 13px; color: var(--muted); margin: 0; }
+  .egg-close {
+    flex: 0 0 auto; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text);
+    border-radius: 10px; padding: 7px 12px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  .egg-close:hover { background: rgba(255,255,255,.12); }
+  .egg-text {
+    margin: 0; padding: 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: #080b15; color: #dce6ff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; line-height: 1.75; white-space: pre-wrap; word-break: break-all;
+    overflow: auto; flex: 1 1 auto; min-height: 120px; user-select: text; -webkit-user-select: text;
+  }
+  .egg-foot { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+  body.egg-open { overflow: hidden; }
 </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="code">404</div>
+    <div class="code" id="code" role="button" tabindex="0" aria-label="404">404</div>
+    <div class="click-hint" id="clickHint" aria-live="polite" hidden></div>
     <div class="snake">🐍💨</div>
     <h1 id="tTitle">This snake crawled into a hole that doesn't exist</h1>
     <p id="tDesc">The page you're looking for doesn't exist — maybe the link is wrong, or it has moved.</p>
@@ -69,6 +98,19 @@
       <a class="btn ghost" id="tPlay" href="/play">🎮 Play now</a>
     </div>
   </div>
+  <section class="egg" id="egg" role="dialog" aria-modal="true" aria-labelledby="eggTitle" hidden>
+    <div class="egg-card">
+      <div class="egg-head">
+        <div>
+          <h2 class="egg-title" id="eggTitle"></h2>
+          <p class="egg-sub" id="eggSub"></p>
+        </div>
+        <button class="egg-close" id="eggClose" type="button"></button>
+      </div>
+      <pre class="egg-text" id="eggText" tabindex="0"></pre>
+      <p class="egg-foot" id="eggFoot"></p>
+    </div>
+  </section>
 <script>
 (function () {
   // 按浏览器语言显示 404 文案；没收录的语言回落到英文
@@ -117,6 +159,64 @@
   if (isPhone) document.getElementById('tPlay').setAttribute('href', '/mobile');
   document.title = '404 · ' + s[0];
   document.getElementById('path').textContent = location.pathname + location.search;
+
+  // 隐藏彩蛋：连续点击页面 10 次，出现肌联蛋白（Titin）的完整化学名（189,819 个字母）
+  var E = {
+    'zh-CN': { title: '🥚 你点出了隐藏彩蛋！', sub: '肌联蛋白（Titin）的完整化学名 · 189,819 个字母', close: '关闭', foot: '按 Esc 或点击空白处关闭 · 传说念完它要两三个小时', tip: '再点 {n} 次有惊喜…', loading: '正在展开 189,819 个字母…', fail: '彩蛋加载失败，请刷新后再试' },
+    'zh-TW': { title: '🥚 你點出了隱藏彩蛋！', sub: '肌聯蛋白（Titin）的完整化學名 · 189,819 個字母', close: '關閉', foot: '按 Esc 或點擊空白處關閉 · 傳說唸完它要兩三個小時', tip: '再點 {n} 次有驚喜…', loading: '正在展開 189,819 個字母…', fail: '彩蛋載入失敗，請重新整理後再試' },
+    'en':    { title: '🥚 You found the hidden easter egg!', sub: 'The full chemical name of titin · 189,819 letters', close: 'Close', foot: 'Press Esc or click the backdrop to close · Legend says reading it takes 2–3 hours', tip: '{n} more clicks for a surprise…', loading: 'Unfolding 189,819 letters…', fail: 'Failed to load the easter egg. Refresh and try again.' },
+    'ja':    { title: '🥚 隠し要素を見つけました！', sub: 'タイチン（Titin）の完全な化学名 · 189,819 文字', close: '閉じる', foot: 'Esc または背景をクリックで閉じる · 読むのに 2〜3 時間かかるとか', tip: 'あと {n} 回クリックでお楽しみ…', loading: '189,819 文字を展開中…', fail: '読み込みに失敗しました。更新してもう一度お試しください。' },
+    'ko':    { title: '🥚 숨겨진 이스터 에그를 찾았어요!', sub: '타이틴(Titin)의 전체 화학명 · 189,819글자', close: '닫기', foot: 'Esc 또는 바깥을 클릭하면 닫힙니다 · 읽는 데 2~3시간 걸린다는 전설', tip: '{n}번 더 클릭하면 깜짝 선물…', loading: '189,819글자를 펼치는 중…', fail: '불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.' }
+  };
+  var e = E[chosen] || E.en;
+  var clicks = 0, eggLoaded = false, lastFocus = null;
+  var code = document.getElementById('code');
+  var hint = document.getElementById('clickHint');
+  var egg = document.getElementById('egg');
+  var eggTitle = document.getElementById('eggTitle');
+  var eggSub = document.getElementById('eggSub');
+  var eggText = document.getElementById('eggText');
+  var eggFoot = document.getElementById('eggFoot');
+  var eggClose = document.getElementById('eggClose');
+  eggTitle.textContent = e.title;
+  eggSub.textContent = e.sub;
+  eggClose.textContent = e.close;
+  eggFoot.textContent = e.foot;
+
+  function openEgg() {
+    lastFocus = document.activeElement;
+    document.body.classList.add('egg-open');
+    egg.hidden = false;
+    eggClose.focus();
+    if (eggLoaded) return;
+    eggText.textContent = e.loading;
+    fetch('/titin-name.txt', { cache: 'force-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('bad'); return r.text(); })
+      .then(function (txt) { eggText.textContent = txt.replace(/\s+$/, ''); eggLoaded = true; })
+      .catch(function () { eggText.textContent = e.fail; });
+  }
+  function closeEgg() {
+    egg.hidden = true;
+    document.body.classList.remove('egg-open');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function countClick() {
+    if (!egg.hidden) return;
+    clicks++;
+    if (clicks >= 10) { hint.hidden = true; openEgg(); return; }
+    hint.hidden = false;
+    hint.textContent = e.tip.replace('{n}', 10 - clicks);
+  }
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest('a,button,#egg')) return;
+    countClick();
+  });
+  code.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); countClick(); }
+  });
+  eggClose.addEventListener('click', closeEgg);
+  egg.addEventListener('click', function (ev) { if (ev.target === egg) closeEgg(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !egg.hidden) closeEgg(); });
 })();
 </script>
 </body>
