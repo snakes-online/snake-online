@@ -45,6 +45,35 @@
 
   let overlay = null;
 
+  // 顶部两个按钮跟随 TurboWarp / Scratch 当前界面语言
+  const BAR_TEXT = {
+    'zh-CN': { openTab: '新标签页打开', close: '✕ 退出（Esc）' },
+    'zh-TW': { openTab: '新分頁開啟', close: '✕ 結束（Esc）' },
+    'en': { openTab: 'Open in new tab', close: '✕ Exit (Esc)' },
+    'ja': { openTab: '新しいタブで開く', close: '✕ 終了（Esc）' },
+    'ko': { openTab: '새 탭에서 열기', close: '✕ 종료 (Esc)' }
+  };
+  function barLang() {
+    let list = [];
+    try { if (Scratch && Scratch.translate && Scratch.translate.language) list.push(Scratch.translate.language); } catch (e) {}
+    try {
+      if (typeof vm !== 'undefined' && vm && vm.runtime && vm.runtime.getLocale) list.push(vm.runtime.getLocale());
+    } catch (e) {}
+    try { if (document.documentElement && document.documentElement.lang) list.push(document.documentElement.lang); } catch (e) {}
+    try { if (navigator.languages && navigator.languages.length) list = list.concat(Array.prototype.slice.call(navigator.languages)); } catch (e) {}
+    try { if (navigator.language) list.push(navigator.language); } catch (e) {}
+    for (let i = 0; i < list.length; i++) {
+      const code = String(list[i] || '').toLowerCase().replace(/_/g, '-');
+      if (!code) continue;
+      if (code === 'zh-tw' || code === 'zh-hk' || code === 'zh-mo' || code.indexOf('zh-hant') === 0) return 'zh-TW';
+      if (code.indexOf('zh') === 0) return 'zh-CN';
+      if (code.indexOf('ja') === 0) return 'ja';
+      if (code.indexOf('ko') === 0) return 'ko';
+      if (code.indexOf('en') === 0) return 'en';
+    }
+    return 'en';
+  }
+
   // UI 参数：auto / desktop / mobile
   function pageFor(ui) {
     if (ui === 'desktop') return PAGE_DESKTOP;
@@ -85,8 +114,9 @@
     const bar = document.createElement('div');
     bar.style.cssText = 'position:absolute;top:10px;right:12px;z-index:2;display:flex;gap:8px;';
 
+    const T = BAR_TEXT[barLang()] || BAR_TEXT.en;
     const openTab = document.createElement('a');
-    openTab.textContent = '新标签页打开';
+    openTab.textContent = T.openTab;
     openTab.href = page;
     openTab.target = '_blank';
     openTab.rel = 'noopener';
@@ -95,7 +125,7 @@
       'font:13px -apple-system,system-ui,"PingFang SC",sans-serif;text-decoration:none;';
 
     const close = document.createElement('button');
-    close.textContent = '✕ 退出（Esc）';
+    close.textContent = T.close;
     close.style.cssText =
       'padding:6px 14px;border:0;border-radius:8px;background:rgba(15,23,42,.78);color:#e2e8f0;' +
       'font:13px -apple-system,system-ui,"PingFang SC",sans-serif;cursor:pointer;';
