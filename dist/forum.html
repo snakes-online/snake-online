@@ -7,31 +7,32 @@
 <title data-i18n="forumTitle">论坛</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
 <link rel="icon" type="image/png" href="favicon.png?v=20261219g">
-<link rel="stylesheet" href="style.css?v=20261209d">
+<link rel="stylesheet" href="style.css?v=20261227d">
 <script>
 try {
   var _s = JSON.parse(localStorage.getItem('snakeSettings') || '{}');
   if (_s.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
 } catch (e) {}
 </script>
+<script src="ui-theme.js?v=20261227e"></script>
 <style>
   body { background: var(--bg); color: var(--text); }
   #forum { max-width: 880px; margin: 0 auto; padding: 18px 16px 60px; }
   .f-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
   .f-top .brand { font-weight:800; font-size:18px; letter-spacing:.5px; }
   .f-top .sp { flex:1 }
-  .f-btn { border:1px solid var(--line); background:rgba(12,17,34,.75); color:var(--text);
+  .f-btn { border:1px solid var(--line); background:var(--panel-solid); color:var(--text);
     border-radius:10px; padding:7px 13px; font-size:13px; cursor:pointer; font-family:inherit; }
-  .f-btn:hover { border-color:var(--accent); background:rgba(91,140,255,.14); color:#fff; }
-  .f-btn.primary { background:linear-gradient(135deg,var(--accent),#7c5bff); border:none; color:#fff; font-weight:700; }
+  .f-btn:hover { border-color:var(--accent); background:var(--panel2); color:var(--text); }
+  .f-btn.primary { background:linear-gradient(135deg,var(--accent),var(--accent-grad-2,#7c5bff)); border:none; color:var(--on-accent,#fff); font-weight:700; }
   .f-btn:disabled { opacity:.5; cursor:not-allowed }
   .f-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px }
-  .f-tab { border:1px solid var(--line); background:rgba(18,24,44,.7); color:var(--muted);
+  .f-tab { border:1px solid var(--line); background:var(--panel-solid); color:var(--muted);
     border-radius:99px; padding:6px 14px; font-size:13px; cursor:pointer; }
-  .f-tab.on { color:#fff; border-color:var(--accent); background:rgba(91,140,255,.2) }
+  .f-tab.on { color:var(--accent-text,var(--accent)); border-color:var(--accent); background:var(--panel2) }
   .f-tab b { font-weight:600; opacity:.7; margin-left:4px; font-size:12px }
   .f-tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px }
-  .f-tools input, .f-tools select { border:1px solid var(--line); background:rgba(12,17,34,.75);
+  .f-tools input, .f-tools select { border:1px solid var(--line); background:var(--panel-solid);
     color:var(--text); border-radius:10px; padding:8px 11px; font-size:13px; font-family:inherit; outline:none }
   .f-tools input { flex:1; min-width:160px }
   .f-row { display:flex; gap:12px; align-items:flex-start; padding:13px 14px; border:1px solid var(--line);
@@ -53,7 +54,7 @@ try {
   .f-post .by { color:var(--muted); font-size:12.5px; margin-bottom:16px; display:flex; gap:12px; flex-wrap:wrap }
   .f-post .body { font-size:15px; line-height:1.85; white-space:pre-wrap; word-break:break-word }
   .f-post .acts { display:flex; gap:10px; margin-top:18px; padding-top:14px; border-top:1px solid var(--line) }
-  .f-rep { border:1px solid var(--line); background:rgba(18,24,44,.6); border-radius:12px; padding:13px 15px; margin-top:10px }
+  .f-rep { border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:13px 15px; margin-top:10px }
   .f-rep .by { color:var(--muted); font-size:12px; margin-bottom:7px; display:flex; gap:10px; flex-wrap:wrap; align-items:center }
   .f-rep .by .n { color:var(--text); font-weight:700; font-size:13px }
   .f-rep .body { font-size:14px; line-height:1.8; white-space:pre-wrap; word-break:break-word }
@@ -63,7 +64,7 @@ try {
   .f-rep .acts .on { color:var(--accent-2) }
   .f-write { margin-top:18px }
   .f-write textarea { width:100%; box-sizing:border-box; min-height:96px; resize:vertical;
-    border:1px solid var(--line); background:rgba(12,17,34,.75); color:var(--text);
+    border:1px solid var(--line); background:var(--panel-solid); color:var(--text);
     border-radius:12px; padding:12px; font-size:14px; line-height:1.7; font-family:inherit; outline:none }
   .f-write textarea:focus { border-color:var(--accent); box-shadow:var(--glow) }
   .f-write .bar { display:flex; gap:10px; align-items:center; margin-top:8px; color:var(--muted); font-size:12px }
@@ -75,7 +76,7 @@ try {
     border-radius:16px; padding:20px; box-shadow:var(--shadow) }
   .f-dialog h3 { margin:0 0 14px; font-size:16px }
   .f-dialog input, .f-dialog select, .f-dialog textarea { width:100%; box-sizing:border-box; margin-bottom:10px;
-    border:1px solid var(--line); background:rgba(12,17,34,.75); color:var(--text);
+    border:1px solid var(--line); background:var(--panel-solid); color:var(--text);
     border-radius:10px; padding:10px 12px; font-size:14px; font-family:inherit; outline:none }
   .f-dialog textarea { min-height:150px; resize:vertical; line-height:1.7 }
   .f-dialog .row { display:flex; gap:10px; align-items:center; margin-top:4px }
@@ -84,7 +85,7 @@ try {
   .f-hint { color:var(--muted); font-size:12px; margin-top:6px }
   .f-img { display:block; max-width:100%; max-height:520px; margin:10px 0; border-radius:10px; border:1px solid var(--line) }
   .f-vid { display:block; width:100%; max-height:520px; margin:10px 0; border-radius:10px; background:#000; border:1px solid var(--line) }
-  .f-toast { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); background:rgba(20,26,46,.96);
+  .f-toast { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); background:var(--panel-solid);
     border:1px solid var(--line); color:var(--text); padding:9px 16px; border-radius:99px; font-size:13px;
     z-index:300; opacity:0; transition:opacity .2s; pointer-events:none }
   .f-toast.on { opacity:1 }
