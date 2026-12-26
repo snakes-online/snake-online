@@ -29,6 +29,7 @@
         "<all_urls>"
       ],
       "exclude_matches": [
+        "*://snake-online.pc.ci/*",
         "*://snake-online.us.ci/*",
         "*://*.hostless.app/*"
       ],

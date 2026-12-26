@@ -8,7 +8,7 @@
   if (!SNK || !SNK.api) return;
   window.__snakeFloatBooted = true;
 
-  const SITE = 'https://snake-online.us.ci';
+  const SITE = 'https://snake-online.pc.ci';
   const HOST_ID = '__snake_float_host';
 
   // 自动识别运行环境：手机/平板浏览器 → 手机版（/mobile），电脑浏览器 → 电脑版（/play）
@@ -259,11 +259,11 @@
 
   async function pushToken() {
     try {
-      const c = await SNK.api.cookies.get({ url: 'https://snake-online.us.ci', name: 'snakeToken' });
+      const c = await SNK.api.cookies.get({ url: 'https://snake-online.pc.ci', name: 'snakeToken' });
       if (!c || !c.value) return;
       frame?.contentWindow?.postMessage(
         { type: 'snakeToken', token: decodeURIComponent(c.value) },
-        'https://snake-online.us.ci'
+        'https://snake-online.pc.ci'
       );
     } catch (e) {}
   }

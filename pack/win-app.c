@@ -76,7 +76,7 @@ static void open_browser(const wchar_t *url) {
   HINSTANCE r = ShellExecuteW(NULL, L"open", url, NULL, NULL, SW_SHOWNORMAL);
   if ((INT_PTR)r <= 32) {
     MessageBoxW(NULL,
-      L"无法启动浏览器。\n请手动用浏览器打开：\nhttp://www.snake-online.dynv6.net/play/login",
+      L"无法启动浏览器。\n请手动用浏览器打开：\nhttps://snake-online.pc.ci/play/login",
       L"Snake Online", MB_OK | MB_ICONWARNING);
   }
 }
@@ -84,11 +84,11 @@ static void open_browser(const wchar_t *url) {
 int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nCmdShow) {
   (void)hInst; (void)hPrev; (void)lpCmdLine; (void)nCmdShow;
   if (is_xp_or_below()) {
-    open_browser(L"http://www.snake-online.dynv6.net/play/login");
+    open_browser(L"https://snake-online.pc.ci/play/login");
     return 0;
   }
   if (launch_webview2()) return 0;
-  open_browser(L"https://snake-online.us.ci/play/login");
+  open_browser(L"https://snake-online.pc.ci/play/login");
   return 0;
 }
 

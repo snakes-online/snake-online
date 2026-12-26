@@ -203,7 +203,7 @@ function dropSiteOnly(htmlDir) {
 
 // 各平台的壳都写死加载 index.html（那是官网下载页），
 // 所以打包时把 index.html 换成直接进游戏页的入口。
-const SITE = 'https://snake-online.us.ci'
+const SITE = 'https://snake-online.pc.ci'
 
 function writeEntry(htmlDir) {
   const html = `<!doctype html>
@@ -487,8 +487,11 @@ function buildDeb() {
   parts[parts.length - 1] = String((parseInt(parts[parts.length - 1], 10) || 0) + 1)
   ver = parts.join('.')
   fs.writeFileSync(ctlFile, txt.replace(/^Version:\s*(.+)$/m, 'Version: ' + ver))
-  // 网页壳不含 html，只有 app.py，顺手语法自检一下
-  run('python3', ['-c', 'compile(open("' + path.join(dir, 'usr/share/snake-game/app.py') + '").read(),"a.py","exec")'], { quiet: true })
+  // 网页壳不含 html，只有 app.py：统一嵌入 pc.ci，顺手语法自检一下
+  const appPy = path.join(dir, 'usr/share/snake-game/app.py')
+  const appSrc = fs.readFileSync(appPy, 'utf8').replace(/^URL\s*=\s*["'][^"']*["']/m, `URL = "${SITE}/play/login"`)
+  fs.writeFileSync(appPy, appSrc)
+  run('python3', ['-c', 'compile(open("' + appPy + '").read(),"a.py","exec")'], { quiet: true })
   fs.chmodSync(path.join(dir, 'usr/bin/snake-game'), 0o755)
   const out = path.join(DIST, PKG.deb.file)
   fs.rmSync(out, { force: true })
@@ -502,7 +505,12 @@ const REPO = 's2ys9jgn4d-star/snake-online'
 
 function stageRelease(files) {
   fs.mkdirSync(REL, { recursive: true })
-  for (const [k, f] of Object.entries(files)) fs.copyFileSync(f, path.join(REL, PKG[k].out))
+  for (const [k, f] of Object.entries(files)) {
+    const out = path.join(REL, PKG[k].out)
+    fs.copyFileSync(f, out)
+    // 网站 server.js 直接发 dist/ 里的英文名包，两个目录都更新，避免继续发旧包
+    fs.copyFileSync(f, path.join(DIST, PKG[k].out))
+  }
 }
 
 function latestTag() {

@@ -7,7 +7,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
 class Program {
-  const string FallbackUrl = "https://snake-online.us.ci/play/login";
+  const string FallbackUrl = "https://snake-online.pc.ci/play/login";
 
   static void OpenBrowser() {
     try { Process.Start(FallbackUrl); } catch {}
@@ -34,11 +34,7 @@ class Program {
             return;
           }
           try {
-            webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-              "app.htmlpack",
-              Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "html"),
-              CoreWebView2HostResourceAccessKind.Allow);
-            webView.CoreWebView2.Navigate("https://app.htmlpack/index.html");
+            webView.CoreWebView2.Navigate("https://snake-online.pc.ci/play/login");
           } catch (Exception) {
             OpenBrowser();
             form.Close();

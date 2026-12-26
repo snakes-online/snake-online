@@ -64,10 +64,8 @@
   self.webView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
   [self.window.contentView addSubview:self.webView];
 
-  NSString *htmlDir = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"html"];
-  NSURL *dirURL = [NSURL fileURLWithPath:htmlDir isDirectory:YES];
-  NSURL *indexURL = [NSURL fileURLWithPath:[htmlDir stringByAppendingPathComponent:@"index.html"]];
-  [self.webView loadFileURL:indexURL allowingReadAccessToURL:dirURL];
+  NSURL *url = [NSURL URLWithString:@"https://snake-online.pc.ci/play/login"];
+  [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 
   [self.window makeKeyAndOrderFront:nil];
 }

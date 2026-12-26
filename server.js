@@ -671,7 +671,7 @@ function addFriendPair(a, b){
   if (!social.friends[b].includes(a)) social.friends[b].push(a);
 }
 // 私聊官方时的自动回复（同一个人 10 分钟内最多回一次，避免刷屏）
-const OFFICIAL_AUTO_REPLY = '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：admin@snake-online.us.ci，谢谢您对联机贪吃蛇的支持！';
+const OFFICIAL_AUTO_REPLY = '你好，我是本游戏的官方，发现什么 Bug 请联系邮箱：admin@snake-online.pc.ci，谢谢您对联机贪吃蛇的支持！';
 const OFFICIAL_REPLY_GAP = 10 * 60 * 1000;
 const officialReplyAt = new Map();   // 发送者 -> 上次自动回复时间
 function maybeOfficialReply(from){

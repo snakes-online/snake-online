@@ -2,7 +2,7 @@
  * 联机贪吃蛇 —— Scratch / TurboWarp 自定义扩展（全屏启动器版）
  *
  * 用法：TurboWarp → 添加扩展 → 自定义扩展 → 输入
- *   https://snake-online.us.ci/snake-ext.js
+ *   https://snake-online.pc.ci/snake-ext.js
  *   ★ 必须勾选「在沙盒外运行」
  *
  * 积木只负责把网页版全屏打开，登录、房间、排行榜、AI 陪玩全在网页版里，
@@ -17,7 +17,7 @@
   // TurboWarp 的沙盒是没有 DOM 的 iframe，开不了全屏窗口，
   // 所以这个扩展必须在「沙盒外」加载：工程文件里加载时会弹勾选框，勾上即可
 
-  const PROD_ORIGIN = 'https://snake-online.us.ci';
+  const PROD_ORIGIN = 'https://snake-online.pc.ci';
 
   function siteOrigin() {
     try {
