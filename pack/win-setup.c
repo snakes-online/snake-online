@@ -12,11 +12,16 @@
 #define ID_INSTALL   105
 #define ID_CANCEL    106
 #define ID_STATUS    107
+#define ID_LANG      108
 
 static HINSTANCE gInst;
 static HWND gWnd, gEdit, gStatus, gInstall;
 static HWND gDesktopChk, gLaunchChk;
+static HWND gTitle, gSubText, gPathLabel, gBrowse, gCancelBtn, gLangBtn;
 static HFONT gFont, gTitleFont;
+static int gEnglish = 0;
+static int gState = 0;   /* 0 就绪 1 安装中 2 完成 3 失败 */
+static int gIsXP = 0;
 
 static void zero_mem(void *p, unsigned int n) {
   unsigned char *b = (unsigned char *)p;
@@ -67,6 +72,44 @@ static int wfind(const wchar_t *hay, const wchar_t *needle) {
     if (i == n) return 1;
   }
   return 0;
+}
+
+static const wchar_t *tr(const wchar_t *zh, const wchar_t *en) {
+  return gEnglish ? en : zh;
+}
+
+static const wchar_t *app_name(void) {
+  return tr(L"联机贪吃蛇", L"Snake Online");
+}
+
+static void init_language_from_os(void) {
+  LANGID id = GetUserDefaultUILanguage();
+  gEnglish = PRIMARYLANGID(id) != LANG_CHINESE;
+}
+
+/* 命令行 --lang=en / --lang=zh 可强制语言；否则跟随系统界面语言 */
+static void init_language(void) {
+  const wchar_t *cl = GetCommandLineW();
+  if (cl && (wfind(cl, L"--lang=en") || wfind(cl, L"/lang=en"))) { gEnglish = 1; return; }
+  if (cl && (wfind(cl, L"--lang=zh") || wfind(cl, L"/lang=zh"))) { gEnglish = 0; return; }
+  init_language_from_os();
+}
+
+/* 卸载时优先读取安装时选的语言 */
+static void init_uninstall_language(void) {
+  const wchar_t *cl = GetCommandLineW();
+  if (cl && (wfind(cl, L"--lang=en") || wfind(cl, L"/lang=en"))) { gEnglish = 1; return; }
+  if (cl && (wfind(cl, L"--lang=zh") || wfind(cl, L"/lang=zh"))) { gEnglish = 0; return; }
+  HKEY k;
+  DWORD v = 0, sz = sizeof(v), type = 0;
+  if (RegOpenKeyExW(HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SnakeOnline",
+        0, KEY_READ, &k) == ERROR_SUCCESS) {
+    LONG r = RegQueryValueExW(k, L"InstallLanguage", 0, &type, (BYTE *)&v, &sz);
+    RegCloseKey(k);
+    if (r == ERROR_SUCCESS && type == REG_DWORD) { gEnglish = v ? 1 : 0; return; }
+  }
+  init_language_from_os();
 }
 
 static void append_path(wchar_t *out, unsigned int cap, const wchar_t *a, const wchar_t *b) {
@@ -181,7 +224,7 @@ static int make_shortcut(const wchar_t *lnk, const wchar_t *target, const wchar_
   psl->lpVtbl->SetPath(psl, target);
   psl->lpVtbl->SetWorkingDirectory(psl, dir);
   psl->lpVtbl->SetIconLocation(psl, target, 0);
-  psl->lpVtbl->SetDescription(psl, L"联机贪吃蛇");
+  psl->lpVtbl->SetDescription(psl, app_name());
   hr = psl->lpVtbl->QueryInterface(psl, &MY_IID_IPersistFile, (void **)&ppf);
   if (SUCCEEDED(hr) && ppf) {
     hr = ppf->lpVtbl->Save(ppf, lnk, TRUE);
@@ -193,12 +236,13 @@ static int make_shortcut(const wchar_t *lnk, const wchar_t *target, const wchar_
 
 static void create_shortcuts(const wchar_t *dir, const wchar_t *exe, int desktop) {
   static wchar_t base[1024], lnk[1200];
+  const wchar_t *name = tr(L"联机贪吃蛇.lnk", L"Snake Online.lnk");
   if (desktop && get_special(CSIDL_DESKTOPDIRECTORY, base, 1024)) {
-    append_path(lnk, 1200, base, L"联机贪吃蛇.lnk");
+    append_path(lnk, 1200, base, name);
     make_shortcut(lnk, exe, dir);
   }
   if (get_special(CSIDL_PROGRAMS, base, 1024)) {
-    append_path(lnk, 1200, base, L"联机贪吃蛇.lnk");
+    append_path(lnk, 1200, base, name);
     make_shortcut(lnk, exe, dir);
   }
 }
@@ -206,12 +250,12 @@ static void create_shortcuts(const wchar_t *dir, const wchar_t *exe, int desktop
 static void remove_shortcuts(void) {
   static wchar_t base[1024], lnk[1200];
   if (get_special(CSIDL_DESKTOPDIRECTORY, base, 1024)) {
-    append_path(lnk, 1200, base, L"联机贪吃蛇.lnk");
-    DeleteFileW(lnk);
+    append_path(lnk, 1200, base, L"联机贪吃蛇.lnk"); DeleteFileW(lnk);
+    append_path(lnk, 1200, base, L"Snake Online.lnk"); DeleteFileW(lnk);
   }
   if (get_special(CSIDL_PROGRAMS, base, 1024)) {
-    append_path(lnk, 1200, base, L"联机贪吃蛇.lnk");
-    DeleteFileW(lnk);
+    append_path(lnk, 1200, base, L"联机贪吃蛇.lnk"); DeleteFileW(lnk);
+    append_path(lnk, 1200, base, L"Snake Online.lnk"); DeleteFileW(lnk);
   }
   RegDeleteKeyW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SnakeOnline");
 }
@@ -229,7 +273,7 @@ static void write_reg(const wchar_t *dir, const wchar_t *exe, const wchar_t *uni
   wcpy_n(un, L"\"", 1400);
   wcat_n(un, uninst, 1400);
   wcat_n(un, L"\" --uninstall", 1400);
-  set_sz(k, L"DisplayName", L"联机贪吃蛇");
+  set_sz(k, L"DisplayName", app_name());
   set_sz(k, L"DisplayVersion", L"2.2.0");
   set_sz(k, L"Publisher", L"Nie Qizhong");
   set_sz(k, L"InstallLocation", dir);
@@ -238,11 +282,17 @@ static void write_reg(const wchar_t *dir, const wchar_t *exe, const wchar_t *uni
   DWORD one = 1;
   RegSetValueExW(k, L"NoModify", 0, REG_DWORD, (const BYTE *)&one, 4);
   RegSetValueExW(k, L"NoRepair", 0, REG_DWORD, (const BYTE *)&one, 4);
+  DWORD langVal = gEnglish ? 1 : 0;
+  RegSetValueExW(k, L"InstallLanguage", 0, REG_DWORD, (const BYTE *)&langVal, 4);
   RegCloseKey(k);
 }
 
 static int uninstall_mode(void) {
-  if (MessageBoxW(NULL, L"确定要卸载 联机贪吃蛇 吗？", L"卸载 联机贪吃蛇", MB_YESNO | MB_ICONQUESTION) != IDYES) return 0;
+  init_uninstall_language();
+  if (MessageBoxW(NULL,
+        tr(L"确定要卸载 联机贪吃蛇 吗？", L"Are you sure you want to uninstall Snake Online?"),
+        tr(L"卸载 联机贪吃蛇", L"Uninstall Snake Online"),
+        MB_YESNO | MB_ICONQUESTION) != IDYES) return 0;
   static wchar_t self[1024], dir[1024], cmd[2048], tmp[1024];
   GetModuleFileNameW(NULL, self, 1024);
   wcpy_n(dir, self, 1024);
@@ -271,37 +321,72 @@ static HWND add_ctl(const wchar_t *cls, const wchar_t *text, DWORD style, int x,
   return c;
 }
 
+static void refresh_status_text(HWND hwnd) {
+  const wchar_t *s;
+  if (gState == 1) s = tr(L"正在安装…", L"Installing...");
+  else if (gState == 2) s = tr(L"安装完成", L"Installation complete");
+  else if (gState == 3) s = tr(L"安装失败", L"Installation failed");
+  else s = gIsXP
+    ? tr(L"检测到 Windows XP 或更早系统，将使用浏览器模式。", L"Windows XP or earlier detected. Browser mode will be used.")
+    : tr(L"检测到 Windows 7 或更新系统，将使用 WebView2 窗口。", L"Windows 7 or newer detected. WebView2 window will be used.");
+  SetWindowTextW(gStatus, s);
+  (void)hwnd;
+}
+
+static void apply_language(HWND hwnd) {
+  SetWindowTextW(hwnd, tr(L"联机贪吃蛇 安装程序", L"Snake Online Setup"));
+  SetWindowTextW(gTitle, tr(L"安装 联机贪吃蛇", L"Install Snake Online"));
+  SetWindowTextW(gSubText, tr(L"选择安装位置后点击安装，无需管理员权限。", L"Choose a folder, then click Install. No admin rights needed."));
+  SetWindowTextW(gPathLabel, tr(L"安装位置：", L"Install to:"));
+  SetWindowTextW(gBrowse, tr(L"浏览…", L"Browse…"));
+  SetWindowTextW(gDesktopChk, tr(L"创建桌面快捷方式", L"Create a desktop shortcut"));
+  SetWindowTextW(gLaunchChk, tr(L"安装完成后启动 联机贪吃蛇", L"Launch Snake Online after installation"));
+  SetWindowTextW(gInstall, tr(L"安 装", L"Install"));
+  SetWindowTextW(gCancelBtn, tr(L"取消", L"Cancel"));
+  SetWindowTextW(gLangBtn, gEnglish ? L"中文" : L"English");
+  refresh_status_text(hwnd);
+}
+
 static void do_install(HWND hwnd) {
   static wchar_t dir[1024], exe[1200], uninst[1200];
+  const wchar_t *title = tr(L"联机贪吃蛇 安装程序", L"Snake Online Setup");
   GetWindowTextW(gEdit, dir, 1024);
-  if (!dir[0]) { MessageBoxW(hwnd, L"请填写安装位置。", L"联机贪吃蛇 安装程序", MB_OK | MB_ICONWARNING); return; }
+  if (!dir[0]) {
+    MessageBoxW(hwnd, tr(L"请填写安装位置。", L"Please enter an install folder."), title, MB_OK | MB_ICONWARNING);
+    return;
+  }
+  gState = 1;
   EnableWindow(gInstall, FALSE);
-  SetWindowTextW(gStatus, L"正在安装…");
+  EnableWindow(gLangBtn, FALSE);
+  refresh_status_text(hwnd);
   UpdateWindow(hwnd);
   append_path(exe, 1200, dir, L"SnakeOnline.exe");
   append_path(uninst, 1200, dir, L"Uninstall.exe");
   if (!make_dirs(dir)) {
-    MessageBoxW(hwnd, L"无法创建安装目录，请检查安装位置。", L"联机贪吃蛇 安装程序", MB_OK | MB_ICONERROR);
+    MessageBoxW(hwnd, tr(L"无法创建安装目录，请检查安装位置。", L"Could not create the install folder. Please check the path."), title, MB_OK | MB_ICONERROR);
     goto tail;
   }
   if (!extract_payload(dir)) {
-    MessageBoxW(hwnd, L"释放程序失败，请检查磁盘空间或权限。", L"联机贪吃蛇 安装程序", MB_OK | MB_ICONERROR);
+    MessageBoxW(hwnd, tr(L"释放程序失败，请检查磁盘空间或权限。", L"Could not extract the program. Please check disk space and permissions."), title, MB_OK | MB_ICONERROR);
     goto tail;
   }
   copy_self(uninst);
   create_shortcuts(dir, exe, SendMessageW(gDesktopChk, BM_GETCHECK, 0, 0) == BST_CHECKED);
   write_reg(dir, exe, uninst);
-  SetWindowTextW(gStatus, L"安装完成");
+  gState = 2;
+  refresh_status_text(hwnd);
   UpdateWindow(hwnd);
-  MessageBoxW(hwnd, L"联机贪吃蛇 安装完成！", L"联机贪吃蛇 安装程序", MB_OK | MB_ICONINFORMATION);
+  MessageBoxW(hwnd, tr(L"联机贪吃蛇 安装完成！", L"Snake Online has been installed."), title, MB_OK | MB_ICONINFORMATION);
   if (SendMessageW(gLaunchChk, BM_GETCHECK, 0, 0) == BST_CHECKED) {
     ShellExecuteW(NULL, L"open", exe, NULL, dir, SW_SHOWNORMAL);
   }
   DestroyWindow(hwnd);
   return;
 tail:
+  gState = 3;
   EnableWindow(gInstall, TRUE);
-  SetWindowTextW(gStatus, L"安装失败");
+  EnableWindow(gLangBtn, TRUE);
+  refresh_status_text(hwnd);
 }
 
 static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -320,34 +405,40 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         gTitleFont = CreateFontIndirectW(&lf);
       }
 
-      add_ctl(L"STATIC", L"安装 联机贪吃蛇", SS_LEFT, 24, 18, 460, 32, gTitleFont ? gTitleFont : gFont, 0);
-      add_ctl(L"STATIC", L"选择安装位置后点击安装，无需管理员权限。", SS_LEFT, 27, 56, 460, 20, gFont, 0);
-      add_ctl(L"STATIC", L"安装位置：", SS_LEFT, 27, 94, 80, 20, gFont, 0);
-      gEdit = add_ctl(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, 102, 90, 300, 24, gFont, ID_EDIT);
+      gTitle = add_ctl(L"STATIC", L"", SS_LEFT, 24, 18, 390, 32, gTitleFont ? gTitleFont : gFont, 0);
+      gLangBtn = add_ctl(L"BUTTON", L"", WS_TABSTOP | BS_PUSHBUTTON, 426, 22, 70, 24, gFont, ID_LANG);
+      gSubText = add_ctl(L"STATIC", L"", SS_LEFT, 27, 56, 466, 20, gFont, 0);
+      gPathLabel = add_ctl(L"STATIC", L"", SS_LEFT, 27, 94, 92, 20, gFont, 0);
+      gEdit = add_ctl(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, 124, 90, 278, 24, gFont, ID_EDIT);
       static wchar_t lad[1024], defdir[1200];
       if (get_special(CSIDL_LOCAL_APPDATA, lad, 1024)) append_path(defdir, 1200, lad, L"Programs\\SnakeOnline");
       else wcpy_n(defdir, L"C:\\SnakeOnline", 1200);
       SetWindowTextW(gEdit, defdir);
-      add_ctl(L"BUTTON", L"浏览…", WS_TABSTOP | BS_PUSHBUTTON, 410, 90, 78, 24, gFont, ID_BROWSE);
-      gDesktopChk = add_ctl(L"BUTTON", L"创建桌面快捷方式", WS_TABSTOP | BS_AUTOCHECKBOX, 102, 126, 220, 20, gFont, ID_DESKTOP);
+      gBrowse = add_ctl(L"BUTTON", L"", WS_TABSTOP | BS_PUSHBUTTON, 410, 90, 78, 24, gFont, ID_BROWSE);
+      gDesktopChk = add_ctl(L"BUTTON", L"", WS_TABSTOP | BS_AUTOCHECKBOX, 124, 126, 320, 20, gFont, ID_DESKTOP);
       SendMessageW(gDesktopChk, BM_SETCHECK, BST_CHECKED, 0);
-      gLaunchChk = add_ctl(L"BUTTON", L"安装完成后启动 联机贪吃蛇", WS_TABSTOP | BS_AUTOCHECKBOX, 102, 152, 260, 20, gFont, ID_LAUNCH);
+      gLaunchChk = add_ctl(L"BUTTON", L"", WS_TABSTOP | BS_AUTOCHECKBOX, 124, 152, 340, 20, gFont, ID_LAUNCH);
       SendMessageW(gLaunchChk, BM_SETCHECK, BST_CHECKED, 0);
-      gStatus = add_ctl(L"STATIC", L"", SS_LEFT, 27, 198, 460, 20, gFont, ID_STATUS);
-      SetWindowTextW(gStatus, ((GetVersion() & 0xFF) <= 5)
-        ? L"检测到 Windows XP 或更早系统，将使用浏览器模式。"
-        : L"检测到 Windows 7 或更新系统，将使用 WebView2 窗口。");
-      gInstall = add_ctl(L"BUTTON", L"安 装", WS_TABSTOP | BS_DEFPUSHBUTTON, 372, 228, 114, 30, gFont, ID_INSTALL);
-      add_ctl(L"BUTTON", L"取消", WS_TABSTOP | BS_PUSHBUTTON, 282, 228, 78, 30, gFont, ID_CANCEL);
+      gStatus = add_ctl(L"STATIC", L"", SS_LEFT, 27, 198, 466, 20, gFont, ID_STATUS);
+      gInstall = add_ctl(L"BUTTON", L"", WS_TABSTOP | BS_DEFPUSHBUTTON, 372, 228, 114, 30, gFont, ID_INSTALL);
+      gCancelBtn = add_ctl(L"BUTTON", L"", WS_TABSTOP | BS_PUSHBUTTON, 282, 228, 78, 30, gFont, ID_CANCEL);
+      gIsXP = ((GetVersion() & 0xFF) <= 5);
+      apply_language(hwnd);
       return 0;
     }
     case WM_COMMAND: {
       int id = LOWORD(wp);
-      if (id == ID_BROWSE) {
+      if (id == ID_LANG) {
+        if (gState != 1) {
+          gEnglish = !gEnglish;
+          apply_language(hwnd);
+          InvalidateRect(hwnd, NULL, TRUE);
+        }
+      } else if (id == ID_BROWSE) {
         BROWSEINFOW bi;
         zero_mem(&bi, sizeof(bi));
         bi.hwndOwner = hwnd;
-        bi.lpszTitle = L"选择安装位置";
+        bi.lpszTitle = tr(L"选择安装位置", L"Choose install folder");
         bi.ulFlags = BIF_RETURNONLYFSDIRS;
         PIDLIST_ABSOLUTE pidl = SHBrowseForFolderW(&bi);
         if (pidl) {
@@ -374,6 +465,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nCmdSh
   gInst = hInst;
   const wchar_t *cl = GetCommandLineW();
   if (cl && wfind(cl, L"--uninstall")) return uninstall_mode();
+  init_language();
 
   CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
   WNDCLASSEXW wc;
@@ -390,7 +482,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nCmdSh
   RECT r = {0, 0, 520, 274};
   DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
   AdjustWindowRect(&r, style, FALSE);
-  gWnd = CreateWindowExW(0, L"SnakeOnlineSetup", L"联机贪吃蛇 安装程序", style,
+  gWnd = CreateWindowExW(0, L"SnakeOnlineSetup", tr(L"联机贪吃蛇 安装程序", L"Snake Online Setup"), style,
                          CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top,
                          NULL, NULL, hInst, NULL);
   if (!gWnd) return 1;

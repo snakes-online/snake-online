@@ -241,7 +241,26 @@ function findZig() {
 function buildWin() {
   // 原生 x86 启动器 + 安装器：XP 及以下用浏览器，其余系统用内置 WebView2 窗口
   const zig = findZig()
-  const libDir = path.join(path.dirname(zig), 'lib')
+  const zigBinDir = path.dirname(fs.realpathSync(zig))
+  const zigRoot = path.basename(zigBinDir) === 'bin' ? path.dirname(zigBinDir) : zigBinDir
+  const libDir = fs.existsSync(path.join(zigRoot, 'lib', 'libc'))
+    ? path.join(zigRoot, 'lib')
+    : path.join(zigRoot, 'lib', 'zig')
+  // Homebrew 版 Zig 0.17 自带的 zig rc 会卡住，优先用 LLVM 的 llvm-rc
+  const llvmRc = [
+    process.env.LLVM_RC,
+    '/opt/homebrew/opt/llvm@22/bin/llvm-rc',
+    '/opt/homebrew/opt/llvm/bin/llvm-rc',
+    '/opt/homebrew/opt/llvm@21/bin/llvm-rc',
+    '/opt/homebrew/opt/llvm@20/bin/llvm-rc',
+    '/opt/homebrew/opt/llvm@19/bin/llvm-rc',
+    '/opt/homebrew/opt/llvm@18/bin/llvm-rc',
+    '/usr/local/opt/llvm/bin/llvm-rc'
+  ].find((f) => f && fs.existsSync(f))
+  const compileRc = (rcFile, resFile) => {
+    if (llvmRc) run(llvmRc, ['/c', '65001', '/fo', resFile, rcFile], { quiet: true, cwd: bdir })
+    else run(zig, ['rc', '/c', '65001', '/fo', resFile, rcFile], { quiet: true, cwd: bdir })
+  }
   const dir = path.join(WORK, 'win')
   run('unzip', ['-q', path.join(BASE, PKG.win.file), '-d', dir], { quiet: true })
   const appDir = path.join(dir, 'Snake-win64')
@@ -258,7 +277,7 @@ function buildWin() {
   fs.mkdirSync(bdir, { recursive: true })
   fs.copyFileSync(icon, path.join(bdir, 'icon.ico'))
   fs.writeFileSync(path.join(bdir, 'app.rc'), '1 ICON "icon.ico"\n')
-  run(zig, ['rc', '/c', '65001', '/fo', 'app.res', 'app.rc'], { quiet: true, cwd: bdir })
+  compileRc('app.rc', 'app.res')
   const common = [
     '-target', 'x86-windows-gnu', '-O2', '-nostdlib', '-ffreestanding', '-fno-builtin',
     '-isystem', path.join(libDir, 'libc', 'include', 'any-windows-any'),
@@ -314,7 +333,7 @@ function buildWin() {
   const payloadFile = path.join(bdir, 'payload.bin')
   fs.writeFileSync(payloadFile, payload)
   fs.writeFileSync(path.join(bdir, 'setup.rc'), '1 ICON "icon.ico"\n10 RCDATA "payload.bin"\n')
-  run(zig, ['rc', '/c', '65001', '/fo', 'setup.res', 'setup.rc'], { quiet: true, cwd: bdir })
+  compileRc('setup.rc', 'setup.res')
   const setupOut = path.join(bdir, 'SnakeOnline-Setup.exe')
   run(zig, ['cc', ...common, '-Wl,--entry,SetupEntry', path.join(ROOT, 'pack', 'win-setup.c'),
     path.join(bdir, 'setup.res'), '-o', setupOut,
