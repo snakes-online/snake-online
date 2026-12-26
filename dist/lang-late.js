@@ -1473,3 +1473,22 @@
   }
   if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
 })();
+
+/* 补丁 17：AI 自定义主题导出 CSS */
+(function(){
+  'use strict';
+  var L = {
+    'en': { customUiExport:'Export CSS', customUiExported:'CSS exported — check your downloads folder' },
+    'zh-CN': { customUiExport:'导出 CSS', customUiExported:'CSS 已导出，可在下载文件夹里找到' },
+    'zh-TW': { customUiExport:'匯出 CSS', customUiExported:'CSS 已匯出，可在下載資料夾裡找到' },
+    'ja': { customUiExport:'CSS を書き出す', customUiExported:'CSS を書き出しました。ダウンロードフォルダーを確認してください' },
+    'ko': { customUiExport:'CSS 내보내기', customUiExported:'CSS를 내보냈습니다. 다운로드 폴더를 확인하세요' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();

@@ -1134,8 +1134,17 @@ html[data-theme="light"] .room-row.public-room-row { background:linear-gradient(
 .custom-ui-actions button:hover { border-color:var(--accent); }
 .custom-ui-actions #customUiSave { background:var(--accent); border-color:var(--accent); color:#fff; }
 .custom-ui-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.custom-ui-status-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; }
+.custom-ui-status-row .custom-ui-status { flex:1; min-width:0; margin-top:0 !important; }
 .custom-ui-status:empty { display:none; }
 .custom-ui-status.ok { color:var(--accent2); }
 .custom-ui-status.err { color:var(--danger); }
+.custom-ui-export-btn {
+  flex:0 0 auto; padding:6px 10px; border:1px solid var(--line); border-radius:9px;
+  background:transparent; color:var(--muted); font-size:12px; cursor:pointer; font-family:inherit;
+  white-space:nowrap;
+}
+.custom-ui-export-btn:hover { color:var(--text); border-color:var(--accent); }
+html[data-theme="light"] .custom-ui-export-btn { background:rgba(255,255,255,.72); }
 html[data-theme="light"] .custom-ui-input { background:rgba(255,255,255,.78); }
 html[data-theme="light"] .custom-ui-actions button:not(#customUiSave) { background:rgba(255,255,255,.72); }

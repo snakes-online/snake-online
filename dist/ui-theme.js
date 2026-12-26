@@ -43,12 +43,14 @@
     notLoggedIn: '请先登录',
     badRequest: '请求格式错误',
     netErr: '网络出错，再试一次',
-    customUiResetDone: '已恢复默认主题'
+    customUiResetDone: '已恢复默认主题',
+    customUiExport: '导出 CSS',
+    customUiExported: 'CSS 已导出，可在下载文件夹里找到'
   };
 
   var ui = {
     prompt: null, genRow: null, generate: null, bar: null, name: null, desc: null,
-    regenerate: null, cancel: null, setDefault: null, save: null, status: null, reset: null
+    regenerate: null, cancel: null, setDefault: null, save: null, exportBtn: null, status: null, reset: null
   };
   var previewTheme = null;
   var previewActive = false;
@@ -72,7 +74,8 @@
   }
   function rgba(hex, a) {
     var c = rgb(hex);
-    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+    var alpha = Math.round(a * 1000) / 1000;
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
   }
   function themeMode(theme) {
     if (theme && (theme.mode === 'light' || theme.mode === 'dark')) return theme.mode;
@@ -85,39 +88,47 @@
   }
   function setVar(k, v) { root.style.setProperty(k, v); }
 
-  function applyCustom(theme) {
-    if (!theme || !theme.colors) return;
+  function buildVarList(theme) {
     var c = theme.colors;
     var mode = themeMode(theme);
     var glow = Math.max(0, Math.min(0.5, Number(theme.glow) || 0));
     var radius = Math.max(0, Math.min(28, Number(theme.radius) || 0));
     var font = FONTS[theme.font] || FONTS.system;
     var light = mode === 'light';
+    return [
+      ['--bg', c.bg],
+      ['--panel', rgba(c.panel, light ? 0.9 : 0.84)],
+      ['--panel-solid', c.panel],
+      ['--panel2', c.panel2],
+      ['--line', rgba(c.line, 0.3)],
+      ['--text', c.text],
+      ['--muted', c.muted],
+      ['--accent', c.accent],
+      ['--accent-2', c.accent2],
+      ['--accent-grad-2', c.accent2],
+      ['--accent2', c.accent2],
+      ['--purple', c.purple],
+      ['--gold', c.gold],
+      ['--danger', c.danger],
+      ['--radius', radius + 'px'],
+      ['--shadow', '0 20px 56px ' + rgba(c.bg, light ? 0.18 : 0.6)],
+      ['--glow', '0 0 0 3px ' + rgba(c.accent, 0.1 + glow * 0.3)],
+      ['--bg-glow-1', rgba(c.accent, 0.14 + glow * 0.45)],
+      ['--bg-glow-2', rgba(c.purple, 0.1 + glow * 0.35)],
+      ['--bg-glow-3', rgba(c.accent2, 0.07 + glow * 0.25)],
+      ['--grid-line', rgba(c.line, 0.045 + glow * 0.12)],
+      ['--font-ui', font],
+      ['--card-bg', 'linear-gradient(180deg, ' + rgba(c.panel2, light ? 0.96 : 0.94) + ' 0%, ' + rgba(c.panel, light ? 0.97 : 0.95) + ' 100%)'],
+      ['--card-border', rgba(c.line, 0.28)]
+    ];
+  }
+
+  function applyCustom(theme) {
+    if (!theme || !theme.colors) return;
+    var light = themeMode(theme) === 'light';
     clearCustomVars();
-    setVar('--bg', c.bg);
-    setVar('--panel', rgba(c.panel, light ? 0.9 : 0.84));
-    setVar('--panel-solid', c.panel);
-    setVar('--panel2', c.panel2);
-    setVar('--line', rgba(c.line, 0.3));
-    setVar('--text', c.text);
-    setVar('--muted', c.muted);
-    setVar('--accent', c.accent);
-    setVar('--accent-2', c.accent2);
-    setVar('--accent-grad-2', c.accent2);
-    setVar('--accent2', c.accent2);
-    setVar('--purple', c.purple);
-    setVar('--gold', c.gold);
-    setVar('--danger', c.danger);
-    setVar('--radius', radius + 'px');
-    setVar('--shadow', '0 20px 56px ' + rgba(c.bg, light ? 0.18 : 0.6));
-    setVar('--glow', '0 0 0 3px ' + rgba(c.accent, 0.1 + glow * 0.3));
-    setVar('--bg-glow-1', rgba(c.accent, 0.14 + glow * 0.45));
-    setVar('--bg-glow-2', rgba(c.purple, 0.1 + glow * 0.35));
-    setVar('--bg-glow-3', rgba(c.accent2, 0.07 + glow * 0.25));
-    setVar('--grid-line', rgba(c.line, 0.045 + glow * 0.12));
-    setVar('--font-ui', font);
-    setVar('--card-bg', 'linear-gradient(180deg, ' + rgba(c.panel2, light ? 0.96 : 0.94) + ' 0%, ' + rgba(c.panel, light ? 0.97 : 0.95) + ' 100%)');
-    setVar('--card-border', rgba(c.line, 0.28));
+    var vars = buildVarList(theme);
+    for (var i = 0; i < vars.length; i++) setVar(vars[i][0], vars[i][1]);
     root.setAttribute('data-ui-pattern', theme.pattern || 'grid');
     root.setAttribute('data-ui-custom', '1');
     if (light) {
@@ -128,6 +139,80 @@
     } else {
       root.removeAttribute('data-theme');
     }
+  }
+
+  function cssComment(v) {
+    return String(v == null ? '' : v).replace(/\*\//g, '* /').replace(/[\r\n]+/g, ' ').slice(0, 120);
+  }
+  function buildCss(theme) {
+    var vars = buildVarList(theme);
+    var pattern = theme.pattern || 'grid';
+    var out = [];
+    out.push('/* Snake Online · AI 自定义主题 */');
+    out.push('/* 主题：' + cssComment(theme.name || 'AI 自定义主题') + ' */');
+    if (theme.description) out.push('/* 描述：' + cssComment(theme.description) + ' */');
+    out.push('/* 导出时间：' + new Date().toISOString() + ' */');
+    out.push(':root {');
+    for (var i = 0; i < vars.length; i++) out.push('  ' + vars[i][0] + ': ' + vars[i][1] + ';');
+    out.push('}');
+    out.push('');
+    out.push('/* 直接套用时，以下规则让字体、背景光斑和图案跟随主题；接入本站时可省略（本站已内置） */');
+    out.push('html, body {');
+    out.push('  background: var(--bg);');
+    out.push('  color: var(--text);');
+    out.push('  font-family: var(--font-ui);');
+    out.push('}');
+    out.push('body::before {');
+    out.push('  background:');
+    out.push('    radial-gradient(680px 460px at 10% -8%, var(--bg-glow-1), transparent 62%),');
+    out.push('    radial-gradient(620px 460px at 96% 4%, var(--bg-glow-2), transparent 62%),');
+    out.push('    radial-gradient(760px 520px at 50% 112%, var(--bg-glow-3), transparent 64%);');
+    out.push('}');
+    if (pattern === 'none') {
+      out.push('body::after { background-image: none; }');
+    } else if (pattern === 'dots') {
+      out.push('body::after {');
+      out.push('  background-image: radial-gradient(var(--grid-line) 1.3px, transparent 1.3px);');
+      out.push('  background-size: 28px 28px;');
+      out.push('}');
+    } else {
+      out.push('body::after {');
+      out.push('  background-image:');
+      out.push('    linear-gradient(var(--grid-line) 1px, transparent 1px),');
+      out.push('    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);');
+      out.push('  background-size: 46px 46px;');
+      out.push('}');
+    }
+    return out.join('\n') + '\n';
+  }
+
+  function exportThemeCss(theme) {
+    if (!theme || !theme.colors) return;
+    var css = buildCss(theme);
+    var safeName = String(theme.name || 'theme')
+      .replace(/[\\/:*?"<>|{};\s]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'theme';
+    try {
+      var blob = new Blob([css], { type: 'text/css;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'snake-theme-' + safeName + '.css';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      if (a.parentNode) a.parentNode.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+      say('customUiExported', 'ok');
+    } catch (e) {
+      say('netErr', 'err');
+    }
+  }
+
+  function onExportClick() {
+    var theme = (previewActive && previewTheme) ? previewTheme : loadSettings().customTheme;
+    exportThemeCss(theme);
   }
 
   function clearCustomTheme() {
@@ -203,6 +288,7 @@
       if (b) b.disabled = busy;
     });
     if (ui.cancel) ui.cancel.disabled = false;
+    if (ui.exportBtn) ui.exportBtn.classList.toggle('hidden', !(previewActive || !!loadSettings().customTheme));
   }
 
   function setTheme(mode) {
@@ -347,6 +433,7 @@
     ui.cancel = document.getElementById('customUiCancel');
     ui.setDefault = document.getElementById('customUiSetDefault');
     ui.save = document.getElementById('customUiSave');
+    ui.exportBtn = document.getElementById('customUiExport');
     ui.status = document.getElementById('customUiStatus');
     ui.reset = document.getElementById('themeResetBtn');
 
@@ -368,6 +455,7 @@
     if (ui.cancel) ui.cancel.addEventListener('click', function () { cancelPreview(false); });
     if (ui.save) ui.save.addEventListener('click', function () { finishPreview('save'); });
     if (ui.setDefault) ui.setDefault.addEventListener('click', function () { finishPreview('default'); });
+    if (ui.exportBtn) ui.exportBtn.addEventListener('click', onExportClick);
     syncThemeButtons();
     syncPreviewUI();
   }
@@ -392,6 +480,7 @@
     onSettingsShow: onSettingsShow,
     onSettingsHide: onSettingsHide,
     currentMode: function () { return previewActive || generating ? 'custom' : currentSavedMode(); },
-    previewing: function () { return previewActive || generating; }
+    previewing: function () { return previewActive || generating; },
+    exportCss: function (theme) { exportThemeCss(theme || previewTheme || loadSettings().customTheme); }
   };
 })();
