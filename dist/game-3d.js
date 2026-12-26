@@ -26,7 +26,14 @@
     segPool: [],
     headMap: {},
     lastNow: 0,
-    lowPower: false
+    lowPower: false,
+    firstPerson: false,
+    campYaw: 0,
+    campYawInit: false,
+    campLastT: 0,
+    hemi: null,
+    mazeFog: null,
+    headLamp: null
   };
   if (!state.supported && state.mode === '3d') state.mode = '2d';
 
@@ -168,12 +175,16 @@
       var scene = new T.Scene();
       scene.background = new T.Color(0x070b18);
       state.scene = scene;
+      state.mazeFog = new T.Fog(0x03060f, 2.2, 9.5);
       state.camera = new T.PerspectiveCamera(44, 1.4, 0.1, 300);
       state.camera.position.set(0, 26, 26);
       state.camera.lookAt(0, 0, 0);
+      state.camera.rotation.order = 'YXZ';
+      scene.add(state.camera);
 
       var hemi = new T.HemisphereLight(0xb8d4ff, 0x101830, 0.82);
       scene.add(hemi);
+      state.hemi = hemi;
       var sun = new T.DirectionalLight(0xffffff, 0.85);
       sun.castShadow = true;
       sun.shadow.mapSize.width = state.lowPower ? 512 : 1024;
@@ -185,6 +196,12 @@
       var rim = new T.DirectionalLight(0x4f7dff, 0.38);
       rim.position.set(-12, 6, -14);
       scene.add(rim);
+
+      var headLamp = new T.PointLight(0xa8dcff, 1.05, 7.5, 1.3);
+      headLamp.position.set(0, 0.05, 0);
+      headLamp.visible = false;
+      state.camera.add(headLamp);
+      state.headLamp = headLamp;
 
       state.unitSphere = new T.SphereGeometry(1, 16, 12);
       state.unitBox = new T.BoxGeometry(1, 1, 1);
@@ -226,7 +243,7 @@
       state.aspect = aspect;
       state.camera.aspect = aspect;
       state.camera.updateProjectionMatrix();
-      updateCamera();
+      if (!state.firstPerson) updateCamera();
     }
   }
 
@@ -338,20 +355,26 @@
     var T = window.THREE;
     var g = new T.Group();
     var mat = new T.MeshStandardMaterial({
-      color: 0xb779ff, emissive: 0x8b3dff, emissiveIntensity: 0.85,
-      roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.95
+      color: 0xb779ff, emissive: 0x8b3dff, emissiveIntensity: 1.05,
+      roughness: 0.22, metalness: 0.16, transparent: true, opacity: 0.95
     });
-    var ring = new T.Mesh(new T.TorusGeometry(0.42, 0.09, 10, 32), mat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.5;
+    var ring = new T.Mesh(new T.TorusGeometry(0.4, 0.062, 10, 36), mat);
+    ring.position.y = 1.08;
     g.add(ring);
-    var disc = new T.Mesh(new T.CircleGeometry(0.34, 24), new T.MeshBasicMaterial({
-      color: 0xc9a0ff, transparent: true, opacity: 0.35, side: T.DoubleSide
+    var ring2 = new T.Mesh(new T.TorusGeometry(0.3, 0.032, 8, 30), new T.MeshStandardMaterial({
+      color: 0x7fe9ff, emissive: 0x35cfff, emissiveIntensity: 1.1, roughness: 0.2, metalness: 0.1
     }));
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = 0.46;
+    ring2.position.y = 1.08;
+    g.add(ring2);
+    var disc = new T.Mesh(new T.CircleGeometry(0.3, 28), new T.MeshBasicMaterial({
+      color: 0x9b7cff, transparent: true, opacity: 0.36, side: T.DoubleSide
+    }));
+    disc.position.y = 1.08;
     g.add(disc);
-    g.userData.ring = ring;
+    var glow = new T.PointLight(0xa58bff, 0.9, 4, 1.5);
+    glow.position.y = 1.08;
+    g.add(glow);
+    g.userData = { ring: ring, ring2: ring2, disc: disc };
     return g;
   }
 
@@ -367,7 +390,49 @@
     state.arenaKey = '';
   }
 
+  function applyArenaView() {
+    state.firstPerson = false;
+    state.campYawInit = false;
+    var T = window.THREE;
+    var cam = state.camera;
+    if (cam) {
+      cam.fov = 44;
+      cam.near = 0.1;
+      cam.far = 300;
+      cam.rotation.z = 0;
+      cam.updateProjectionMatrix();
+    }
+    if (state.scene) {
+      state.scene.fog = null;
+      state.scene.background = new T.Color(0x070b18);
+    }
+    if (state.sun) state.sun.intensity = 0.85;
+    if (state.hemi) state.hemi.intensity = 0.82;
+    if (state.headLamp) state.headLamp.visible = false;
+  }
+
+  function applyFirstPersonView() {
+    state.firstPerson = true;
+    var T = window.THREE;
+    var cam = state.camera;
+    if (cam) {
+      cam.fov = 76;
+      cam.near = 0.05;
+      cam.far = 40;
+      cam.rotation.z = 0;
+      cam.updateProjectionMatrix();
+    }
+    if (state.scene) {
+      state.scene.fog = state.mazeFog;
+      state.scene.background = new T.Color(0x040814);
+    }
+    if (state.sun) state.sun.intensity = 0.24;
+    if (state.hemi) state.hemi.intensity = 0.6;
+    if (state.headLamp) state.headLamp.visible = true;
+  }
+
   function buildArena(cols, rows) {
+    if (state.firstPerson) applyArenaView();
     var key = 'normal:' + cols + 'x' + rows;
     if (state.arenaKey === key) return;
     disposeArena();
@@ -427,43 +492,93 @@
 
   function buildCampaign(c) {
     var key = 'camp:' + (c.levelKey || '') + ':' + c.w + 'x' + c.h;
+    if (state.arenaKey === key && state.firstPerson) return;
+    applyFirstPersonView();
     if (state.arenaKey === key) return;
     disposeArena();
+    state.campYawInit = false;
+    state.campLastT = 0;
     var T = window.THREE;
     var g = state.arenaGroup;
     state.boardCols = c.w;
     state.boardRows = c.h;
     state.arenaKey = key;
 
-    var floorMat = new T.MeshStandardMaterial({ color: 0x101532, roughness: 0.95, metalness: 0.04 });
+    var WALL_H = 2.42;
+    var floorMat = new T.MeshStandardMaterial({ color: 0x0a1432, roughness: 0.86, metalness: 0.12 });
     var floor = new T.Mesh(state.unitPlane, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.scale.set(c.w, c.h, 1);
+    floor.position.y = 0;
     floor.receiveShadow = true;
     floor.userData.ownMaterial = true;
     g.add(floor);
 
-    var wallMat = new T.MeshStandardMaterial({
-      color: 0x3448b8, emissive: 0x4f46e5, emissiveIntensity: 0.32,
-      roughness: 0.38, metalness: 0.2
+    var pos = [];
+    for (var gx = 0; gx <= c.w; gx++) {
+      var wx = gx - c.w / 2;
+      pos.push(wx, 0.015, -c.h / 2, wx, 0.015, c.h / 2);
+    }
+    for (var gz = 0; gz <= c.h; gz++) {
+      var wz = gz - c.h / 2;
+      pos.push(-c.w / 2, 0.015, wz, c.w / 2, 0.015, wz);
+    }
+    var gridGeo = new T.BufferGeometry();
+    gridGeo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    var gridMat = new T.LineBasicMaterial({ color: 0x3f86ff, transparent: true, opacity: 0.32 });
+    var grid = new T.LineSegments(gridGeo, gridMat);
+    grid.userData.ownGeometry = true;
+    grid.userData.ownMaterial = true;
+    g.add(grid);
+
+    var ceilMat = new T.MeshStandardMaterial({ color: 0x040815, roughness: 1, metalness: 0, side: T.DoubleSide });
+    var ceiling = new T.Mesh(state.unitPlane, ceilMat);
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.scale.set(c.w, c.h, 1);
+    ceiling.position.y = WALL_H - 0.02;
+    ceiling.userData.ownMaterial = true;
+    g.add(ceiling);
+
+    var wallMatA = new T.MeshStandardMaterial({
+      color: 0x16245e, emissive: 0x2b49d8, emissiveIntensity: 0.25,
+      roughness: 0.5, metalness: 0.22
+    });
+    var wallMatB = new T.MeshStandardMaterial({
+      color: 0x121c4c, emissive: 0x223ab0, emissiveIntensity: 0.2,
+      roughness: 0.55, metalness: 0.2
+    });
+    var baseStripMat = new T.MeshStandardMaterial({
+      color: 0x67e8ff, emissive: 0x22d3ee, emissiveIntensity: 1.0,
+      roughness: 0.35, metalness: 0.25
+    });
+    var topStripMat = new T.MeshStandardMaterial({
+      color: 0x9f8cff, emissive: 0x6d5cff, emissiveIntensity: 0.85,
+      roughness: 0.35, metalness: 0.2
     });
     var rowsArr = Array.isArray(c.rows) ? c.rows : [];
     for (var y = 0; y < rowsArr.length; y++) {
       var row = rowsArr[y] || '';
       for (var x = 0; x < row.length; x++) {
         if (row.charAt(x) !== '#') continue;
-        var m = new T.Mesh(state.unitBox, wallMat);
-        var h = (x === 0 || y === 0 || x === c.w - 1 || y === c.h - 1) ? 0.95 : 0.82;
-        m.scale.set(0.94, h, 0.94);
-        m.position.set(x - (c.w - 1) / 2, h / 2, y - (c.h - 1) / 2);
+        var wx = x - (c.w - 1) / 2, wz = y - (c.h - 1) / 2;
+        var m = new T.Mesh(state.unitBox, ((x + y) & 1) ? wallMatB : wallMatA);
+        m.scale.set(1.0, WALL_H, 1.0);
+        m.position.set(wx, WALL_H / 2, wz);
         m.castShadow = true;
         m.receiveShadow = true;
         g.add(m);
+        var strip = new T.Mesh(state.unitBox, baseStripMat);
+        strip.scale.set(1.014, 0.07, 1.014);
+        strip.position.set(wx, 0.06, wz);
+        g.add(strip);
+        var top = new T.Mesh(state.unitBox, topStripMat);
+        top.scale.set(1.014, 0.055, 1.014);
+        top.position.set(wx, WALL_H - 0.16, wz);
+        g.add(top);
       }
     }
 
     updateSun(c.w, c.h);
-    updateCamera();
   }
 
   function updateSun(cols, rows) {
@@ -509,10 +624,12 @@
       var m = getFoodMesh(used++);
       m.visible = true;
       m.material = foodMaterial(!!isCampaign);
-      m.position.set(p.x, 0.56 + Math.sin(now / 340 + i * 1.3) * 0.07, p.z);
+      var baseY = isCampaign ? 0.42 : 0.56;
+      var baseS = isCampaign ? 0.31 : 0.36;
+      m.position.set(p.x, baseY + Math.sin(now / 340 + i * 1.3) * 0.06, p.z);
       m.rotation.y = now * 0.0016 + i;
       var pulse = 1 + Math.sin(now / 260 + i) * 0.06;
-      m.scale.set(0.36 * pulse, 0.36 * pulse, 0.36 * pulse);
+      m.scale.set(baseS * pulse, baseS * pulse, baseS * pulse);
     }
     for (var j = used; j < state.foodPool.length; j++) state.foodPool[j].visible = false;
   }
@@ -524,11 +641,16 @@
     portal.visible = true;
     var p = gridWorld(c.portal[0], c.portal[1], c.w, c.h);
     portal.position.set(p.x, 0, p.z);
-    var ring = portal.userData.ring;
-    if (ring) {
-      ring.rotation.z = now * 0.0012;
-      var s = 1 + Math.sin(now / 320) * 0.07;
-      portal.scale.set(s, 1, s);
+    if (state.camera) {
+      portal.rotation.y = Math.atan2(state.camera.position.x - p.x, state.camera.position.z - p.z);
+    }
+    var ud = portal.userData;
+    if (ud && ud.ring) {
+      ud.ring.rotation.z = now * 0.0012;
+      if (ud.ring2) ud.ring2.rotation.z = -now * 0.0019;
+      if (ud.disc) ud.disc.material.opacity = 0.3 + 0.12 * Math.sin(now / 260);
+      var s = 1 + Math.sin(now / 320) * 0.06;
+      portal.scale.set(s, s, s);
     }
   }
 
@@ -633,6 +755,73 @@
     }
   }
 
+  function updateFirstPersonCamera(c, view, now) {
+    var cam = state.camera;
+    if (!cam) return;
+    var players = (view && view.players) || [];
+    var p = null;
+    for (var i = 0; i < players.length; i++) {
+      if (players[i] && view.wsPlayerId && players[i].id === view.wsPlayerId) { p = players[i]; break; }
+    }
+    if (!p) {
+      for (var j = 0; j < players.length; j++) {
+        if (players[j] && players[j].body && players[j].body.length) { p = players[j]; break; }
+      }
+    }
+    var cells = p && p.body && p.body.length ? p.body : null;
+    var cur = cells ? cells[0] : null;
+    if (!cur) {
+      var rowsArr = Array.isArray(c.rows) ? c.rows : [];
+      for (var ry = 0; ry < rowsArr.length && !cur; ry++) {
+        var idx = (rowsArr[ry] || '').indexOf('.');
+        if (idx < 0) idx = (rowsArr[ry] || '').search(/[^#]/);
+        if (idx >= 0) cur = [idx, ry];
+      }
+    }
+    if (!cur) cur = [1, 1];
+    var prev = c.prevBody && c.prevBody.length ? c.prevBody[0] : cur;
+    if (!prev || Math.abs(prev[0] - cur[0]) + Math.abs(prev[1] - cur[1]) > 1) prev = cur;
+    var a = 1;
+    if (c.stepAt && now >= c.stepAt) a = Math.min(1, (now - c.stepAt) / 118);
+    else if (c.stepAt) a = 0;
+    var ease = 1 - Math.pow(1 - a, 3);
+    var gx = prev[0] + (cur[0] - prev[0]) * ease;
+    var gy = prev[1] + (cur[1] - prev[1]) * ease;
+    var wp = gridWorld(gx, gy, c.w, c.h);
+    var bob = Math.sin(now / 150) * 0.011;
+    cam.position.set(wp.x, 1.16 + bob, wp.z);
+
+    var d = p ? DIRS[p.dir] : null;
+    if (!d) d = { x: 0, y: -1 };
+    var target = Math.atan2(-d.x, -d.y);
+    if (c.moves === 0) state.campYawInit = false;
+    if (!state.campYawInit) {
+      state.campYaw = target;
+      state.campYawInit = true;
+      state.campLastT = now;
+    }
+    var dt = state.campLastT ? Math.max(0, Math.min(0.1, (now - state.campLastT) / 1000)) : 0.016;
+    state.campLastT = now;
+    var diff = target - state.campYaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    state.campYaw += diff * (1 - Math.exp(-dt * 24));
+
+    var roll = 0;
+    var wantFov = 76;
+    if (c.warp) {
+      var w = Math.max(0, Math.min(1, (now - c.warp.startedAt) / c.warp.duration));
+      state.campYaw += w * w * dt * 6.5;
+      roll = w * w * 0.45;
+      wantFov = 76 + w * 16;
+    }
+    if (Math.abs(cam.fov - wantFov) > 0.01) {
+      cam.fov = wantFov;
+      cam.updateProjectionMatrix();
+    }
+    cam.rotation.set(0, state.campYaw, roll);
+  }
+
   function render(view) {
     if (!is3D()) return false;
     if (!ensureRenderer()) return false;
@@ -644,8 +833,9 @@
     if (campaign) {
       buildCampaign(campaign);
       updateFoods(campaign.apples || [], campaign.w, campaign.h, now, true);
+      updateSnakes([], campaign.w, campaign.h, 0, now);
+      updateFirstPersonCamera(campaign, view, now);
       updatePortal(campaign, now);
-      updateSnakes(view.players || [], campaign.w, campaign.h, view.frac || 0, now);
     } else {
       var cols = (view && view.cols) || 42;
       var rows = (view && view.rows) || 30;

@@ -1319,6 +1319,9 @@ function startCampaign(){
   clearTimeout(campFx.bannerTimer);
   localSolo = true;
   campaignActive = true;
+  if (window.Game3D && Game3D.supported && Game3D.supported() && Game3D.mode() !== '3d') {
+    try { Game3D.setMode('3d'); } catch (e) {}
+  }
   campaignLast = null;
   campFx.introAt = 0;
   campFx.flashAt = 0;
