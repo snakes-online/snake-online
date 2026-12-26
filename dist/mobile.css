@@ -205,6 +205,7 @@ html[data-ui-pattern="none"] body::after { opacity:0; }
 
 #stage { flex:1; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
 #game { display:block; background:#0d1226; touch-action:none; }
+#game3d { position:absolute; display:none; background:#070b18; touch-action:none; z-index:1; }
 
 .overlay {
   position:absolute; inset:0; background:rgba(6,9,20,.78);

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
 <link rel="icon" type="image/png" href="favicon.png?v=20261219g">
 <link rel="apple-touch-icon" href="favicon.png?v=20261219g">
-<link rel="stylesheet" href="style.css?v=20261227d">
+<link rel="stylesheet" href="style.css?v=20261227e">
 <script src="ui-theme.js?v=20261227g"></script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/SnakeArcade-Bold.woff2" crossorigin>
 <script>
@@ -331,6 +331,14 @@ body:not(.solo-local) #pauseBtn{display:none !important}
       </div>
 
       <div class="set-group">
+        <label>2D / 3D</label>
+        <div class="set-row" id="setRenderModes">
+          <button type="button" class="theme-btn render-btn active" data-render="2d">2D</button>
+          <button type="button" class="theme-btn render-btn" data-render="3d">3D</button>
+        </div>
+      </div>
+
+      <div class="set-group">
         <label data-i18n="theme">界面主题</label>
         <div class="set-row" id="setThemes">
           <button type="button" class="theme-btn" data-theme="dark" data-i18n="themeDark">深色</button>
@@ -477,6 +485,7 @@ body:not(.solo-local) #pauseBtn{display:none !important}
       </div>
       <div id="canvasWrap">
         <canvas id="game" width="840" height="600"></canvas>
+        <canvas id="game3d" aria-hidden="true"></canvas>
 
         <!-- 闯关模式 HUD + 关卡横幅 -->
         <div id="campaignHud" class="hidden">
@@ -575,6 +584,11 @@ body:not(.solo-local) #pauseBtn{display:none !important}
       </div>
 
       <h3 style="margin-top:14px" data-i18n="settings">⚙️ 设置</h3>
+      <div class="speed-row" id="gameRenderModes" style="margin-bottom:8px;align-items:center">
+        <span class="muted" style="font-size:12px;margin-right:2px">2D / 3D</span>
+        <button type="button" class="speed-btn render-btn active" data-render="2d">2D</button>
+        <button type="button" class="speed-btn render-btn" data-render="3d">3D</button>
+      </div>
       <div class="speed-row" id="speedRow2">
         <button type="button" class="speed-btn" data-ms="300" data-i18n="slow">慢</button>
         <button type="button" class="speed-btn active" data-ms="200" data-i18n="normal">标</button>
@@ -610,7 +624,9 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 <script src="solo-local.js?v=20261225a"></script>
 <script src="ai.js?v=20261220e"></script>
 <script src="qrcode-lib.js?v=20261224a"></script>
-<script src="game.js?v=20261226b"></script>
+<script src="three.min.js?v=0.149.0"></script>
+<script src="game-3d.js?v=20261226b"></script>
+<script src="game.js?v=20261226c"></script>
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>

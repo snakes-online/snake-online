@@ -294,6 +294,7 @@ html[data-ui-pattern="none"] body::after { opacity:0; }
   box-shadow:var(--shadow), 0 0 60px rgba(91,140,255,.12);
 }
 #game { display:block; width:100%; height:100%; background:#0d1226; touch-action:none; }
+#game3d { position:absolute; inset:0; width:100%; height:100%; display:none; background:#070b18; touch-action:none; z-index:0; }
 
 .overlay {
   position:absolute; inset:0; background:rgba(6,9,20,.78);

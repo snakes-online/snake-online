@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
 <link rel="icon" type="image/png" href="favicon.png?v=20261219g">
 <link rel="apple-touch-icon" href="favicon.png?v=20261219g">
-<link rel="stylesheet" href="mobile.css?v=20261227d">
+<link rel="stylesheet" href="mobile.css?v=20261227e">
 <script src="ui-theme.js?v=20261227g"></script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/SnakeArcade-Bold.woff2" crossorigin>
 <style>
@@ -269,6 +269,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 
     <div id="stage">
       <canvas id="game" width="840" height="600"></canvas>
+      <canvas id="game3d" aria-hidden="true"></canvas>
 
       <!-- 闯关模式 HUD + 关卡横幅 -->
       <div id="campaignHud" class="hidden">
@@ -386,6 +387,12 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         <button type="button" class="speed-btn" data-ms="50" data-i18n="ultra">超快</button>
       </div>
 
+      <div class="drawer-head">2D / 3D</div>
+      <div class="speed-row" id="setRenderModes" style="margin-bottom:8px">
+        <button type="button" class="speed-btn theme-btn render-btn active" data-render="2d">2D</button>
+        <button type="button" class="speed-btn theme-btn render-btn" data-render="3d">3D</button>
+      </div>
+
       <div class="drawer-head" data-i18n="theme">界面主题</div>
       <div class="speed-row" id="setThemes" style="margin-bottom:4px">
         <button type="button" class="speed-btn theme-btn" data-theme="dark" data-i18n="themeDark">深色</button>
@@ -446,7 +453,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 <script src="pai.js?v=20261215a"></script>
 <script src="solo-local.js?v=20261225a"></script>
 <script src="ai.js?v=20261220e"></script>
-<script src="mobile.js?v=20261226a"></script>
+<script src="three.min.js?v=0.149.0"></script>
+<script src="game-3d.js?v=20261226b"></script>
+<script src="mobile.js?v=20261226b"></script>
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>

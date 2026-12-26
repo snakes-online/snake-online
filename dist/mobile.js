@@ -27,6 +27,7 @@ function showPanel(name){
   panels.auth.classList.toggle('hidden', name !== 'auth');
   panels.lobby.classList.toggle('hidden', name !== 'lobby');
   panels.game.classList.toggle('hidden', name !== 'game');
+  if (name === 'game' && window.Game3D) Game3D.syncDisplay();
   if (name === 'lobby') refreshMySkinChip();
 }
 
@@ -1754,6 +1755,8 @@ function handleCampaignState(c){
 }
 
 const ctx = canvasEl.getContext('2d');
+const canvas3dEl = $('game3d');
+if (window.Game3D) Game3D.attach(canvasEl, canvas3dEl);
 
 function resizeCanvas(){
   const stage = $('stage');
@@ -1766,8 +1769,15 @@ function resizeCanvas(){
   canvasEl.width = Math.round(840*scale*dpr);
   canvasEl.height = Math.round(600*scale*dpr);
   ctx.setTransform(dpr*scale, 0, 0, dpr*scale, 0, 0);
+  if (window.Game3D && Game3D.is3D()) {
+    Game3D.syncDisplay();
+    Game3D.resize();
+  }
 }
 window.addEventListener('resize', () => { if (currentPanel==='game') resizeCanvas(); });
+window.addEventListener('render3dmodechange', () => {
+  if (currentPanel === 'game') { resizeCanvas(); render(); }
+});
 
 function onState(msg){
   window.__lastState = msg;   // AI 陪玩拿它算拍数/复盘
@@ -1834,6 +1844,21 @@ function render(){
   rafId = 0;
   if (currentPanel !== 'game') return;
   resizeCanvas();
+  if (window.Game3D && Game3D.is3D()) {
+    const now3d = performance.now();
+    const _T3d = stateGap || TICK_MS;
+    const frac3d = Math.min(1.05, Math.max(0, (now3d - curAt - Math.min(40, _T3d * 0.25)) / _T3d));
+    if (Game3D.render({
+      cols: COLS, rows: ROWS, now: now3d, frac: frac3d,
+      players: Array.from(players.values()),
+      foods: foods,
+      wsPlayerId: wsPlayerId,
+      campaign: (campaignActive && window.__lastState && window.__lastState.campaign) ? window.__lastState.campaign : null
+    })) {
+      rafId = requestAnimationFrame(render);
+      return;
+    }
+  }
   if (campaignActive && window.__lastState && window.__lastState.campaign){
     drawCampaignScene(window.__lastState.campaign, 840, 600, performance.now());
     rafId = requestAnimationFrame(render);

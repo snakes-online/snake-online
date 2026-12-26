@@ -9,6 +9,9 @@
 /game.js
   Content-Type: application/javascript; charset=utf-8
 
+/game-3d.js
+  Content-Type: application/javascript; charset=utf-8
+
 /mobile.js
   Content-Type: application/javascript; charset=utf-8
 

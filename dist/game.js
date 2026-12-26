@@ -27,6 +27,7 @@ function showPanel(name){
   panels.auth.classList.toggle('hidden', name !== 'auth');
   panels.lobby.classList.toggle('hidden', name !== 'lobby');
   panels.game.classList.toggle('hidden', name !== 'game');
+  if (name === 'game' && window.Game3D) Game3D.syncDisplay();
   if (name === 'lobby') refreshMySkin();
 }
 
@@ -2576,6 +2577,7 @@ function handleCampaignState(c){
 }
 
 const canvas = $('game'); const ctx = canvas.getContext('2d');
+if (window.Game3D) Game3D.attach(canvas, $('game3d'));
 
 function resizeCanvas(){
   const wrap = canvas.parentElement;
@@ -2583,8 +2585,15 @@ function resizeCanvas(){
   canvas.width = Math.round(wrap.clientWidth * dpr);
   canvas.height = Math.round(wrap.clientHeight * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (window.Game3D && Game3D.is3D()) {
+    Game3D.syncDisplay();
+    Game3D.resize();
+  }
 }
 window.addEventListener('resize', () => { if (currentPanel==='game') resizeCanvas(); });
+window.addEventListener('render3dmodechange', () => {
+  if (currentPanel === 'game') { resizeCanvas(); render(); }
+});
 
 function onState(msg){
   window.__lastState = msg;   // AI 陪玩拿它算拍数/复盘
@@ -2668,6 +2677,21 @@ function render(){
   rafId = 0;
   if (currentPanel !== 'game') return;
   resizeCanvas();
+  if (window.Game3D && Game3D.is3D()) {
+    const now3d = performance.now();
+    const _T3d = stateGap || TICK_MS;
+    const frac3d = Math.min(1.05, Math.max(0, (now3d - curAt - Math.min(40, _T3d * 0.25)) / _T3d));
+    if (Game3D.render({
+      cols: COLS, rows: ROWS, now: now3d, frac: frac3d,
+      players: Array.from(players.values()),
+      foods: foods,
+      wsPlayerId: wsPlayerId,
+      campaign: (campaignActive && window.__lastState && window.__lastState.campaign) ? window.__lastState.campaign : null
+    })) {
+      rafId = requestAnimationFrame(render);
+      return;
+    }
+  }
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (campaignActive && window.__lastState && window.__lastState.campaign){
     drawCampaignScene(window.__lastState.campaign, W, H, performance.now());
