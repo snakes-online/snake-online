@@ -2384,6 +2384,209 @@ function isAdmin(req){
 const apiHits = new Map();      // IP -> {n, t}
 const API_HIT_LIMIT = Number(process.env.API_HIT_LIMIT) || 240;
 
+// ============================================================
+//  分级防护（不依赖 Cloudflare）：按 IP / 连接 / 消息类型限流
+// ============================================================
+const AUTH_IP_LIMIT = Number(process.env.AUTH_IP_LIMIT) || 10;             // 次/分钟
+const SCORE_SUBMIT_LIMIT = Number(process.env.SCORE_SUBMIT_LIMIT) || 20;   // 次/分钟
+const CAPTCHA_WINDOW_MS = Number(process.env.CAPTCHA_WINDOW_MS) || 10000;  // 10 秒
+const CAPTCHA_MAX_HITS = Number(process.env.CAPTCHA_MAX_HITS) || 20;       // 超过 20 次
+const CAPTCHA_BLOCK_MS = Number(process.env.CAPTCHA_BLOCK_MS) || 10000;    // 封 10 秒
+const CREATE_ROOM_LIMIT = Number(process.env.CREATE_ROOM_LIMIT) || 5;      // 次/分钟
+const CHAT_LIMIT_SEC = Number(process.env.CHAT_LIMIT_SEC) || 1;            // 每秒最多 1 条
+const CHAT_LIMIT_MIN = Number(process.env.CHAT_LIMIT_MIN) || 20;           // 每分钟最多 20 条
+const DIR_LIMIT_SEC = Number(process.env.DIR_LIMIT_SEC) || 15;             // 每秒最多 15 条
+const WS_CONN_LIMIT_MIN = Number(process.env.WS_CONN_LIMIT_MIN) || 5;      // 每 IP 每分钟 5 次
+const WS_CONN_MAX_ACTIVE = Number(process.env.WS_CONN_MAX_ACTIVE) || 3;    // 每 IP 同时最多 3 个
+const WS_MSG_LIMIT_SEC = Number(process.env.WS_MSG_LIMIT_SEC) || 50;       // 单连接兜底：每秒最多 50 条
+
+const AUTH_LIMIT_PATHS = new Set([
+  '/api/login', '/api/guest', '/api/official/code',
+  '/api/register', '/api/login-code', '/api/login-code/send',
+  '/api/send-code', '/api/totp/verify', '/api/reset_code', '/api/reset_pass'
+]);
+const CAPTCHA_LIMIT_PATHS = new Set(['/api/captcha']);
+
+const authLimitHits = new Map();        // IP -> 滑动窗口记录
+const scoreSubmitHits = new Map();      // IP -> 滑动窗口记录
+const captchaLimitHits = new Map();     // IP -> 滑动窗口记录（超限后封 10 秒）
+const wsConnectHits = new Map();        // IP -> 最近一分钟连接时间戳
+const wsActiveByIp = new Map();         // IP -> 当前活跃连接数
+const wsChatHits = new Map();           // IP|用户 -> {last, times}
+const wsCreateRoomHits = new Map();     // IP -> 滑动窗口记录
+
+// 滑动窗口计数：返回 {ok, retryAfter}；blockMs 表示达到上限后直接封禁一段时间
+function hitSlidingWindow(map, key, max, windowMs, blockMs, now){
+  now = now || Date.now();
+  let rec = map.get(key);
+  if (!rec){ rec = { hits: [], blockedUntil: 0 }; map.set(key, rec); }
+  if (rec.blockedUntil){
+    if (now < rec.blockedUntil) return { ok:false, retryAfter: rec.blockedUntil - now, blocked:true };
+    rec.blockedUntil = 0;
+    rec.hits = [];
+  }
+  while (rec.hits.length && now - rec.hits[0] >= windowMs) rec.hits.shift();
+  if (rec.hits.length >= max){
+    if (blockMs){
+      rec.blockedUntil = now + blockMs;
+      rec.hits = [];
+      return { ok:false, retryAfter: blockMs, blocked:true };
+    }
+    return { ok:false, retryAfter: rec.hits[0] + windowMs - now, blocked:false };
+  }
+  rec.hits.push(now);
+  return { ok:true, retryAfter:0 };
+}
+
+function pruneRateMaps(now){
+  const pairs = [
+    [authLimitHits, 120000], [scoreSubmitHits, 120000], [captchaLimitHits, 60000],
+    [wsConnectHits, 120000], [wsChatHits, 120000], [wsCreateRoomHits, 120000]
+  ];
+  for (const [map, ttl] of pairs){
+    if (map.size <= 2000) continue;
+    for (const [key, rec] of map){
+      let last = 0;
+      if (Array.isArray(rec)) last = rec.length ? rec[rec.length - 1] : 0;
+      else if (rec && Array.isArray(rec.hits)) last = rec.hits.length ? rec.hits[rec.hits.length - 1] : (rec.blockedUntil || 0);
+      else if (rec) last = Math.max(rec.last || 0, rec.times && rec.times.length ? rec.times[rec.times.length - 1] : 0);
+      if (!last || now - last > ttl) map.delete(key);
+    }
+  }
+}
+
+function sendRateLimited(res, retryAfterMs, msg){
+  const sec = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  return sendJSON(res, 429, {
+    ok:false,
+    msg: msg || ('请求太频繁，' + sec + ' 秒后再试'),
+    key:'tooFast',
+    args:{ n: sec },
+    retryAfter: sec
+  }, { 'Retry-After': String(sec) });
+}
+
+// HTTP 接口分级限流：返回 false 表示已经响应 429
+function checkApiRateLimit(req, res, urlPath, ip, now){
+  if (req.method === 'OPTIONS') return true;
+  if (CAPTCHA_LIMIT_PATHS.has(urlPath)){
+    const r = hitSlidingWindow(captchaLimitHits, ip, CAPTCHA_MAX_HITS, CAPTCHA_WINDOW_MS, CAPTCHA_BLOCK_MS, now);
+    if (!r.ok){
+      sendRateLimited(res, r.retryAfter, '验证码请求太频繁，' + Math.max(1, Math.ceil(r.retryAfter / 1000)) + ' 秒后再试');
+      return false;
+    }
+  }
+  if (AUTH_LIMIT_PATHS.has(urlPath)){
+    const r = hitSlidingWindow(authLimitHits, ip, AUTH_IP_LIMIT, 60000, 0, now);
+    if (!r.ok){
+      sendRateLimited(res, r.retryAfter, '登录请求太频繁，' + Math.max(1, Math.ceil(r.retryAfter / 1000)) + ' 秒后再试');
+      return false;
+    }
+  }
+  if (req.method === 'POST' && urlPath === '/api/scores'){
+    const r = hitSlidingWindow(scoreSubmitHits, ip, SCORE_SUBMIT_LIMIT, 60000, 0, now);
+    if (!r.ok){
+      sendRateLimited(res, r.retryAfter, '提交成绩太频繁，' + Math.max(1, Math.ceil(r.retryAfter / 1000)) + ' 秒后再试');
+      return false;
+    }
+  }
+  return true;
+}
+
+// WebSocket 连接限流：每 IP 每分钟最多 5 次、同时最多 3 个连接
+function allowWsUpgrade(ip, socket){
+  const now = Date.now();
+  let hits = wsConnectHits.get(ip);
+  if (!hits){ hits = []; wsConnectHits.set(ip, hits); }
+  while (hits.length && now - hits[0] >= 60000) hits.shift();
+  const active = wsActiveByIp.get(ip) || 0;
+  if (hits.length >= WS_CONN_LIMIT_MIN || active >= WS_CONN_MAX_ACTIVE){
+    const retry = active >= WS_CONN_MAX_ACTIVE
+      ? 30
+      : Math.max(1, Math.ceil((hits[0] + 60000 - now) / 1000));
+    try {
+      socket.write('HTTP/1.1 429 Too Many Requests\r\nRetry-After: ' + retry + '\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    } catch {}
+    socket.destroy();
+    return false;
+  }
+  hits.push(now);
+  wsActiveByIp.set(ip, active + 1);
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    const n = (wsActiveByIp.get(ip) || 1) - 1;
+    if (n > 0) wsActiveByIp.set(ip, n);
+    else wsActiveByIp.delete(ip);
+  };
+  socket.once('close', release);
+  socket.once('error', release);
+  // upgrade 出来的 socket 可能半开：客户端直接断网/关页面时先收到 end，
+  // 这里释放并发名额并销毁，避免连接数一直占着。
+  socket.once('end', () => {
+    release();
+    try { socket.destroy(); } catch {}
+  });
+  return true;
+}
+
+function wsIpOf(ws){ return (ws && ws.ip) || ''; }
+function wsChatKey(ws){ return (wsIpOf(ws) || 'noip') + '|' + (ws && ws.user || 'anon'); }
+function wsCreateKey(ws){ return wsIpOf(ws) || ('u:' + (ws && ws.user || 'anon')); }
+
+function wsMsgAllowed(ws){
+  const now = Date.now();
+  if (!ws._msgTimes) ws._msgTimes = [];
+  const arr = ws._msgTimes;
+  while (arr.length && now - arr[0] >= 1000) arr.shift();
+  if (arr.length >= WS_MSG_LIMIT_SEC){
+    ws._msgDrops = (ws._msgDrops || 0) + 1;
+    if (ws._msgDrops > WS_MSG_LIMIT_SEC * 2){
+      ws._msgDrops = 0;
+      try { ws.close(); } catch {}
+    }
+    return false;
+  }
+  ws._msgDrops = 0;
+  arr.push(now);
+  return true;
+}
+
+function wsChatAllowed(ws){
+  const now = Date.now();
+  const key = wsChatKey(ws);
+  let rec = wsChatHits.get(key);
+  if (!rec){ rec = { last:0, times:[] }; wsChatHits.set(key, rec); }
+  while (rec.times.length && now - rec.times[0] >= 60000) rec.times.shift();
+  if (now - rec.last < CHAT_LIMIT_SEC * 1000 || rec.times.length >= CHAT_LIMIT_MIN) return false;
+  rec.last = now;
+  rec.times.push(now);
+  return true;
+}
+
+function wsCreateRoomAllowed(ws){
+  const r = hitSlidingWindow(wsCreateRoomHits, wsCreateKey(ws), CREATE_ROOM_LIMIT, 60000, 0, Date.now());
+  return r.ok;
+}
+
+function wsDirAllowed(ws){
+  const now = Date.now();
+  if (!ws._dirTimes) ws._dirTimes = [];
+  const arr = ws._dirTimes;
+  while (arr.length && now - arr[0] >= 1000) arr.shift();
+  if (arr.length >= DIR_LIMIT_SEC) return false;
+  arr.push(now);
+  return true;
+}
+
+function wsRateNotice(ws, msg){
+  const now = Date.now();
+  if (ws._rateNoticeAt && now - ws._rateNoticeAt < 2000) return;
+  ws._rateNoticeAt = now;
+  ws.sendText(JSON.stringify({ t:'sys', msg, key:'tooFast', args:{ n:1 } }));
+}
+
 async function handleApi(req, res, urlPath){
   if (req.method === 'OPTIONS'){
     // 前端是带 Cookie 请求的（credentials:'include'），这时浏览器要求
@@ -3886,6 +4089,7 @@ function handleWsMessage(ws, text){
       return;
     }
     if (msg.t === 'create_room'){
+      if (!wsCreateRoomAllowed(ws)) return wsRateNotice(ws, '创建房间太频繁了，请稍后再试');
       if (isGuest(ws.user)) return ws.sendText(JSON.stringify({t:'sys',msg:'游客不能开房间，挑一个房间加入吧', key:'guestNoCreate'}));
       const name = String(msg.name||'').trim().slice(0, 20);
       if (!name) return ws.sendText(JSON.stringify({t:'sys',msg:'房间名不能为空', key:'needRoomName'}));
@@ -3903,6 +4107,7 @@ function handleWsMessage(ws, text){
     }
     // 单人模式：开一间私密房，塞一个派派进去陪打
     if (msg.t === 'solo'){
+      if (!wsCreateRoomAllowed(ws)) return wsRateNotice(ws, '创建房间太频繁了，请稍后再试');
       if (isGuest(ws.user)) return ws.sendText(JSON.stringify({t:'sys',msg:'游客不能开房间，进别人的房间就能玩', key:'guestNoCreate2'}));
       if ([...rooms.values()].filter(r => !r.isSolo && !r.isPermanent).length >= 50) return ws.sendText(JSON.stringify({t:'sys',msg:'房间数已达上限', key:'roomLimit'}));
       const id = roomId();
@@ -3937,6 +4142,7 @@ function handleWsMessage(ws, text){
     if (msg.t === 'chat'){
       const text = String(msg.text||'').trim().slice(0, 200);
       if (!text) return;
+      if (!wsChatAllowed(ws)) return wsRateNotice(ws, '聊天太频繁了，请稍后再试');
       // 游客不能在大厅发言（房间里可以聊）
       if (isGuest(ws.user)) return ws.sendText(JSON.stringify({t:'sys',msg:'游客不能在大厅发言，进房间后就能聊', key:'guestNoLobbyChat'}));
       if (blockChatIfNeeded(ws, text)) return;
@@ -3972,6 +4178,7 @@ function handleWsMessage(ws, text){
   if (msg.t === 'chat'){
     const text = String(msg.text||'').trim().slice(0, 200);
     if (!text) return;
+    if (!wsChatAllowed(ws)) return wsRateNotice(ws, '聊天太频繁了，请稍后再试');
     if (blockChatIfNeeded(ws, text)) return;
     room.broadcast(JSON.stringify({t:'chat', from:ws.user, text}));
     return;
@@ -3994,6 +4201,7 @@ function handleWsMessage(ws, text){
   }
   if (msg.t === 'dir'){
     if (!player || !player.alive) return;
+    if (!wsDirAllowed(ws)) return;
     if (typeof msg.seq === 'number') player.lastSeq = msg.seq;
     if (DIRS[msg.dir] && player.queue.length < INPUT_BUFFER){
       const last = player.queue.length ? player.queue[player.queue.length-1] : player.dir;
@@ -4032,6 +4240,7 @@ function handleWsMessage(ws, text){
 function onConnection(ws){
   // 单条消息解析出的异常不能把整个进程带走
   ws.onMessage = text => {
+    if (!wsMsgAllowed(ws)) return;
     try { handleWsMessage(ws, text); }
     catch (e){ console.log('WebSocket 消息处理异常：' + (e && e.message)); }
   };
@@ -4145,6 +4354,8 @@ const server = http.createServer(async (req, res) => {
   // API 走异步处理器（先过全局限流）
   if (urlPath.startsWith('/api/')){
     const ip = clientIp(req), now = Date.now();
+    if (!checkApiRateLimit(req, res, urlPath, ip, now)) return;
+    pruneRateMaps(now);
     const rec = apiHits.get(ip) || { n: 0, t: now };
     if (now - rec.t > 60000){ rec.n = 0; rec.t = now; }
     rec.n++;
@@ -4291,6 +4502,9 @@ server.on('upgrade', (req, socket) => {
       return;
     }
   }
+  // WebSocket 连接限流：每 IP 每分钟 5 次、同时最多 3 个（在代理转发前先挡住）
+  const wsIp = clientIp(req);
+  if (!allowWsUpgrade(wsIp, socket)) return;
   // 多实例模式：Follower 把 WebSocket 转给 Leader，保证所有玩家在同一批房间里
   if (CLUSTER && !CLUSTER.isLeader()) return CLUSTER.proxyUpgrade(req, socket);
   // 代理模式：实时连接也转给主服务，两个域名进的是同一批房间
@@ -4298,6 +4512,7 @@ server.on('upgrade', (req, socket) => {
   const accept = crypto.createHash('sha1').update(headers['sec-websocket-key'] + WS_GUID).digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
   const ws = new WSSocket(socket);
+  ws.ip = wsIp;
   // 浏览器同源连接会自动带上 Cookie；离线包仍传 token
   ws.cookieToken = parseCookies(req)[AUTH_COOKIE] || '';
   onConnection(ws);
