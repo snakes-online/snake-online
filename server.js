@@ -4440,7 +4440,8 @@ const server = http.createServer(async (req, res) => {
     if (err){
       // 浏览器打开不存在的页面时给个像样的 404 页；缺的是脚本/图片这类资源仍回纯文本，
       // 免得浏览器把 HTML 当 JS 解析出一堆莫名其妙的语法错误
-      const looksLikeAsset = /\.[A-Za-z0-9]{1,6}$/.test(urlPath);
+      // 只看常见静态资源扩展名；像 /0.01、/v1.2 这类带点号的页面路径也要显示完整 404 页
+      const looksLikeAsset = /\.(?:js|mjs|css|map|json|png|jpe?g|gif|webp|svg|ico|bmp|avif|woff2?|ttf|otf|eot|mp3|wav|ogg|m4a|mp4|webm|mov|pdf|zip|gz|apk|ipa|dmg|deb|wasm|xml|txt|webmanifest)$/i.test(urlPath);
       const plain = () => { res.writeHead(404, {'Content-Type':'text/plain; charset=utf-8'}); res.end('404'); };
       if (looksLikeAsset || req.method !== 'GET' && req.method !== 'HEAD') return plain();
       return fs.readFile(path.join(PUBLIC_DIR, '404.html'), (e2, page) => {
