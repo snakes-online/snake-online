@@ -79,7 +79,7 @@ html[data-ui-pattern="none"] body::after { opacity:0; }
 /* 卡片顶部一条彩色光线 */
 .auth-card::before {
   content:''; position:absolute; left:0; right:0; top:0; height:2px; border-radius:22px 22px 0 0;
-  background:linear-gradient(90deg, transparent, var(--accent), var(--purple), var(--accent-2), transparent);
+  background:linear-gradient(90deg, transparent, var(--accent), var(--purple), var(--accent-grad-2,var(--accent-2)), transparent);
   opacity:.9;
 }
 .auth-card h1 {
@@ -186,7 +186,7 @@ html[data-ui-pattern="none"] body::after { opacity:0; }
 }
 .room-row::before {
   content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
-  background:linear-gradient(180deg,var(--accent),var(--accent-2));
+  background:linear-gradient(180deg,var(--accent),var(--accent-grad-2,var(--accent-2)));
   opacity:0; transition:opacity .18s;
 }
 .room-row:hover {

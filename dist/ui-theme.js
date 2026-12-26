@@ -112,6 +112,7 @@
     var radius = Math.max(0, Math.min(28, Number(theme.radius) || 0));
     var font = FONTS[theme.font] || FONTS.system;
     var light = mode === 'light';
+    var accent2Text = c.accent2Text || c.accent2;
     return [
       ['--bg', c.bg],
       ['--panel', rgba(c.panel, light ? 0.9 : 0.84)],
@@ -121,9 +122,9 @@
       ['--text', c.text],
       ['--muted', c.muted],
       ['--accent', c.accent],
-      ['--accent-2', c.accent2],
+      ['--accent-2', accent2Text],
       ['--accent-grad-2', c.accent2],
-      ['--accent2', c.accent2],
+      ['--accent2', accent2Text],
       ['--on-accent', onAccentColor(c)],
       ['--purple', c.purple],
       ['--gold', c.gold],
