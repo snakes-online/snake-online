@@ -10,6 +10,7 @@ import queue
 import sys
 import time
 import unicodedata
+import webbrowser
 from collections import deque
 from pathlib import Path
 from typing import Callable, Deque, List, Optional, Tuple
@@ -197,6 +198,7 @@ class App:
         self.prev_won = False
         self.message = ""
         self._quit = False
+        self.cli_pending: Optional[dict] = None
 
     # ---------------------------- 生命周期 ----------------------------
     def run(self) -> int:
@@ -227,6 +229,7 @@ class App:
             self.try_saved_login()
 
         while not self._quit:
+            self.pump_cli_login()
             self.pump_net()
             self.tick_offline()
             self.draw()
@@ -481,6 +484,7 @@ class App:
 
     def handle_auth_response(self, r: dict) -> None:
         if r.get("ok"):
+            self.cli_pending = None
             self.login_error = ""
             self.enter_online(r["token"], r.get("user") or "", guest=bool(r.get("guest")))
             return
@@ -514,7 +518,66 @@ class App:
         r = api("/api/official/code", {"ticket": ticket, "code": code})
         self.handle_auth_response(r)
 
+    def do_browser_login(self) -> None:
+        self.cli_pending = None
+        self.login_error = "正在准备网页登录…"
+        self.draw()
+        r = api("/api/cli/start", {})
+        if not r.get("ok"):
+            self.login_error = r.get("msg") or "网页登录暂时不可用，请用游客或 Token 登录"
+            return
+        url = r.get("url") or (BASE + "/play/login?cli=" + str(r.get("id", "")))
+        now = time.monotonic()
+        self.cli_pending = {
+            "id": r.get("id", ""),
+            "secret": r.get("secret", ""),
+            "deadline": now + float(r.get("expiresIn") or 300),
+            "next_poll": now + 0.6,
+        }
+        opened = False
+        try:
+            opened = bool(webbrowser.open(url))
+        except Exception:
+            opened = False
+        if opened:
+            self.login_error = "已打开浏览器，请完成登录和人机验证…"
+        else:
+            self.login_error = "请手动打开网页版登录：" + BASE + "/play/login"
+
+    def pump_cli_login(self) -> None:
+        p = self.cli_pending
+        if not p:
+            return
+        if self.screen != "login":
+            self.cli_pending = None
+            return
+        now = time.monotonic()
+        if now >= p["deadline"]:
+            self.cli_pending = None
+            self.login_error = "网页登录超时了，请重试或用 Token 登录"
+            return
+        if now < p["next_poll"]:
+            return
+        p["next_poll"] = now + 1.2
+        r = api("/api/cli/poll", {"id": p["id"], "secret": p["secret"]}, timeout=4)
+        if r.get("ok"):
+            if r.get("waiting"):
+                self.login_error = "等待网页登录…请在浏览器里完成登录"
+                return
+            self.cli_pending = None
+            self.login_error = ""
+            self.enter_online(r["token"], r.get("user") or "", guest=bool(r.get("guest")))
+            return
+        if r.get("expired"):
+            self.cli_pending = None
+            self.login_error = r.get("msg") or "登录请求已过期，请重新开始"
+            return
+        msg = r.get("msg") or ""
+        if msg:
+            self.login_error = "等待网页登录…（" + msg + "）"
+
     def do_guest(self) -> None:
+        self.cli_pending = None
         self.login_error = "游客登录中…"
         self.draw()
         r = api("/api/guest", {})
@@ -530,6 +593,7 @@ class App:
         ], self.submit_token, "网页版：F12 → Application → Local Storage → snakeToken")
 
     def submit_token(self, values: List[str]) -> None:
+        self.cli_pending = None
         token = values[0].strip()
         if not token:
             self.login_error = "先把网页版的 token 粘贴进来"
@@ -619,6 +683,8 @@ class App:
             items[self.login_sel][2]()
         elif k in ("q", "Q"):
             self._quit = True
+        elif k in ("b", "B"):
+            self.do_browser_login()
         elif k in ("g", "G"):
             self.do_guest()
         elif k in ("t", "T"):
@@ -626,7 +692,7 @@ class App:
 
     def login_items(self):
         return [
-            ("账号密码登录", "支持密码登录与 TOTP 两步验证", self.open_login_modal),
+            ("网页登录（账号密码 / TOTP）", "在浏览器里完成人机验证，登录后自动回到 CLI", self.do_browser_login),
             ("游客进入", "不用注册，能进房对战、聊天", self.do_guest),
             ("Token 登录", "粘贴网页版登录后的 token，最稳", self.open_token_modal),
             ("单人模式 vs 派派", "离线四档 AI · 道具 · 暂停 · 不联网", self.open_solo_choice),
@@ -715,10 +781,11 @@ class App:
             "【模式】",
             "单人 vs 派派：本地 AI，四档难度，带道具和暂停，不联网。",
             "闯关模式：6 张 21×15 迷宫，吃苹果 +10，进传送门下一关。",
-            "联机：游客 / 账号密码 / token 登录，和网页版、手机版同一个房间。",
+            "联机：网页登录 / 游客 / token 登录，和网页版、手机版同一个房间。",
             "",
             "【说明】",
-            "注册和人机验证仍建议在网页版完成，然后把 token 粘到 CLI。",
+            "网页登录会在浏览器里完成人机验证和账号密码/TOTP，登录后自动授权 CLI；",
+            "也可以先在网页版登录，再把 token 粘到 CLI。",
             "终端至少 78×22；建议 Terminal.app 或 iTerm2。",
         ]
         self.open_list("帮助", lines)
@@ -990,7 +1057,7 @@ class App:
             put_center(s, y + 1, desc, p.attr(curses.COLOR_WHITE, dim=not sel))
         if self.login_error:
             put_center(s, max_y - 3, self.login_error[: max_x - 4], p.attr(curses.COLOR_YELLOW, bold=True))
-        put_center(s, max_y - 1, "↑↓ 选择 · Enter 确认 · G 游客 · T Token · Q 退出",
+        put_center(s, max_y - 1, "↑↓ 选择 · Enter 确认 · B 网页登录 · G 游客 · T Token · Q 退出",
                    p.attr(curses.COLOR_WHITE, dim=True))
 
     def _panel(self, y: int, x: int, h: int, w: int, title: str = "") -> None:

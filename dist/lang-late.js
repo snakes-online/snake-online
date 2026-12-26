@@ -1511,3 +1511,22 @@
   }
   if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
 })();
+
+/* 补丁 19：CLI 网页授权登录 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { cliApproved:'CLI login approved — you can return to the terminal or close this page', cliApproveFail:'CLI login authorization failed — please restart from the terminal' },
+    'zh-CN': { cliApproved:'已授权 CLI 登录，可以回到终端或关闭此页面', cliApproveFail:'CLI 登录授权失败，请回到终端重新开始' },
+    'zh-TW': { cliApproved:'已授權 CLI 登入，可以回到終端或關閉此頁面', cliApproveFail:'CLI 登入授權失敗，請回到終端重新開始' },
+    'ja': { cliApproved:'CLI のログインを承認しました。ターミナルに戻るか、このページを閉じられます', cliApproveFail:'CLI のログイン承認に失敗しました。ターミナルからやり直してください' },
+    'ko': { cliApproved:'CLI 로그인이 승인되었습니다. 터미널로 돌아가거나 이 페이지를 닫아도 됩니다', cliApproveFail:'CLI 로그인 승인에 실패했습니다. 터미널에서 다시 시작하세요' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();

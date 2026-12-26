@@ -1336,6 +1336,7 @@ const TOTP_TICKET_TTL = 5 * 60 * 1000;
 const tokens = new Map();
 // 官方账号两步登录用的一次性票据：密码通过后先给票据，密钥对了才换令牌
 const officialTickets = new Map();
+const cliLogins = new Map();      // CLI 浏览器授权登录：id -> {secret, exp, approved, token, user, guest}
 // 游客：只存在内存里，重启就没了（不写 users.json，不进排行榜，不改好友数据）
 const guests = new Set();
 // 游客名以前只进不出，长期运行会越攒越多。这里记住最近活跃时间，
@@ -2870,6 +2871,53 @@ async function handleApi(req, res, urlPath){
     guestSeen.set(u, Date.now());
     const token = newToken(u, req);
     return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token)});
+  }
+
+  // ===== CLI 浏览器授权登录（终端里画不了人机验证，改在网页里登录后授权给 CLI） =====
+  if (req.method === 'POST' && urlPath === '/api/cli/start'){
+    const now = Date.now();
+    for (const [k, v] of cliLogins) if (v.exp < now) cliLogins.delete(k);
+    if (cliLogins.size >= 200) return sendJSON(res, 429, {ok:false, msg:'登录请求太多了，稍后再试'});
+    const id = crypto.randomBytes(12).toString('hex');
+    const secret = crypto.randomBytes(16).toString('hex');
+    cliLogins.set(id, { secret, exp: now + 5 * 60 * 1000, approved:false, token:null, user:null, guest:false });
+    return sendJSON(res, 200, {ok:true, id, secret, url: OAUTH_BASE + '/play/login?cli=' + id, expiresIn: 300});
+  }
+  if (req.method === 'POST' && urlPath === '/api/cli/poll'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false, msg:'请求格式错误', key:'badRequest'});
+    const id = String(body.id || '');
+    const rec = cliLogins.get(id);
+    if (!rec || rec.exp < Date.now()){
+      if (rec) cliLogins.delete(id);
+      return sendJSON(res, 200, {ok:false, expired:true, msg:'登录请求已过期，请重新开始'});
+    }
+    if (rec.secret !== String(body.secret || '')) return sendJSON(res, 403, {ok:false, msg:'登录请求无效'});
+    if (!rec.approved) return sendJSON(res, 200, {ok:true, waiting:true});
+    cliLogins.delete(id);
+    return sendJSON(res, 200, {ok:true, waiting:false, token: rec.token, user: rec.user, guest: rec.guest});
+  }
+  if (req.method === 'POST' && urlPath === '/api/cli/approve'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false, msg:'请求格式错误', key:'badRequest'});
+    const id = String(body.id || '');
+    const rec = cliLogins.get(id);
+    if (!rec || rec.exp < Date.now()){
+      if (rec) cliLogins.delete(id);
+      return sendJSON(res, 400, {ok:false, msg:'登录请求已过期，请回到终端重新开始'});
+    }
+    const h = (req.headers.authorization || '').trim();
+    const u = h.startsWith('Bearer ') ? tokenUser(h.slice(7)) : null;
+    if (!u) return sendJSON(res, 401, {ok:false, msg:'请先在本页登录'});
+    if (!rec.approved){
+      const tok = newToken(u, req);
+      if (!tok) return sendJSON(res, 403, {ok:false, msg:'这个账号不能授权 CLI 登录'});
+      rec.token = tok;
+      rec.user = u;
+      rec.guest = guests.has(u);
+      rec.approved = true;
+    }
+    return sendJSON(res, 200, {ok:true, msg:'已授权 CLI 登录，可以回到终端或关闭此页面', user: rec.user});
   }
   // 论坛内容翻译：前端在帖子和回复下面自动调用，结果在服务端缓存
   if (req.method === 'POST' && urlPath === '/api/translate'){

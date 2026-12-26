@@ -1724,8 +1724,41 @@ $('dmInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendDm();
 $('dmClose').addEventListener('click', () => { $('dmBox').classList.add('hidden'); dmWith = null; if (window.Router) Router.dmClosed(); });
 $('playerSearch').addEventListener('input', renderPlayers);
 
+let cliApproveBusy = false, cliApproveDone = false;
+function showCliNotice(msg, ok) {
+  let el = document.getElementById('cliAuthNotice');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cliAuthNotice';
+    el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:999999;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw;text-align:center;';
+    document.body.appendChild(el);
+  }
+  el.style.background = ok ? 'var(--accent,#4f7cff)' : 'var(--danger,#dc2626)';
+  el.style.color = ok ? 'var(--on-accent,#fff)' : '#fff';
+  el.textContent = msg;
+}
+async function approveCliLogin() {
+  if (cliApproveBusy || cliApproveDone || !authToken) return;
+  let id = '';
+  try { id = new URLSearchParams(location.search).get('cli') || ''; } catch (_) {}
+  if (!id) return;
+  cliApproveBusy = true;
+  try {
+    const r = await api('/api/cli/approve', { method:'POST', body: JSON.stringify({ id }) });
+    if (r && r.ok) {
+      cliApproveDone = true;
+      showCliNotice(tt('cliApproved', '已授权 CLI 登录，可以回到终端或关闭此页面'), true);
+    } else {
+      showCliNotice((r && r.msg) || tt('cliApproveFail', 'CLI 登录授权失败，请回到终端重新开始'), false);
+    }
+  } catch (_) {
+    showCliNotice(tt('cliApproveFail', 'CLI 登录授权失败，请回到终端重新开始'), false);
+  } finally {
+    cliApproveBusy = false;
+  }
+}
 function enterLobby(){
-  hcReset(); connectWs(); loadBag(); updateSoloBest(); }
+  hcReset(); connectWs(); loadBag(); updateSoloBest(); approveCliLogin(); }
 
 function sendWS(obj){ if (ws && ws.readyState===1) ws.send(JSON.stringify(obj)); }
 
