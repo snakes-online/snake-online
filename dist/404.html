@@ -214,7 +214,7 @@
   function countClick() {
     if (!egg.hidden) return;
     clicks++;
-    if (clicks >= 10) { hint.hidden = true; openEgg(); return; }
+    if (clicks >= 10) { clicks = 0; hint.hidden = true; openEgg(); return; }
     hint.hidden = false;
     hint.textContent = e.tip.replace('{n}', 10 - clicks);
   }
