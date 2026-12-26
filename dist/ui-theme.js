@@ -132,7 +132,7 @@
       ['--gold', c.gold],
       ['--danger', c.danger],
       ['--radius', radius + 'px'],
-      ['--shadow', '0 20px 56px ' + rgba(c.bg, light ? 0.18 : 0.6)],
+      ['--shadow', '0 20px 56px ' + (light ? rgba(c.text, 0.16) : rgba(c.bg, 0.6))],
       ['--glow', '0 0 0 3px ' + rgba(c.accent, 0.1 + glow * 0.3)],
       ['--bg-glow-1', rgba(c.accent, 0.14 + glow * 0.45)],
       ['--bg-glow-2', rgba(c.purple, 0.1 + glow * 0.35)],
