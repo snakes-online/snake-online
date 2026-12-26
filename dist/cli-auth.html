@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CLI 登录授权 · 多人联机贪吃蛇</title>
+<style>
+  :root {
+    --sky-1: #ABCDEF;
+    --sky-2: #dbeafe;
+    --card: #ffffff;
+    --text: #17223b;
+    --muted: #64748b;
+    --accent: #2f7df6;
+    --ok: #16a34a;
+    --danger: #dc2626;
+    --border: #dbe6f5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background: radial-gradient(circle at 18% 12%, rgba(255,255,255,.78), transparent 34%),
+                linear-gradient(160deg, var(--sky-1), var(--sky-2) 68%, #eef5ff);
+  }
+  .card {
+    width: min(100%, 440px);
+    padding: 34px 28px 28px;
+    text-align: center;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.85);
+    border-radius: 22px;
+    box-shadow: 0 24px 70px rgba(36, 72, 128, .22);
+  }
+  .badge {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 30px;
+    line-height: 1;
+    background: #eaf2ff;
+    color: var(--accent);
+  }
+  .badge.ok { background: #e9f9ef; color: var(--ok); }
+  .badge.err { background: #fdecec; color: var(--danger); }
+  .badge.loading::after {
+    content: "";
+    width: 26px;
+    height: 26px;
+    border: 3px solid #cfe0ff;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .badge.loading::after { animation: none; } }
+  h1 { margin: 0 0 10px; font-size: 22px; line-height: 1.35; }
+  p { margin: 0; color: var(--muted); font-size: 14px; }
+  .account {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: #f1f6ff;
+    color: #2d4f86;
+    font-size: 13px;
+    font-weight: 600;
+    word-break: break-all;
+  }
+  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+  button, .link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #38a7ff, #2563eb);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  button.secondary, .link-btn.secondary {
+    background: #fff;
+    color: #31517f;
+    border: 1px solid var(--border);
+  }
+  button:focus-visible, .link-btn:focus-visible { outline: 3px solid rgba(47,125,246,.35); outline-offset: 2px; }
+  .hint { margin-top: 14px; font-size: 12px; color: #8a97ab; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <main class="card" aria-live="polite">
+    <div id="badge" class="badge loading" aria-hidden="true"></div>
+    <h1 id="title">正在确认授权…</h1>
+    <p id="desc">请稍候，不要关闭这个页面。</p>
+    <div id="account" class="account hidden"></div>
+    <div id="actions" class="actions"></div>
+    <p id="hint" class="hint hidden"></p>
+  </main>
+  <script>
+  (function(){
+    var id = '';
+    try { id = new URLSearchParams(location.search).get('cli') || ''; } catch (e) {}
+    var pathLang = '';
+    try { pathLang = (location.pathname.match(/^\/([^\/]+)(?:\/|$)/) || [])[1] || ''; } catch (e) {}
+    var savedLang = '';
+    try { savedLang = localStorage.getItem('snakeLang') || ''; } catch (e) {}
+    var navLang = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    var rawLang = (pathLang && pathLang !== 'cli-auth' && pathLang !== 'cli-auth.html') ? pathLang : (savedLang || navLang || 'zh-CN');
+    var zh = /^zh/i.test(String(rawLang));
+    var langPrefix = '';
+    if (pathLang && pathLang !== 'cli-auth' && pathLang !== 'cli-auth.html' && /^[a-z]{2}(?:-[A-Za-z]{2})?$/i.test(pathLang)) {
+      langPrefix = '/' + pathLang;
+    }
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+    document.title = (zh ? 'CLI 登录授权' : 'CLI Login Authorization') + ' · ' + (zh ? '多人联机贪吃蛇' : 'Multiplayer Snake');
+
+    var $ = function(s){ return document.querySelector(s); };
+    var badge = $('.card .badge'), title = $('#title'), desc = $('#desc');
+    var account = $('#account'), actions = $('#actions'), hint = $('#hint');
+
+    function text(key) {
+      var T = {
+        loadingTitle: { zh: '正在确认授权…', en: 'Checking authorization…' },
+        loadingDesc: { zh: '请稍候，不要关闭这个页面。', en: 'Please wait and keep this page open.' },
+        okTitle: { zh: 'CLI 登录已授权', en: 'CLI login authorized' },
+        okDesc: { zh: '可以关闭这个页面，回到终端继续使用。', en: 'You can close this page and return to the terminal.' },
+        okAccount: { zh: '已授权账号：', en: 'Authorized account: ' },
+        loginTitle: { zh: '请先登录', en: 'Please sign in first' },
+        loginDesc: { zh: '登录网页账号后，会自动完成 CLI 授权。', en: 'Sign in to your web account to authorize CLI login.' },
+        loginBtn: { zh: '去登录', en: 'Sign in' },
+        failTitle: { zh: '授权失败', en: 'Authorization failed' },
+        failDesc: { zh: 'CLI 登录授权没有完成，请回到终端重新发起网页登录。', en: 'CLI authorization was not completed. Please start browser login again from the terminal.' },
+        expiredDesc: { zh: '登录请求已过期，请回到终端重新开始。', en: 'This login request has expired. Please start browser login again from the terminal.' },
+        failRetry: { zh: '返回登录页重试', en: 'Back to sign in' },
+        badLinkTitle: { zh: '链接不完整', en: 'Incomplete link' },
+        badLinkDesc: { zh: '这个页面缺少授权编号，请回到终端重新发起网页登录。', en: 'This page is missing the authorization ID. Please start browser login again from the terminal.' },
+        closeBtn: { zh: '关闭此页面', en: 'Close this page' },
+        closeHint: { zh: '如果没有自动关闭，请直接关闭当前浏览器标签页。', en: 'If it does not close, simply close this browser tab.' },
+        netFail: { zh: '网络连接失败，请检查网络后重试。', en: 'Network error. Check your connection and try again.' },
+        retryBtn: { zh: '重试', en: 'Retry' }
+      };
+      return T[key] ? (zh ? T[key].zh : T[key].en) : key;
+    }
+
+    function setBadge(kind, icon) {
+      badge.className = 'badge' + (kind ? ' ' + kind : '');
+      badge.textContent = icon || '';
+    }
+    function setActions(items) {
+      actions.innerHTML = '';
+      items.forEach(function(item){
+        if (!item) return;
+        var el;
+        if (item.href) {
+          el = document.createElement('a');
+          el.href = item.href;
+          el.className = 'link-btn' + (item.secondary ? ' secondary' : '');
+        } else {
+          el = document.createElement('button');
+          el.type = 'button';
+          el.className = item.secondary ? 'secondary' : '';
+          el.addEventListener('click', item.onClick);
+        }
+        el.textContent = item.label;
+        actions.appendChild(el);
+      });
+      actions.classList.toggle('hidden', !items.length);
+    }
+    function showLogin(titleText, descText, link) {
+      setBadge('', '👤');
+      title.textContent = titleText;
+      desc.textContent = descText;
+      account.classList.add('hidden');
+      setActions(link ? [{ label: text('loginBtn'), href: link }] : []);
+    }
+    function showError(msg, canRetry) {
+      setBadge('err', '!');
+      title.textContent = text('failTitle');
+      desc.textContent = msg || text('failDesc');
+      account.classList.add('hidden');
+      var items = [];
+      if (id && canRetry) items.push({ label: text('failRetry'), href: loginUrl() });
+      items.push({ label: text('closeBtn'), secondary: true, onClick: closePage });
+      setActions(items);
+    }
+    function loginUrl() {
+      return langPrefix + '/play/login?cli=' + encodeURIComponent(id);
+    }
+    function showSuccess(user) {
+      setBadge('ok', '✓');
+      title.textContent = text('okTitle');
+      desc.textContent = text('okDesc');
+      if (user) {
+        account.textContent = text('okAccount') + user;
+        account.classList.remove('hidden');
+      } else {
+        account.classList.add('hidden');
+      }
+      setActions([{ label: text('closeBtn'), onClick: closePage }]);
+    }
+    function closePage() {
+      try { window.close(); } catch (e) {}
+      hint.textContent = text('closeHint');
+      hint.classList.remove('hidden');
+    }
+
+    if (!id) {
+      setBadge('err', '!');
+      title.textContent = text('badLinkTitle');
+      desc.textContent = text('badLinkDesc');
+      setActions([{ label: text('closeBtn'), secondary: true, onClick: closePage }]);
+      return;
+    }
+
+    // 同标签页刷新时继续显示成功页（CLI 轮询成功后服务端会删掉这次授权记录）
+    try {
+      var savedOk = sessionStorage.getItem('cliAuthOk:' + id);
+      if (savedOk !== null) { showSuccess(savedOk); return; }
+    } catch (e) {}
+
+    var token = '';
+    try { token = localStorage.getItem('snakeToken') || ''; } catch (e) {}
+    var headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+
+    fetch('/api/cli/approve', {
+      method: 'POST',
+      headers: headers,
+      credentials: 'same-origin',
+      body: JSON.stringify({ id: id })
+    }).then(function(res){
+      return res.json().catch(function(){ return { ok: false, msg: '' }; }).then(function(data){
+        return { status: res.status, data: data || {} };
+      });
+    }).then(function(result){
+      var data = result.data || {};
+      if (data.ok) {
+        try { sessionStorage.setItem('cliAuthOk:' + id, data.user || ''); } catch (e) {}
+        showSuccess(data.user || '');
+        return;
+      }
+      if (result.status === 401) {
+        showLogin(text('loginTitle'), text('loginDesc'), loginUrl());
+        return;
+      }
+      var serverMsg = String(data.msg || '');
+      var expired = /过期|expired/i.test(serverMsg);
+      var shownMsg = zh ? (serverMsg || text('failDesc')) : (expired ? text('expiredDesc') : text('failDesc'));
+      showError(shownMsg, !expired);
+    }).catch(function(){
+      setBadge('err', '!');
+      title.textContent = text('failTitle');
+      desc.textContent = text('netFail');
+      setActions([{ label: text('retryBtn'), onClick: function(){ location.reload(); } }]);
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -829,8 +829,12 @@ async function setupOauth(){
       if (!on) return;
       any = true;
       btn.onclick = () => {
-        location.href = oauthBase + '/api/oauth/' + btn.dataset.p + '/start?return=' +
-          encodeURIComponent(location.origin + location.pathname);
+        const q = new URLSearchParams(location.search);
+        q.delete('oauthCode');
+        q.delete('oauth');
+        const extra = q.toString();
+        const ret = location.origin + location.pathname + (extra ? '?' + extra : '');
+        location.href = oauthBase + '/api/oauth/' + btn.dataset.p + '/start?return=' + encodeURIComponent(ret);
       };
     });
     if (any) row.classList.remove('hidden');
@@ -842,7 +846,11 @@ async function handleOauthReturn(){
   const code = q.get('oauthCode');
   const err = q.get('oauth');
   if (!code && !err) return false;
-  history.replaceState(null, '', location.pathname);
+  const restQ = new URLSearchParams(location.search);
+  restQ.delete('oauthCode');
+  restQ.delete('oauth');
+  const rest = restQ.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
   if (code){
     try {
       const r = await api('/api/oauth/exchange', { method:'POST', body: JSON.stringify({ code }) });
@@ -1011,7 +1019,20 @@ async function refreshScores(){
   const r = await api('/api/scores');
   if (r.ok){ rememberAv(r.items); renderLeaderboard(r.items); }
 }
+function redirectToCliAuthIfNeeded(){
+  let cli = '';
+  try { cli = new URLSearchParams(location.search).get('cli') || ''; } catch (_) {}
+  if (!cli) return false;
+  let prefix = '';
+  try {
+    const m = location.pathname.match(/^\/([^/]+)\/mobile(?:\/|$)/);
+    if (m && /^[a-z]{2}(?:-[A-Za-z]{2})?$/i.test(m[1])) prefix = '/' + m[1];
+  } catch (_) {}
+  location.replace(prefix + '/cli-auth?cli=' + encodeURIComponent(cli));
+  return true;
+}
 function enterLobby(){
+  if (redirectToCliAuthIfNeeded()) return;
   hcReset(); connectWs(); updateSoloBest(); }
 
 // ============================================================

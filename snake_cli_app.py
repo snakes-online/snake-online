@@ -688,7 +688,7 @@ class App:
         if opened:
             self.login_error = "已打开浏览器，请完成登录和人机验证…"
         else:
-            self.login_error = "请手动打开网页版登录：" + BASE + "/play/login"
+            self.login_error = "请手动打开网页版登录：" + url
 
     def pump_cli_login(self) -> None:
         p = self.cli_pending

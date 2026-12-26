@@ -2906,8 +2906,10 @@ async function handleApi(req, res, urlPath){
       if (rec) cliLogins.delete(id);
       return sendJSON(res, 400, {ok:false, msg:'登录请求已过期，请回到终端重新开始'});
     }
-    const h = (req.headers.authorization || '').trim();
-    const u = h.startsWith('Bearer ') ? tokenUser(h.slice(7)) : null;
+    // 授权结果页既可能带 localStorage 里的 Bearer token，也可能只有登录 Cookie。
+    // 优先用 Cookie（浏览器当前登录态），避免旧 localStorage token 串到别的账号。
+    const cookieTok = parseCookies(req)[AUTH_COOKIE];
+    const u = (cookieTok && tokenUser(cookieTok)) || authFromReq(req);
     if (!u) return sendJSON(res, 401, {ok:false, msg:'请先在本页登录'});
     if (!rec.approved){
       const tok = newToken(u, req);
@@ -4455,6 +4457,7 @@ const server = http.createServer(async (req, res) => {
     return sub === '' || sub === 'home' || sub === 'login' || sub === 'signin' || sub === 'signup' || sub === 'register' || sub.indexOf('room/') === 0;
   };
   if (urlPath === '/ext' || urlPath === '/ext.html') urlPath = '/ext.html';
+  else if (urlPath === '/cli-auth' || urlPath === '/cli-auth/') urlPath = '/cli-auth.html';
   else if (isPageRoute('play')) urlPath = '/play.html';
   else if (isPageRoute('mobile')) urlPath = '/mobile.html';
   else if (urlPath === '/forum' || urlPath.indexOf('/forum/') === 0) urlPath = '/forum.html';

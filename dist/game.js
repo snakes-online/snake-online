@@ -1132,8 +1132,13 @@ async function setupOauth(){
       if (!on) return;
       any = true;
       btn.onclick = () => {
-        location.href = oauthBase + '/api/oauth/' + btn.dataset.p + '/start?return=' +
-          encodeURIComponent(location.origin + location.pathname);
+        // 保留 ?cli= 等参数，否则从 CLI 网页登录点 GitHub 回来后不知道要授权哪次登录
+        const q = new URLSearchParams(location.search);
+        q.delete('oauthCode');
+        q.delete('oauth');
+        const extra = q.toString();
+        const ret = location.origin + location.pathname + (extra ? '?' + extra : '');
+        location.href = oauthBase + '/api/oauth/' + btn.dataset.p + '/start?return=' + encodeURIComponent(ret);
       };
     });
     if (any) row.classList.remove('hidden');
@@ -1145,7 +1150,11 @@ async function handleOauthReturn(){
   const code = q.get('oauthCode');
   const err = q.get('oauth');
   if (!code && !err) return false;
-  history.replaceState(null, '', location.pathname);
+  const restQ = new URLSearchParams(location.search);
+  restQ.delete('oauthCode');
+  restQ.delete('oauth');
+  const rest = restQ.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
   if (code){
     try {
       const r = await api('/api/oauth/exchange', { method:'POST', body: JSON.stringify({ code }) });
@@ -1758,8 +1767,21 @@ async function approveCliLogin() {
     cliApproveBusy = false;
   }
 }
+function redirectToCliAuthIfNeeded(){
+  let cli = '';
+  try { cli = new URLSearchParams(location.search).get('cli') || ''; } catch (_) {}
+  if (!cli) return false;
+  let prefix = '';
+  try {
+    const m = location.pathname.match(/^\/([^/]+)\/play(?:\/|$)/);
+    if (m && /^[a-z]{2}(?:-[A-Za-z]{2})?$/i.test(m[1])) prefix = '/' + m[1];
+  } catch (_) {}
+  location.replace(prefix + '/cli-auth?cli=' + encodeURIComponent(cli));
+  return true;
+}
 function enterLobby(){
-  hcReset(); connectWs(); loadBag(); updateSoloBest(); approveCliLogin(); }
+  if (redirectToCliAuthIfNeeded()) return;
+  hcReset(); connectWs(); loadBag(); updateSoloBest(); }
 
 function sendWS(obj){ if (ws && ws.readyState===1) ws.send(JSON.stringify(obj)); }
 
