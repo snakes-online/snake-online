@@ -958,6 +958,9 @@ html[data-theme="light"] .campaign-launch:hover{
   box-shadow:0 8px 22px rgba(56,189,248,.24), inset 0 1px 0 rgba(255,255,255,.85);
 }
 body.campaign-mode #soloItems{ display:none !important; }
+body.campaign-mode #ping,
+body.campaign-mode #speedRow2,
+body.campaign-mode #setSpeeds{ display:none !important; }
 
 #campaignHud{
   position:absolute; left:0; right:0; top:0; z-index:14; pointer-events:none;

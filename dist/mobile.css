@@ -574,6 +574,9 @@ html[data-theme="light"] .sms-login-btn { border-color: #d7e3f6; background: #ff
   border:1px solid rgba(103,232,249,.35);
 }
 body.campaign-mode #soloItems{ display:none !important; }
+body.campaign-mode #ping,
+body.campaign-mode #speedRow2,
+body.campaign-mode #setSpeeds{ display:none !important; }
 
 #campaignHud{
   position:absolute; left:0; right:0; top:6px; z-index:12; pointer-events:none;
