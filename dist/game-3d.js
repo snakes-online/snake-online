@@ -58,6 +58,21 @@
 
   function is3D() { return state.mode === '3d' && state.supported; }
 
+  function relativeDir(dir, current) {
+    if (!state.firstPerson || !is3D()) return dir;
+    var d = DIRS[current] || { x: 1, y: 0 };
+    var vx, vy;
+    if (dir === 'up') { vx = d.x; vy = d.y; }
+    else if (dir === 'down') { vx = -d.x; vy = -d.y; }
+    else if (dir === 'right') { vx = -d.y; vy = d.x; }
+    else if (dir === 'left') { vx = d.y; vy = -d.x; }
+    else return dir;
+    if (vx === 1) return 'right';
+    if (vx === -1) return 'left';
+    if (vy === 1) return 'down';
+    return 'up';
+  }
+
   function syncButtons() {
     var btns = document.querySelectorAll('[data-render]');
     for (var i = 0; i < btns.length; i++) {
@@ -855,6 +870,7 @@
     setMode: setMode,
     syncDisplay: syncDisplay,
     is3D: is3D,
+    relativeDir: relativeDir,
     supported: function () { return state.supported; },
     mode: function () { return state.mode; },
     _state: state

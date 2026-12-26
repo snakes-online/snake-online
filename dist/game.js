@@ -2443,7 +2443,14 @@ function sendDir(dir){
   // 愚人节：上→下、下→上、左→右、右→左（神圣的反转只作用于玩家输入）
   if (window.Festive && Festive.dir) dir = Festive.dir(dir);
   // 闯关模式：逐格移动，不走经典模式的转向队列和反向过滤
-  if (campaignActive) { if (window.Solo) Solo.dir(dir); return; }
+  if (campaignActive) {
+    if (window.Game3D && Game3D.relativeDir) {
+      var meCamp = players.get(wsPlayerId) || ((window.__lastState && window.__lastState.players) ? window.__lastState.players[0] : null);
+      dir = Game3D.relativeDir(dir, meCamp && meCamp.dir ? meCamp.dir : 'right');
+    }
+    if (window.Solo) Solo.dir(dir);
+    return;
+  }
   const me = players.get(wsPlayerId);
   if (!me || !me.alive) return;
   const last = pendingTurns.length ? pendingTurns[pendingTurns.length-1].dir : me.dir;
