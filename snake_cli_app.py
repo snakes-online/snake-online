@@ -7,6 +7,7 @@ import json
 import locale
 import os
 import queue
+import re
 import sys
 import time
 import unicodedata
@@ -23,6 +24,149 @@ from snake_cli_net import BASE, HOST, Net, api
 VERSION = "2.0.0"
 AUTH_FILE = Path.home() / ".snake-online-cli-auth.json"
 DEBUG = bool(os.environ.get("SNAKECLI_DEBUG"))
+
+# ---------------------------------------------------------------------------
+# 多语言（75 种语言，词典在 snake_cli_i18n.json）
+# ---------------------------------------------------------------------------
+I18N_FILE = Path(__file__).with_name("snake_cli_i18n.json")
+I18N = None
+LANG = "zh-CN"
+_CJK_RE = re.compile(r"[\u3400-\u9fff]")
+_LANG_STATE = {}
+
+
+def _load_i18n():
+    global I18N
+    if I18N is not None:
+        return I18N
+    try:
+        data = json.loads(I18N_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {"messages": [], "langs": [{"code": "zh-CN", "name": "简体中文", "t": []}, {"code": "en", "name": "English", "t": []}]}
+    idx = {x["code"]: j for j, x in enumerate(data.get("langs") or [])}
+    data["_idx"] = idx
+    I18N = data
+    return data
+
+
+def lang_list():
+    d = _load_i18n()
+    return [(x["code"], x.get("name") or x["code"]) for x in d.get("langs") or []]
+
+
+def lang_codes():
+    return [c for c, _ in lang_list()]
+
+
+def normalize_lang(code):
+    if not code:
+        return "zh-CN"
+    raw = str(code).strip().replace("_", "-")
+    low = raw.lower()
+    d = _load_i18n()
+    codes = [x["code"] for x in d.get("langs") or []]
+    lookup = {c.lower(): c for c in codes}
+    if low in lookup:
+        return lookup[low]
+    if low in ("zh", "zh-cn", "zh-hans", "zh-sg"):
+        return "zh-CN" if "zh-CN" in codes else "zh-CN"
+    if low in ("zh-tw", "zh-hant", "zh-hk", "zh-mo"):
+        return "zh-TW" if "zh-TW" in codes else "zh-CN"
+    if low == "no":
+        return "no" if "no" in codes else ("nb" if "nb" in codes else "en")
+    prim = low.split("-")[0]
+    if prim in lookup:
+        return lookup[prim]
+    if prim == "nb":
+        return "nb" if "nb" in codes else "no"
+    return "en" if "en" in codes else (codes[0] if codes else "zh-CN")
+
+
+def initial_lang(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    for i, a in enumerate(args):
+        if a == "--lang" and i + 1 < len(args):
+            return normalize_lang(args[i + 1])
+        if a.startswith("--lang="):
+            return normalize_lang(a.split("=", 1)[1])
+    env_lang = os.environ.get("SNAKECLI_LANG")
+    if env_lang:
+        return normalize_lang(env_lang)
+    loc = os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or ""
+    loc = loc.split("@")[0].split(".")[0]
+    if not loc or loc in ("C", "POSIX"):
+        return "en" if os.environ.get("SNAKECLI_LANG", "").lower().startswith("en") else "zh-CN"
+    return normalize_lang(loc)
+
+
+def set_lang(code):
+    global LANG
+    LANG = normalize_lang(code)
+
+
+def lang_state():
+    code = LANG
+    st = _LANG_STATE.get(code)
+    if st is not None:
+        return st
+    d = _load_i18n()
+    j = d["_idx"].get(code)
+    if j is None or code == "zh-CN":
+        st = (None, None, [])
+        _LANG_STATE[code] = st
+        return st
+    msgs = d.get("messages") or []
+    trs = (d.get("langs") or [])[j].get("t") or []
+    exact = {}
+    templates = []
+    for k, zh in enumerate(msgs):
+        en = trs[k] if k < len(trs) and trs[k] else zh
+        if "{" in zh:
+            # 把 {0} 占位符变成捕获组；非贪婪匹配
+            parts = re.split(r"(\{\d+\})", zh)
+            pat = ""
+            for part in parts:
+                m = re.fullmatch(r"\{(\d+)\}", part)
+                if m:
+                    pat += "(.+?)"
+                else:
+                    pat += re.escape(part)
+            try:
+                cre = re.compile("^" + pat + "$", re.DOTALL)
+            except re.error:
+                continue
+            templates.append((cre, en, len(re.sub(r"\{\d+\}", "", zh))))
+        else:
+            exact[zh] = en
+    # 长模板优先，通用模板最后
+    templates.sort(key=lambda x: (-x[2], -len(x[0].pattern)))
+    st = (exact, templates, msgs)
+    _LANG_STATE[code] = st
+    return st
+
+
+def tr(text):
+    """把内部中文界面文案翻译成当前语言；未知文本原样返回。"""
+    if text is None:
+        return ""
+    s = str(text)
+    if LANG == "zh-CN" or not s or not _CJK_RE.search(s):
+        return s
+    exact, templates, _ = lang_state()
+    if exact is None:
+        return s
+    hit = exact.get(s)
+    if hit is not None:
+        return hit
+    for cre, tpl, _lit in templates:
+        m = cre.fullmatch(s)
+        if m:
+            args = [tr(g) for g in m.groups()]
+            try:
+                return tpl.format(*args)
+            except Exception:
+                return s
+    return s
 
 DIR_KEY = {
     "w": "up", "s": "down", "a": "left", "d": "right",
@@ -129,6 +273,7 @@ class Palette:
 def put(screen, y: int, x: int, text: str, attr: int = 0, width: Optional[int] = None) -> None:
     if y < 0 or x < 0:
         return
+    text = tr(text)
     max_y, max_x = screen.getmaxyx()
     if y >= max_y or x >= max_x:
         return
@@ -146,6 +291,7 @@ def put_center(screen, y: int, text: str, attr: int = 0) -> None:
     max_y, max_x = screen.getmaxyx()
     if not (0 <= y < max_y):
         return
+    text = tr(text)
     text = fit_text(text, max(0, max_x - 2))
     x = max(0, (max_x - text_width(text)) // 2)
     put(screen, y, x, text, attr)
@@ -698,7 +844,7 @@ class App:
             ("单人模式 vs 派派", "离线四档 AI · 道具 · 暂停 · 不联网", self.open_solo_choice),
             ("闯关模式", "6 张迷宫 · 吃苹果找传送门", self.start_campaign),
             ("本地最高分", "查看这台电脑上的单人记录", self.show_local_best),
-            ("在线排行榜", f"连接 {HOST} 查看全服榜单", self.show_leaderboard),
+            ("在线排行榜", tr("连接 ") + HOST + tr(" 查看全服榜单"), self.show_leaderboard),
             ("帮助", "按键说明与玩法", self.show_help),
             ("退出", "关闭 CLI", self.quit_app),
         ]
@@ -744,9 +890,9 @@ class App:
     def show_local_best(self) -> None:
         lines = []
         for d in ("easy", "normal", "hard", "nightmare"):
-            lines.append(f"单人 {DIFF_NAMES[d]:<6}  {self.scores.get('classic:' + d)} 分（派派 {d}）")
+            lines.append(f"单人 {DIFF_NAMES[d]}  {self.scores.get('classic:' + d)} 分（派派 {d}）")
         lines.append("")
-        lines.append(f"闯关模式           {self.scores.get('campaign')} 分")
+        lines.append(f"闯关模式  {self.scores.get('campaign')} 分")
         lines.append("")
         lines.append("本地最高分只存在这台电脑，不进服务器排行榜。")
         self.open_list("本地最高分", lines)
@@ -787,6 +933,7 @@ class App:
             "网页登录会在浏览器里完成人机验证和账号密码/TOTP，登录后自动授权 CLI；",
             "也可以先在网页版登录，再把 token 粘到 CLI。",
             "终端至少 78×22；建议 Terminal.app 或 iTerm2。",
+            "界面语言：用 --lang 指定，共 75 种（例如 --lang en / ja / fr）或设置 SNAKECLI_LANG。",
         ]
         self.open_list("帮助", lines)
 
@@ -799,14 +946,15 @@ class App:
 
     def key_list(self, k) -> None:
         max_rows = max(1, self.stdscr.getmaxyx()[0] - 6)
+        total = len(getattr(self, "list_wrapped", self.list_lines))
         if k in (curses.KEY_UP, "k", "K"):
             self.list_scroll = max(0, self.list_scroll - 1)
         elif k in (curses.KEY_DOWN, "j", "J"):
-            self.list_scroll = min(max(0, len(self.list_lines) - max_rows), self.list_scroll + 1)
+            self.list_scroll = min(max(0, total - max_rows), self.list_scroll + 1)
         elif k in (curses.KEY_PPAGE,):
             self.list_scroll = max(0, self.list_scroll - max_rows)
         elif k in (curses.KEY_NPAGE,):
-            self.list_scroll = min(max(0, len(self.list_lines) - max_rows), self.list_scroll + max_rows)
+            self.list_scroll = min(max(0, total - max_rows), self.list_scroll + max_rows)
         elif k in ("\x1b", "q", "Q", "\n", "\r"):
             self.screen = self.prev_screen
 
@@ -1053,8 +1201,8 @@ class App:
             sel = (i == self.login_sel)
             prefix = "▶ " if sel else "  "
             attr = p.attr(curses.COLOR_BLACK, curses.COLOR_CYAN, bold=True) if sel else p.attr(curses.COLOR_WHITE)
-            put_center(s, y, f"{prefix}{label}", attr)
-            put_center(s, y + 1, desc, p.attr(curses.COLOR_WHITE, dim=not sel))
+            put_center(s, y, prefix + tr(label), attr)
+            put_center(s, y + 1, tr(desc), p.attr(curses.COLOR_WHITE, dim=not sel))
         if self.login_error:
             put_center(s, max_y - 3, self.login_error[: max_x - 4], p.attr(curses.COLOR_YELLOW, bold=True))
         put_center(s, max_y - 1, "↑↓ 选择 · Enter 确认 · B 网页登录 · G 游客 · T Token · Q 退出",
@@ -1072,7 +1220,7 @@ class App:
             put(s, y + r, x + w - 1, "|", a)
         put(s, y + h - 1, x, "+" + "-" * (w - 2) + "+", a, width=w)
         if title:
-            put(s, y, x + 2, f" {title} ", p.attr(curses.COLOR_CYAN, bold=True))
+            put(s, y, x + 2, f" {tr(title)} ", p.attr(curses.COLOR_CYAN, bold=True))
 
     def draw_lobby(self) -> None:
         s = self.stdscr
@@ -1108,7 +1256,7 @@ class App:
             r = self.rooms[idx]
             y = list_y + idx - self.room_scroll
             lock = "🔒 " if r.get("hasPwd") else "   "
-            line = f"{lock}{r.get('name', '?')}  {r.get('count', 0)}/{r.get('max', 0)}  房主 {r.get('owner', '?')}"
+            line = f"{lock}{r.get('name', '?')}  {r.get('count', 0)}/{r.get('max', 0)}  " + tr("房主 ") + str(r.get('owner', '?'))
             if idx == self.room_sel:
                 put(s, y, left_x + 2, " " * inner_w, p.attr(curses.COLOR_BLACK, curses.COLOR_CYAN))
                 put(s, y, left_x + 2, line, p.attr(curses.COLOR_BLACK, curses.COLOR_CYAN, bold=True), width=inner_w)
@@ -1129,7 +1277,7 @@ class App:
     def _wrapped_chat(self, source, width: int) -> List[str]:
         out = []
         for line in source:
-            out.extend(wrap_text(line, width))
+            out.extend(wrap_text(tr(line), width))
         return out
 
     def draw_list(self) -> None:
@@ -1142,12 +1290,16 @@ class App:
         h = max_y - 5
         self._panel(2, x, h, w, self.list_title)
         rows = max(1, h - 2)
-        self.list_scroll = max(0, min(self.list_scroll, max(0, len(self.list_lines) - rows)))
+        wrapped = []
+        for ln in self.list_lines:
+            wrapped.extend(wrap_text(tr(ln), w - 4))
+        self.list_wrapped = wrapped
+        self.list_scroll = max(0, min(self.list_scroll, max(0, len(wrapped) - rows)))
         for i in range(rows):
             idx = self.list_scroll + i
-            if idx >= len(self.list_lines):
+            if idx >= len(wrapped):
                 break
-            put(s, 3 + i, x + 2, self.list_lines[idx], p.attr(curses.COLOR_WHITE), width=w - 4)
+            put(s, 3 + i, x + 2, wrapped[idx], p.attr(curses.COLOR_WHITE))
         put_center(s, max_y - 2, "↑↓ / PgUp PgDn 滚动 · Esc / Enter 返回", p.attr(curses.COLOR_WHITE, dim=True))
 
     def draw_choice(self) -> None:
@@ -1168,8 +1320,8 @@ class App:
                 break
             sel = (i == c["sel"])
             attr = p.attr(curses.COLOR_BLACK, curses.COLOR_CYAN, bold=True) if sel else p.attr(curses.COLOR_WHITE)
-            put(s, yy, x + 3, ("▶ " if sel else "  ") + label, attr, width=w - 6)
-            put(s, yy + 1, x + 5, desc, p.attr(curses.COLOR_WHITE, dim=True), width=w - 8)
+            put(s, yy, x + 3, ("▶ " if sel else "  ") + tr(label), attr, width=w - 6)
+            put(s, yy + 1, x + 5, tr(desc), p.attr(curses.COLOR_WHITE, dim=True), width=w - 8)
         put_center(s, y + h - 2, "↑↓ 选择 · Enter 确认 · Esc 取消", p.attr(curses.COLOR_WHITE, dim=True))
 
     def draw_modal(self) -> None:
@@ -1187,7 +1339,7 @@ class App:
         yy = y + 2
         for i, f in enumerate(m["fields"]):
             focused = (i == m["focus"])
-            put(s, yy, x + 3, f["label"], p.attr(curses.COLOR_CYAN if focused else curses.COLOR_WHITE, bold=focused), width=w - 6)
+            put(s, yy, x + 3, tr(f["label"]), p.attr(curses.COLOR_CYAN if focused else curses.COLOR_WHITE, bold=focused), width=w - 6)
             val = f["value"]
             show = ("●" * len(val)) if f["mask"] else val
             box_w = w - 8
@@ -1196,7 +1348,7 @@ class App:
                 p.attr(curses.COLOR_WHITE, curses.COLOR_BLACK, reverse=focused), width=box_w)
             yy += 2
         if m["hint"]:
-            put(s, y + h - 2, x + 3, fit_text(m["hint"], w - 6), p.attr(curses.COLOR_YELLOW), width=w - 6)
+            put(s, y + h - 2, x + 3, fit_text(tr(m["hint"]), w - 6), p.attr(curses.COLOR_YELLOW), width=w - 6)
         put_center(s, y + h - 1, "Enter 下一项/确定 · Tab 切换 · Esc 取消", p.attr(curses.COLOR_WHITE, dim=True))
 
     # ---------------------------- 游戏画面 ----------------------------
@@ -1306,18 +1458,18 @@ class App:
         # 顶栏
         if self.game_kind == "solo" and self.offline:
             g = self.offline
-            title = f"🤖 单人 vs 派派 · {DIFF_NAMES[g.diff]} · 你 {g.me['score']} : 派派 {g.bot['score']}"
+            title = tr(f"🤖 单人 vs 派派 · {DIFF_NAMES[g.diff]} · 你 {g.me['score']} : 派派 {g.bot['score']}")
         elif self.game_kind == "campaign" and self.campaign:
             c = self.campaign
-            title = f"🌀 闯关 {c.level + 1}/{len(CAMPAIGN_LEVELS)} · {c.name_level} · {c.score} 分 · 剩 {len(c.apples)} 苹果"
+            title = tr(f"🌀 闯关 {c.level + 1}/{len(CAMPAIGN_LEVELS)} · {c.name_level} · {c.score} 分 · 剩 {len(c.apples)} 苹果")
         else:
-            title = f"🐍 {self.room_name or '房间'}"
+            title = "🐍 " + tr(self.room_name or "房间")
             if self.ping_ms is not None:
                 if self.last_pong_at and time.monotonic() - self.last_pong_at > 5:
-                    title += " · 网络卡顿"
+                    title += tr(" · 网络卡顿")
                 else:
                     title += f" · ping {self.ping_ms}ms"
-            title += f" · {self.tick_ms}ms/拍"
+            title += f" · {self.tick_ms}" + tr("ms/拍")
         put(s, 0, 1, fit_text(title, max_x - 2), p.attr(curses.COLOR_CYAN, bold=True))
 
         # 地图边框
@@ -1390,7 +1542,7 @@ class App:
             nonlocal row
             if row >= end_y:
                 return
-            put(s, row, x, fit_text(text, w), attr if attr is not None else p.attr(curses.COLOR_WHITE, dim=dim), width=w)
+            put(s, row, x, fit_text(tr(text), w), attr if attr is not None else p.attr(curses.COLOR_WHITE, dim=dim), width=w)
             row += 1
 
         players = sorted(st.get("players") or [], key=lambda q: -(q.get("score") or 0))
@@ -1398,7 +1550,8 @@ class App:
         for pl in players[:4]:
             mark = "▶" if ((pl.get("id") == self.my_id) if self.game_kind == "online" else pl.get("color") == "mine") else " "
             dead = "" if pl.get("alive") else "（死）"
-            line(f"{mark} {pl.get('name', '?'):<10.10} {pl.get('score', 0):>4}{dead}", p.attr(curses.COLOR_WHITE))
+            pname = tr(pl.get('name', '?'))
+            line(f"{mark} {pname:<10.10} {pl.get('score', 0):>4}{dead}", p.attr(curses.COLOR_WHITE))
 
         if self.game_kind == "solo" and self.offline:
             g = self.offline
@@ -1416,8 +1569,8 @@ class App:
         else:
             line(f"速度 {self.tick_ms}ms/拍", p.attr(curses.COLOR_WHITE, dim=True))
             inv = self.inventory or {}
-            inv_bits = " ".join(f"{ITEM_NAMES.get(k, k)}×{v}" for k, v in inv.items() if v)
-            line("道具 " + (inv_bits or "无"), p.attr(curses.COLOR_YELLOW))
+            inv_bits = " ".join(f"{tr(ITEM_NAMES.get(k, k))}×{v}" for k, v in inv.items() if v)
+            line(tr("道具 ") + (inv_bits or tr("无")), p.attr(curses.COLOR_YELLOW))
             line(f"连接 {'在线' if self.net and self.net.alive else '已断开'} · 你 {self.user or ''}",
                  p.attr(curses.COLOR_WHITE, dim=True))
 
@@ -1439,7 +1592,7 @@ class App:
         def overlay(lines: List[str], color: int = curses.COLOR_YELLOW) -> None:
             y = center_y - len(lines) // 2
             for i, txt in enumerate(lines):
-                txt = fit_text(txt, cols_n - 2)
+                txt = fit_text(tr(txt), cols_n - 2)
                 x = max(map_left + 1, center_x - text_width(txt) // 2)
                 put(s, y + i, x, txt, p.attr(color, curses.COLOR_BLACK, bold=True), width=cols_n - 2)
 
@@ -1497,31 +1650,36 @@ def self_test() -> int:
 def main(argv=None) -> int:
     import argparse
 
+    set_lang(initial_lang(argv))
     parser = argparse.ArgumentParser(
         prog="snake-cli",
-        description="Snake Online 终端完整版：在线房间对战 + 离线单人 + 闯关模式（Python 标准库）",
+        description=tr("Snake Online 终端完整版：在线房间对战 + 离线单人 + 闯关模式（Python 标准库）"),
     )
-    parser.add_argument("--guest", action="store_true", help="直接用游客身份进入大厅")
-    parser.add_argument("--token", help="用网页版登录后复制的 token 登录")
-    parser.add_argument("--user", default=None, help="配合 --token 指定显示用户名（可选）")
+    parser.add_argument("--guest", action="store_true", help=tr("直接用游客身份进入大厅"))
+    parser.add_argument("--token", help=tr("用网页版登录后复制的 token 登录"))
+    parser.add_argument("--user", default=None, help=tr("配合 --token 指定显示用户名（可选）"))
     parser.add_argument("--solo", nargs="?", const="normal", choices=list(DIFF_NAMES),
-                        help="直接进入离线单人 vs 派派（easy/normal/hard/nightmare）")
-    parser.add_argument("--campaign", action="store_true", help="直接进入离线闯关模式")
-    parser.add_argument("--self-test", action="store_true", help="运行内置自检后退出")
+                        help=tr("直接进入离线单人 vs 派派（easy/normal/hard/nightmare）"))
+    parser.add_argument("--campaign", action="store_true", help=tr("直接进入离线闯关模式"))
+    parser.add_argument("--lang", choices=lang_codes(), default=None, metavar="LANG",
+                        help=tr("界面语言代码（默认跟随系统，共 75 种语言）"))
+    parser.add_argument("--self-test", action="store_true", help=tr("运行内置自检后退出"))
     parser.add_argument("--version", action="version", version=f"snake-cli {VERSION}")
     args = parser.parse_args(argv)
+    if args.lang:
+        set_lang(args.lang)
 
     if args.self_test:
         return self_test()
 
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print("这个 CLI 需要交互式终端（stdin/stdout 都必须是终端）。", file=sys.stderr)
-        print("请在 Terminal.app / iTerm2 里进入项目目录运行：", file=sys.stderr)
+        print(tr("这个 CLI 需要交互式终端（stdin/stdout 都必须是终端）。"), file=sys.stderr)
+        print(tr("请在 Terminal.app / iTerm2 里进入项目目录运行："), file=sys.stderr)
         print("  cd /Users/niemac13/snake-online && python3 snake-cli.py", file=sys.stderr)
         return 2
     term = os.environ.get("TERM", "")
     if not term or term == "dumb":
-        print(f"当前终端类型 TERM={term!r} 不支持交互控制，请换用 Terminal.app / iTerm2。", file=sys.stderr)
+        print(tr("当前终端类型 TERM={0} 不支持交互控制，请换用 Terminal.app / iTerm2。").format(term), file=sys.stderr)
         return 2
 
     try:
@@ -1534,11 +1692,11 @@ def main(argv=None) -> int:
     try:
         return app.run()
     except curses.error as exc:
-        print(f"终端初始化失败：{exc}", file=sys.stderr)
-        print("请在 Terminal.app / iTerm2 中直接运行：python3 snake-cli.py", file=sys.stderr)
+        print(tr("终端初始化失败：{0}").format(exc), file=sys.stderr)
+        print(tr("请在 Terminal.app / iTerm2 中直接运行：python3 snake-cli.py"), file=sys.stderr)
         return 2
     except OSError as exc:
-        print(f"终端读写失败：{exc}", file=sys.stderr)
+        print(tr("终端读写失败：{0}").format(exc), file=sys.stderr)
         return 2
     finally:
         app.close()

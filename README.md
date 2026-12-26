@@ -38,12 +38,14 @@ python3 snake-cli.py --guest          # guest lobby
 python3 snake-cli.py --token <token>  # web login token
 python3 snake-cli.py --solo hard      # offline solo vs PaiPai
 python3 snake-cli.py --campaign       # offline 6-level campaign
+python3 snake-cli.py --lang en        # interface language (75 codes, or SNAKECLI_LANG)
 python3 snake-cli.py --self-test
 ```
 
 - Online: guest / account + TOTP / token login, room list, create/join/leave rooms, real-time multiplayer, room chat, lobby chat, leaderboard.
 - Offline: solo vs PaiPai with 4 AI difficulties, items (speed / ghost / revive), pause, speed control and local high scores; 6-level campaign with walls, apples and portals.
 - Controls: arrows / WASD, `Space` respawn or pause, `P` pause, `1/2/3` items, `[`/`]` speed, `T` chat, `R` restart, `Q` leave/quit. Local high scores live in `~/.snake-online-cli.json`.
+- UI language: 75 interface languages matching the web version, via `--lang <code>` (e.g. `en`, `ja`, `ar`) or `SNAKECLI_LANG`; falls back to the terminal locale (`LANG` / `LC_MESSAGES`).
 - Requires an interactive terminal (Terminal.app / iTerm2), at least 78×22. Large online rooms use a camera window that follows your snake.
 - Online play probes all DNS IPs and caches the fastest route for 1h (`~/.snake-online-cli-route.json`); force one with `SNAKECLI_WS_IP=<ip>`, or disable probing with `SNAKECLI_NO_PROBE=1`.
 
