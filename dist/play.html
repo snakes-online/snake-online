@@ -8,7 +8,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
 <link rel="icon" type="image/png" href="favicon.png?v=20261219g">
 <link rel="apple-touch-icon" href="favicon.png?v=20261219g">
-<link rel="stylesheet" href="style.css?v=20261223b">
+<link rel="stylesheet" href="style.css?v=20261226b">
+<script src="ui-theme.js?v=20261226b"></script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/SnakeArcade-Bold.woff2" crossorigin>
 <script>
 // 提前应用主题，避免先闪一下深色再变浅色
@@ -334,7 +335,32 @@ body:not(.solo-local) #pauseBtn{display:none !important}
         <div class="set-row" id="setThemes">
           <button type="button" class="theme-btn" data-theme="dark" data-i18n="themeDark">深色</button>
           <button type="button" class="theme-btn" data-theme="light" data-i18n="themeLight">浅色</button>
+          <button type="button" class="theme-btn" data-theme="custom" data-i18n="themeCustom">AI 自定义</button>
+          <button type="button" class="ghost-btn theme-reset-btn" id="themeResetBtn" data-i18n="themeReset">恢复默认</button>
         </div>
+      </div>
+
+      <div class="set-group" id="customUiGroup">
+        <label data-i18n="customUiTitle">🎨 AI 自定义界面</label>
+        <p class="set-tip custom-ui-tip" data-i18n="customUiTip">描述你想要的风格，GLM 会生成预览；只改配色、圆角、字体和背景，不动布局。</p>
+        <textarea id="customUiPrompt" class="custom-ui-input" maxlength="200" rows="2" placeholder="例如：深海蓝背景、青色霓虹、圆角大一点、像素风" data-i18n-ph="customUiPh"></textarea>
+        <div class="set-row custom-ui-row" id="customUiGenerateRow">
+          <button type="button" id="customUiGenerate" data-i18n="customUiGenerate">生成预览</button>
+        </div>
+        <div id="customUiPreviewBar" class="custom-ui-bar hidden">
+          <div class="custom-ui-preview-head">
+            <span class="custom-ui-preview-label" data-i18n="customUiPreviewLabel">预览</span>
+            <span id="customUiPreviewName" class="custom-ui-preview-name"></span>
+          </div>
+          <p id="customUiPreviewDesc" class="set-tip custom-ui-desc"></p>
+          <div class="custom-ui-actions">
+            <button type="button" id="customUiRegenerate" class="ghost-btn" data-i18n="customUiRegenerate">重新生成</button>
+            <button type="button" id="customUiCancel" class="ghost-btn" data-i18n="customUiCancel">取消</button>
+            <button type="button" id="customUiSetDefault" class="ghost-btn" data-i18n="customUiSetDefault">设为默认</button>
+            <button type="button" id="customUiSave" data-i18n="customUiSave">保存</button>
+          </div>
+        </div>
+        <p id="customUiStatus" class="set-tip custom-ui-status"></p>
       </div>
 
       <div class="set-group">
@@ -571,7 +597,7 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
 <script src="i18n.js?v=20261224a"></script>
-<script src="lang-late.js?v=20261225a"></script>
+<script src="lang-late.js?v=20261226a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261222a"></script>
 <script src="pai-table.js?v=20261215a"></script>
@@ -579,7 +605,7 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 <script src="solo-local.js?v=20261225a"></script>
 <script src="ai.js?v=20261220e"></script>
 <script src="qrcode-lib.js?v=20261224a"></script>
-<script src="game.js?v=20261225a"></script>
+<script src="game.js?v=20261226a"></script>
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>

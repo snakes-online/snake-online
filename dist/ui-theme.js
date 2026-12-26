@@ -1,0 +1,397 @@
+/* 前端：AI 自定义界面主题（GLM 生成预览 + 保存 / 设为默认 / 取消 / 重新生成）
+ * 只把服务端校验后的固定字段映射成 CSS 变量，不执行任何模型返回的 CSS/HTML/JS。
+ * 和现有设置共用 localStorage['snakeSettings']。
+ */
+(function () {
+  'use strict';
+  var KEY = 'snakeSettings';
+  var root = document.documentElement;
+  var VARS = [
+    '--bg', '--panel', '--panel-solid', '--panel2', '--line', '--text', '--muted',
+    '--accent', '--accent-2', '--accent2', '--purple', '--gold', '--danger',
+    '--radius', '--shadow', '--glow', '--bg-glow-1', '--bg-glow-2', '--bg-glow-3',
+    '--grid-line', '--font-ui', '--card-bg', '--card-border', '--accent-grad-2'
+  ];
+  var FONTS = {
+    system: "-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif",
+    rounded: "'SF Pro Rounded','Nunito','PingFang SC','Microsoft YaHei',-apple-system,sans-serif",
+    serif: "Georgia,'Songti SC','STSong','SimSun',serif",
+    mono: "'SF Mono',Menlo,Consolas,'PingFang SC',monospace"
+  };
+  var FALLBACK = {
+    customUiTitle: '🎨 AI 自定义界面',
+    customUiTip: '描述你想要的风格，GLM 会生成预览；只改配色、圆角、字体和背景，不动布局。',
+    customUiPh: '例如：深海蓝背景、青色霓虹、圆角大一点、像素风',
+    customUiGenerate: '生成预览',
+    customUiRegenerate: '重新生成',
+    customUiCancel: '取消',
+    customUiSetDefault: '设为默认',
+    customUiSave: '保存',
+    customUiNeedPrompt: '先写一句你想要的界面风格',
+    customUiNeedTheme: '先生成一个自定义主题再切换',
+    customUiGenerating: 'GLM 正在解析你的描述…',
+    customUiRegenerating: 'GLM 正在换一个风格…',
+    customUiPreviewHint: '预览中，还没有保存；可以重新生成、取消、保存或设为默认',
+    customUiSaved: '已保存并启用，刷新后仍然生效',
+    customUiSavedDefault: '已保存并设为默认主题，点「恢复默认」会回到它',
+    customUiCanceled: '已取消预览，恢复原来的界面',
+    customUiBadJson: '模型返回的主题格式不对，请重新生成一次',
+    customUiTooFast: '生成得太快了，等一分钟再试',
+    customUiDailyCap: '今天生成自定义界面的次数用完了，明天再来',
+    aiNoKey: '服务器还没配 GLM key',
+    aiUpstream: '模型没回应，稍后再试',
+    notLoggedIn: '请先登录',
+    badRequest: '请求格式错误',
+    netErr: '网络出错，再试一次',
+    customUiResetDone: '已恢复默认主题'
+  };
+
+  var ui = {
+    prompt: null, genRow: null, generate: null, bar: null, name: null, desc: null,
+    regenerate: null, cancel: null, setDefault: null, save: null, status: null, reset: null
+  };
+  var previewTheme = null;
+  var previewActive = false;
+  var generating = false;
+  var abortCtrl = null;
+  var lastPrompt = '';
+
+  function loadSettings() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveSettings(patch) {
+    var s = loadSettings();
+    for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) s[k] = patch[k];
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+  function rgb(hex) {
+    var h = String(hex || '#5b8cff').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0];
+  }
+  function rgba(hex, a) {
+    var c = rgb(hex);
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  }
+  function themeMode(theme) {
+    if (theme && (theme.mode === 'light' || theme.mode === 'dark')) return theme.mode;
+    return 'dark';
+  }
+  function clearCustomVars() {
+    for (var i = 0; i < VARS.length; i++) root.style.removeProperty(VARS[i]);
+    root.removeAttribute('data-ui-pattern');
+    root.removeAttribute('data-ui-custom');
+  }
+  function setVar(k, v) { root.style.setProperty(k, v); }
+
+  function applyCustom(theme) {
+    if (!theme || !theme.colors) return;
+    var c = theme.colors;
+    var mode = themeMode(theme);
+    var glow = Math.max(0, Math.min(0.5, Number(theme.glow) || 0));
+    var radius = Math.max(0, Math.min(28, Number(theme.radius) || 0));
+    var font = FONTS[theme.font] || FONTS.system;
+    var light = mode === 'light';
+    clearCustomVars();
+    setVar('--bg', c.bg);
+    setVar('--panel', rgba(c.panel, light ? 0.9 : 0.84));
+    setVar('--panel-solid', c.panel);
+    setVar('--panel2', c.panel2);
+    setVar('--line', rgba(c.line, 0.3));
+    setVar('--text', c.text);
+    setVar('--muted', c.muted);
+    setVar('--accent', c.accent);
+    setVar('--accent-2', c.accent2);
+    setVar('--accent-grad-2', c.accent2);
+    setVar('--accent2', c.accent2);
+    setVar('--purple', c.purple);
+    setVar('--gold', c.gold);
+    setVar('--danger', c.danger);
+    setVar('--radius', radius + 'px');
+    setVar('--shadow', '0 20px 56px ' + rgba(c.bg, light ? 0.18 : 0.6));
+    setVar('--glow', '0 0 0 3px ' + rgba(c.accent, 0.1 + glow * 0.3));
+    setVar('--bg-glow-1', rgba(c.accent, 0.14 + glow * 0.45));
+    setVar('--bg-glow-2', rgba(c.purple, 0.1 + glow * 0.35));
+    setVar('--bg-glow-3', rgba(c.accent2, 0.07 + glow * 0.25));
+    setVar('--grid-line', rgba(c.line, 0.045 + glow * 0.12));
+    setVar('--font-ui', font);
+    setVar('--card-bg', 'linear-gradient(180deg, ' + rgba(c.panel2, light ? 0.96 : 0.94) + ' 0%, ' + rgba(c.panel, light ? 0.97 : 0.95) + ' 100%)');
+    setVar('--card-border', rgba(c.line, 0.28));
+    root.setAttribute('data-ui-pattern', theme.pattern || 'grid');
+    root.setAttribute('data-ui-custom', '1');
+    if (light) {
+      root.setAttribute('data-theme', 'light');
+      if (typeof window.fixGeetestLightTheme === 'function') {
+        try { window.fixGeetestLightTheme(); } catch (e) {}
+      }
+    } else {
+      root.removeAttribute('data-theme');
+    }
+  }
+
+  function clearCustomTheme() {
+    clearCustomVars();
+  }
+
+  function applyBase(mode) {
+    clearCustomTheme();
+    if (mode === 'light') {
+      root.setAttribute('data-theme', 'light');
+      if (typeof window.fixGeetestLightTheme === 'function') {
+        try { window.fixGeetestLightTheme(); } catch (e) {}
+      }
+    } else {
+      root.removeAttribute('data-theme');
+    }
+  }
+
+  function applySavedTheme() {
+    var s = loadSettings();
+    var mode = s.theme || s.defaultTheme || 'dark';
+    if (mode === 'custom' && !s.customTheme) mode = 'dark';
+    if (mode === 'custom') applyCustom(s.customTheme);
+    else applyBase(mode === 'light' ? 'light' : 'dark');
+    syncThemeButtons();
+    syncPreviewUI();
+  }
+
+  function currentSavedMode() {
+    var s = loadSettings();
+    var mode = s.theme || s.defaultTheme || 'dark';
+    if (mode === 'custom' && !s.customTheme) mode = 'dark';
+    return (mode === 'light' || mode === 'custom') ? mode : 'dark';
+  }
+
+  function syncThemeButtons() {
+    var active = previewActive || generating ? 'custom' : currentSavedMode();
+    document.querySelectorAll('.theme-btn[data-theme]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.theme === active);
+    });
+  }
+
+  function msgText(key) {
+    var s = '';
+    if (window.t) {
+      try {
+        var tr = window.t(key);
+        if (tr && tr !== key) s = tr;
+      } catch (e) {}
+    }
+    if (!s) s = FALLBACK[key] || key;
+    return s;
+  }
+  function say(key, kind) {
+    if (!ui.status) return;
+    ui.status.textContent = key ? msgText(key) : '';
+    ui.status.className = 'set-tip custom-ui-status' + (kind ? ' ' + kind : '');
+  }
+
+  function syncPreviewUI() {
+    if (!ui.bar) return;
+    if (previewActive) {
+      if (ui.genRow) ui.genRow.classList.add('hidden');
+      ui.bar.classList.remove('hidden');
+      if (ui.name) ui.name.textContent = (previewTheme && previewTheme.name) || '';
+      if (ui.desc) ui.desc.textContent = (previewTheme && previewTheme.description) || '';
+    } else {
+      if (ui.genRow) ui.genRow.classList.remove('hidden');
+      ui.bar.classList.add('hidden');
+    }
+    var busy = generating;
+    [ui.generate, ui.regenerate, ui.setDefault, ui.save].forEach(function (b) {
+      if (b) b.disabled = busy;
+    });
+    if (ui.cancel) ui.cancel.disabled = false;
+  }
+
+  function setTheme(mode) {
+    if (mode === 'custom') {
+      var s = loadSettings();
+      if (!s.customTheme) {
+        say('customUiNeedTheme', 'err');
+        syncThemeButtons();
+        if (ui.prompt) {
+          ui.prompt.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          try { ui.prompt.focus(); } catch (e) {}
+        }
+        return;
+      }
+      if (previewActive || generating) cancelPreview(true);
+      saveSettings({ theme: 'custom' });
+      applyCustom(s.customTheme);
+    } else {
+      mode = mode === 'light' ? 'light' : 'dark';
+      if (previewActive || generating) cancelPreview(true);
+      saveSettings({ theme: mode });
+      applyBase(mode);
+    }
+    syncThemeButtons();
+    syncPreviewUI();
+  }
+
+  function resetDefaultTheme() {
+    var s = loadSettings();
+    var d = s.defaultTheme || 'dark';
+    if (d === 'custom' && !s.customTheme) d = 'dark';
+    if (d !== 'light' && d !== 'custom') d = 'dark';
+    setTheme(d);
+    say('customUiResetDone', 'ok');
+  }
+
+  function cancelPreview(quiet) {
+    if (generating && abortCtrl) {
+      try { abortCtrl.abort(); } catch (e) {}
+    }
+    generating = false;
+    abortCtrl = null;
+    previewActive = false;
+    previewTheme = null;
+    applySavedTheme();
+    syncPreviewUI();
+    say(quiet ? '' : 'customUiCanceled', '');
+  }
+
+  function onSettingsShow() {
+    var s = loadSettings();
+    if (ui.prompt && !ui.prompt.value && s.uiPrompt) ui.prompt.value = s.uiPrompt;
+    syncThemeButtons();
+    syncPreviewUI();
+  }
+  function onSettingsHide() {
+    // 关闭设置时还没保存的预览直接取消，避免留下一个"没保存却生效"的主题
+    if (previewActive || generating) cancelPreview(true);
+  }
+
+  function getLang() {
+    try { if (typeof window.getLang === 'function') return window.getLang(); } catch (e) {}
+    return 'zh-CN';
+  }
+
+  function generate(regenerate) {
+    if (generating) return;
+    var prompt = ui.prompt ? String(ui.prompt.value || '').trim() : '';
+    if (!prompt) {
+      say('customUiNeedPrompt', 'err');
+      if (ui.prompt) try { ui.prompt.focus(); } catch (e) {}
+      return;
+    }
+    var s = loadSettings();
+    var base = (previewActive && previewTheme) ? previewTheme : (s.theme === 'custom' ? s.customTheme : null);
+    generating = true;
+    abortCtrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    syncThemeButtons();
+    syncPreviewUI();
+    say(regenerate ? 'customUiRegenerating' : 'customUiGenerating', '');
+    fetch('/api/ui/theme', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal: abortCtrl ? abortCtrl.signal : undefined,
+      body: JSON.stringify({ prompt: prompt, lang: getLang(), regenerate: !!regenerate, baseTheme: base || undefined })
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        return { ok: r.ok, j: j };
+      });
+    }).then(function (res) {
+      if (!generating) return;
+      var j = res.j || {};
+      if (!res.ok || !j.ok || !j.theme) {
+        var key = j.key || 'aiUpstream';
+        if (FALLBACK[key] == null && key !== 'aiUpstream') key = 'aiUpstream';
+        throw { _key: key };
+      }
+      previewTheme = j.theme;
+      previewActive = true;
+      lastPrompt = prompt;
+      generating = false;
+      abortCtrl = null;
+      applyCustom(previewTheme);
+      syncThemeButtons();
+      syncPreviewUI();
+      say('customUiPreviewHint', '');
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      if (!generating) return;
+      generating = false;
+      abortCtrl = null;
+      var key = (e && e._key) || 'netErr';
+      if (!previewActive) applySavedTheme();
+      syncThemeButtons();
+      syncPreviewUI();
+      say(key, 'err');
+    });
+  }
+
+  function finishPreview(mode) {
+    if (!previewActive || !previewTheme) return;
+    var prompt = ui.prompt ? String(ui.prompt.value || '').trim() : '';
+    var patch = { customTheme: previewTheme, theme: 'custom', uiPrompt: prompt };
+    if (mode === 'default') patch.defaultTheme = 'custom';
+    saveSettings(patch);
+    previewActive = false;
+    previewTheme = null;
+    applyCustom(patch.customTheme);
+    syncThemeButtons();
+    syncPreviewUI();
+    say(mode === 'default' ? 'customUiSavedDefault' : 'customUiSaved', 'ok');
+  }
+
+  function bind() {
+    ui.prompt = document.getElementById('customUiPrompt');
+    ui.genRow = document.getElementById('customUiGenerateRow');
+    ui.generate = document.getElementById('customUiGenerate');
+    ui.bar = document.getElementById('customUiPreviewBar');
+    ui.name = document.getElementById('customUiPreviewName');
+    ui.desc = document.getElementById('customUiPreviewDesc');
+    ui.regenerate = document.getElementById('customUiRegenerate');
+    ui.cancel = document.getElementById('customUiCancel');
+    ui.setDefault = document.getElementById('customUiSetDefault');
+    ui.save = document.getElementById('customUiSave');
+    ui.status = document.getElementById('customUiStatus');
+    ui.reset = document.getElementById('themeResetBtn');
+
+    document.querySelectorAll('.theme-btn[data-theme]').forEach(function (b) {
+      if (b._uiThemeBound) return;
+      b._uiThemeBound = true;
+      b.addEventListener('click', function () { setTheme(b.dataset.theme || 'dark'); });
+    });
+    if (ui.reset && !ui.reset._uiThemeBound) {
+      ui.reset._uiThemeBound = true;
+      ui.reset.addEventListener('click', resetDefaultTheme);
+    }
+    if (ui.generate) ui.generate.addEventListener('click', function () { generate(false); });
+    if (ui.regenerate) ui.regenerate.addEventListener('click', function () {
+      var p = ui.prompt ? String(ui.prompt.value || '').trim() : '';
+      // 描述没改 = 让模型换一个明显不同的方案；改了描述 = 在原方案上继续微调
+      generate(p === lastPrompt);
+    });
+    if (ui.cancel) ui.cancel.addEventListener('click', function () { cancelPreview(false); });
+    if (ui.save) ui.save.addEventListener('click', function () { finishPreview('save'); });
+    if (ui.setDefault) ui.setDefault.addEventListener('click', function () { finishPreview('default'); });
+    syncThemeButtons();
+    syncPreviewUI();
+  }
+
+  // 尽早应用已保存的主题，减少刷新时的闪烁（此时 body 还没解析，只操作 html 变量）
+  applySavedTheme();
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { bind(); onSettingsShow(); });
+  } else {
+    bind();
+    onSettingsShow();
+  }
+
+  window.UiTheme = {
+    applySaved: applySavedTheme,
+    applyCustom: applyCustom,
+    clearCustom: clearCustomTheme,
+    setTheme: setTheme,
+    resetDefault: resetDefaultTheme,
+    cancelPreview: cancelPreview,
+    onSettingsShow: onSettingsShow,
+    onSettingsHide: onSettingsHide,
+    currentMode: function () { return previewActive || generating ? 'custom' : currentSavedMode(); },
+    previewing: function () { return previewActive || generating; }
+  };
+})();

@@ -2358,6 +2358,7 @@ function openDrawer(){
   const d = $('drawer'), m = $('drawerMask');
   if (!d || !m) return;
   d.classList.add('open'); m.classList.remove('hidden');
+  if (window.UiTheme) UiTheme.onSettingsShow();
   paintAvPreview();
   loadFrames();
   updateMemberList();
@@ -2365,6 +2366,7 @@ function openDrawer(){
 function closeDrawer(){
   const d = $('drawer'), m = $('drawerMask');
   if (!d || !m) return;
+  if (window.UiTheme) UiTheme.onSettingsHide();
   d.classList.remove('open'); m.classList.add('hidden');
 }
 if ($('drawerBtn')) $('drawerBtn').addEventListener('click', openDrawer);

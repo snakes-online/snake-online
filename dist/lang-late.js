@@ -1383,3 +1383,93 @@
   }
   if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
 })();
+
+/* 补丁 16：AI 自定义界面主题 */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      themeCustom:'AI custom', themeReset:'Reset default',
+      customUiTitle:'🎨 AI custom UI', customUiTip:'Describe the look you want and GLM will generate a preview. Only colours, corners, fonts and background change — layout stays the same.',
+      customUiPh:'e.g. deep-sea blue, cyan neon, larger rounded corners, pixel style',
+      customUiGenerate:'Generate preview', customUiRegenerate:'Regenerate', customUiCancel:'Cancel',
+      customUiSetDefault:'Set as default', customUiSave:'Save', customUiPreviewLabel:'Preview',
+      customUiNeedPrompt:'Describe the style you want first', customUiNeedTheme:'Generate a custom theme before switching to it',
+      customUiGenerating:'GLM is reading your description…', customUiRegenerating:'GLM is trying a different style…',
+      customUiPreviewHint:'Preview only — not saved yet. Regenerate, cancel, save, or set as default.',
+      customUiSaved:'Saved and applied. It will stay after reload.',
+      customUiSavedDefault:'Saved and set as default. Reset default will return to it.',
+      customUiCanceled:'Preview cancelled, restored the previous theme',
+      customUiBadJson:'The model returned an invalid theme. Try generating again.',
+      customUiTooFast:'Too fast — wait a minute and try again', customUiDailyCap:'Daily custom UI limit reached. Come back tomorrow.',
+      customUiResetDone:'Restored the default theme'
+    },
+    'zh-CN': {
+      themeCustom:'AI 自定义', themeReset:'恢复默认',
+      customUiTitle:'🎨 AI 自定义界面', customUiTip:'描述你想要的风格，GLM 会生成预览；只改配色、圆角、字体和背景，不动布局。',
+      customUiPh:'例如：深海蓝背景、青色霓虹、圆角大一点、像素风',
+      customUiGenerate:'生成预览', customUiRegenerate:'重新生成', customUiCancel:'取消',
+      customUiSetDefault:'设为默认', customUiSave:'保存', customUiPreviewLabel:'预览',
+      customUiNeedPrompt:'先写一句你想要的界面风格', customUiNeedTheme:'先生成一个自定义主题再切换',
+      customUiGenerating:'GLM 正在解析你的描述…', customUiRegenerating:'GLM 正在换一个风格…',
+      customUiPreviewHint:'预览中，还没有保存；可以重新生成、取消、保存或设为默认',
+      customUiSaved:'已保存并启用，刷新后仍然生效',
+      customUiSavedDefault:'已保存并设为默认主题，点「恢复默认」会回到它',
+      customUiCanceled:'已取消预览，恢复原来的界面',
+      customUiBadJson:'模型返回的主题格式不对，请重新生成一次',
+      customUiTooFast:'生成得太快了，等一分钟再试', customUiDailyCap:'今天生成自定义界面的次数用完了，明天再来',
+      customUiResetDone:'已恢复默认主题'
+    },
+    'zh-TW': {
+      themeCustom:'AI 自訂', themeReset:'恢復預設',
+      customUiTitle:'🎨 AI 自訂介面', customUiTip:'描述你想要的風格，GLM 會產生預覽；只改配色、圓角、字體和背景，不動版面。',
+      customUiPh:'例如：深海藍背景、青色霓虹、圓角大一點、像素風',
+      customUiGenerate:'產生預覽', customUiRegenerate:'重新產生', customUiCancel:'取消',
+      customUiSetDefault:'設為預設', customUiSave:'儲存', customUiPreviewLabel:'預覽',
+      customUiNeedPrompt:'先寫一句你想要的介面風格', customUiNeedTheme:'先產生一個自訂主題再切換',
+      customUiGenerating:'GLM 正在解析你的描述…', customUiRegenerating:'GLM 正在換一個風格…',
+      customUiPreviewHint:'預覽中，尚未儲存；可以重新產生、取消、儲存或設為預設',
+      customUiSaved:'已儲存並啟用，重新整理後仍然有效',
+      customUiSavedDefault:'已儲存並設為預設主題，點「恢復預設」會回到它',
+      customUiCanceled:'已取消預覽，恢復原本的介面',
+      customUiBadJson:'模型回傳的主題格式不正確，請重新產生一次',
+      customUiTooFast:'產生得太快了，等一分鐘再試', customUiDailyCap:'今天產生自訂介面的次數用完了，明天再來',
+      customUiResetDone:'已恢復預設主題'
+    },
+    'ja': {
+      themeCustom:'AI カスタム', themeReset:'デフォルトに戻す',
+      customUiTitle:'🎨 AI カスタム UI', customUiTip:'好みの雰囲気を書くと GLM がプレビューを生成します。配色・角丸・フォント・背景だけが変わり、レイアウトは変わりません。',
+      customUiPh:'例：深海の青、シアンのネオン、角丸大きめ、ピクセル風',
+      customUiGenerate:'プレビュー生成', customUiRegenerate:'再生成', customUiCancel:'キャンセル', customUiSetDefault:'デフォルトに設定', customUiSave:'保存', customUiPreviewLabel:'プレビュー',
+      customUiNeedPrompt:'まず欲しい UI の雰囲気を書いてください', customUiNeedTheme:'先にカスタムテーマを生成してください',
+      customUiGenerating:'GLM が説明を解析中…', customUiRegenerating:'GLM が別のスタイルを試しています…',
+      customUiPreviewHint:'プレビュー中（未保存）。再生成・キャンセル・保存・デフォルト設定ができます。',
+      customUiSaved:'保存して適用しました。再読み込み後も有効です。', customUiSavedDefault:'保存してデフォルトに設定しました。',
+      customUiCanceled:'プレビューをキャンセルし、元のテーマに戻しました',
+      customUiBadJson:'テーマの形式が正しくありません。もう一度生成してください',
+      customUiTooFast:'生成が速すぎます。1 分待って再試行してください', customUiDailyCap:'本日の生成回数を使い切りました',
+      customUiResetDone:'デフォルトテーマに戻しました'
+    },
+    'ko': {
+      themeCustom:'AI 사용자 지정', themeReset:'기본값 복원',
+      customUiTitle:'🎨 AI 사용자 지정 UI', customUiTip:'원하는 스타일을 설명하면 GLM이 미리보기를 생성합니다. 색상, 모서리, 글꼴, 배경만 바뀌고 레이아웃은 그대로입니다.',
+      customUiPh:'예: 심해 파랑 배경, 청록 네온, 더 큰 둥근 모서리, 픽셀 스타일',
+      customUiGenerate:'미리보기 생성', customUiRegenerate:'다시 생성', customUiCancel:'취소', customUiSetDefault:'기본값으로 설정', customUiSave:'저장', customUiPreviewLabel:'미리보기',
+      customUiNeedPrompt:'먼저 원하는 UI 스타일을 적어 주세요', customUiNeedTheme:'먼저 사용자 지정 테마를 생성하세요',
+      customUiGenerating:'GLM이 설명을 분석 중…', customUiRegenerating:'GLM이 다른 스타일을 시도 중…',
+      customUiPreviewHint:'미리보기 중이며 아직 저장되지 않았습니다.',
+      customUiSaved:'저장하고 적용했습니다. 새로고침 후에도 유지됩니다.', customUiSavedDefault:'저장하고 기본 테마로 설정했습니다.',
+      customUiCanceled:'미리보기를 취소하고 이전 테마로 복원했습니다',
+      customUiBadJson:'테마 형식이 올바르지 않습니다. 다시 생성해 주세요',
+      customUiTooFast:'너무 빨리 생성했습니다. 1분 후 다시 시도하세요', customUiDailyCap:'오늘의 생성 횟수를 모두 사용했습니다',
+      customUiResetDone:'기본 테마로 복원했습니다'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();

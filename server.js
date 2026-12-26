@@ -360,6 +360,7 @@ function loadScores(){
 loadUsers(); loadScores(); loadItems(); loadCodes();
 
 const createAiCoach = require('./ai-coach.js');
+const createUiTheme = require('./ui-theme.js');
 
 // 通行密钥：数据文件也放 DATA_DIR，跟账号一套走
 const passkey = createPasskey({
@@ -2060,6 +2061,11 @@ const aiCoach = createAiCoach({
   dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
   ai: { key: AI_KEY, base: AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base, chatModel: AI_CHAT_MODEL }
 });
+// AI 自定义界面主题（同样复用 AI_KEY；只允许固定字段，不执行模型给的 CSS/HTML）
+const uiTheme = createUiTheme({
+  sendJSON, readBody, authFromReq,
+  ai: { key: AI_KEY, base: AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base, chatModel: AI_CHAT_MODEL, uiModel: process.env.UI_THEME_MODEL || '' }
+});
 // 论坛：版块 / 帖子 / 回复 / 点赞，数据存 data/forum.json
 const forum = require('./forum.js')({
   dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
@@ -2610,6 +2616,8 @@ async function handleApi(req, res, urlPath){
   }
   // AI 陪玩（历史 / 聊天 / 复盘）
   if (urlPath.startsWith('/api/ai/')) return aiCoach.handle(req, res, urlPath);
+  // AI 自定义界面主题（GLM 解析 → 受限制的主题 JSON）
+  if (urlPath.startsWith('/api/ui/')) return uiTheme.handle(req, res, urlPath);
   // 论坛
   if (urlPath.startsWith('/api/forum/')) return forum.handle(req, res, urlPath);
 

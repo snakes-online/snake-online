@@ -2150,7 +2150,7 @@ function saveSettings(patch){
   return s;
 }
 const userSettings = loadSettings();
-if (userSettings.theme === 'light') document.documentElement.setAttribute('data-theme','light');
+if (!window.UiTheme && userSettings.theme === 'light') document.documentElement.setAttribute('data-theme','light');
 
 let chosenMs = Number(userSettings.speed) || 200;
 // 按保存的默认速度点亮对应的按钮
@@ -2179,9 +2179,7 @@ function openSettings(){
   const cur = Number(s.speed) || chosenMs;
   document.querySelectorAll('#setSpeeds .speed-btn').forEach(b =>
     b.classList.toggle('active', Number(b.dataset.ms) === cur));
-  const theme = s.theme === 'light' ? 'light' : 'dark';
-  document.querySelectorAll('#setThemes .theme-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.theme === theme));
+  if (window.UiTheme) UiTheme.onSettingsShow();
   $('setNameInput').value = authUser || '';
   // 聊天增强：标签按当前语言显示，按钮状态跟本地保存的一致
   if (window.RichText){
@@ -2215,6 +2213,7 @@ function openSettings(){
   }
 }
 function closeSettings(){
+  if (window.UiTheme) UiTheme.onSettingsHide();
   setModal.classList.add('hidden');
   if (location.hash === '#settings'){
     const back = settingsPrevHash || '';
@@ -2230,6 +2229,7 @@ window.addEventListener('hashchange', () => {
     settingsPrevHash = null;
     setTimeout(() => { try { openSettings(); } catch(_){} }, 50);
   } else if (location.hash !== '#settings' && !setModal.classList.contains('hidden')){
+    if (window.UiTheme) UiTheme.onSettingsHide();
     setModal.classList.add('hidden');
   }
 });
@@ -2245,17 +2245,6 @@ document.querySelectorAll('#setSpeeds .speed-btn').forEach(b => {
     document.querySelectorAll('#speedRow .speed-btn, #speedRow2 .speed-btn').forEach(x =>
       x.classList.toggle('active', Number(x.dataset.ms) === ms));
     if (currentPanel === 'game' && wsPlayerId) sendWS({ t:'speed', ms });
-  });
-});
-
-document.querySelectorAll('#setThemes .theme-btn').forEach(b => {
-  b.addEventListener('click', () => {
-    const mode = b.dataset.theme === 'light' ? 'light' : 'dark';
-    saveSettings({ theme: mode });
-    if (mode === 'light'){ document.documentElement.setAttribute('data-theme','light'); fixGeetestLightTheme(); }
-    else document.documentElement.removeAttribute('data-theme');
-    document.querySelectorAll('#setThemes .theme-btn').forEach(x =>
-      x.classList.toggle('active', x.dataset.theme === mode));
   });
 });
 

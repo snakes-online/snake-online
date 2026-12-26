@@ -22,7 +22,7 @@ const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'snake-pack-'))
 // 网页资源清单（放在各包 html/assets 目录里的那些）
 const WEB_FILES = [
   'index.html', 'play.html', 'mobile.html',
-  'game.js', 'mobile.js', 'i18n.js', 'route.js', 'lang-late.js', 'richtext.js', 'groups.js', 'shop.js', 'snake-ext.js',
+  'game.js', 'mobile.js', 'ui-theme.js', 'i18n.js', 'route.js', 'lang-late.js', 'richtext.js', 'groups.js', 'shop.js', 'snake-ext.js',
   'style.css', 'mobile.css', 'festive.js',
   'admin.html', 'terms.html', 'qr.html', 'favicon.png'
 ]
