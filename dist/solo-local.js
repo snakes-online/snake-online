@@ -229,6 +229,35 @@
     try { localStorage.removeItem(CAMP_SAVE_KEY); } catch (e) {}
   }
 
+  // —— 离线单人局上报：只把这一局的年度统计交给页面回调（登录账号才会上报）——
+  function beginLife() {
+    if (!S || !S.me) return;
+    S.lifeStartAt = Date.now();
+    S.lifePausedMs = 0;
+    S.lifeScoreBase = Number(S.me.score) || 0;
+    S.lifeActive = true;
+  }
+  function reportLife(reason, endedAt) {
+    if (!S || S.mode === 'campaign' || !S.me || !S.lifeActive) return;
+    S.lifeActive = false;
+    if (!S.onRound) return;
+    const end = Number(endedAt) || Date.now();
+    const pausedNow = S.paused && S.pausedAt ? Math.max(0, end - S.pausedAt) : 0;
+    const activeMs = Math.max(0, end - (S.lifeStartAt || end) - (S.lifePausedMs || 0) - pausedNow);
+    const sec = Math.round(activeMs / 1000);
+    const score = Math.max(0, (Number(S.me.score) || 0) - (Number(S.lifeScoreBase) || 0));
+    if (score <= 0 && sec < 5) return;
+    try {
+      S.onRound({
+        score: score,
+        sec: sec,
+        skin: S.me.skin || 'classic',
+        reason: reason || 'quit',
+        mode: 'solo'
+      });
+    } catch (e) {}
+  }
+
   // 死掉：掉食物 + 报死因；自己死了顺手结算本地最高分（只写 localStorage）
   function die(p, reason) {
     p.alive = false;
@@ -237,6 +266,7 @@
     p.ghost = 0;
     dropFoodFromBody(p);
     if (p.isBot) return;
+    reportLife(reason, Date.now());
     const b = bestGet(S.diff);
     if (p.score > b) {
       bestSet(S.diff, p.score);
@@ -257,6 +287,7 @@
     p.newHead = null;
     p.alive = true;
     p.deathReason = '';
+    beginLife();
   }
 
   // —— 副驾：只在"这一步必死"的时候替玩家拐一下，平时不插手 ——
@@ -652,8 +683,9 @@
     S = {
       diff, tickMs: Math.max(50, Math.min(500, Number(o.tickMs) || 150)),
       tick: 0, foods: [], players: [], playerMap: new Map(), assist: !!assistWanted,
-      onState: o.onState || null, onChat: o.onChat || null, timer: null,
-      paused: false, pausedAt: 0
+      onState: o.onState || null, onChat: o.onChat || null, onRound: typeof o.onRound === 'function' ? o.onRound : null,
+      timer: null, paused: false, pausedAt: 0,
+      lifeStartAt: 0, lifePausedMs: 0, lifeScoreBase: 0, lifeActive: false
     };
 
     const me = {
@@ -676,6 +708,7 @@
     resetPlayer(bot);
     S.me = me;
     S.bot = bot;
+    beginLife();
     while (S.foods.length < FOOD_TARGET) spawnFood();
 
     if (o.onJoined) {
@@ -692,6 +725,7 @@
   }
 
   function stop() {
+    if (S && S.mode !== 'campaign' && S.me && S.lifeActive) reportLife('quit', Date.now());
     if (S && S.timer) clearInterval(S.timer);
     if (S && S.campTimer) clearTimeout(S.campTimer);
     S = null;
@@ -713,6 +747,7 @@
     if (!S || S.paused || !S.me || S.me.alive || S.mode === 'campaign') return;
     resetPlayer(S.me);
     S.used = new Set();
+    beginLife();
     if (S.onState) S.onState(snapshot());
   }
 
@@ -773,6 +808,7 @@
     }
     const delta = Date.now() - (S.pausedAt || Date.now());
     for (const p of S.players) if (p.botRespawnAt) p.botRespawnAt += delta;
+    S.lifePausedMs = (S.lifePausedMs || 0) + Math.max(0, delta);
     S.pausedAt = 0;
     if (!S.timer) S.timer = setInterval(step, S.tickMs);
     return true;

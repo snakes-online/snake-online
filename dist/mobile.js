@@ -1319,6 +1319,10 @@ function joinRoom(room){
 // 单人模式：本地跑（离线、0 延迟、游客也能玩），规则和服务器同一套
 const soloBtnEl = $('soloBtn');
 let localSolo = false;
+function reportSoloRound(r){
+  if (!r || !authToken || isGuestUser) return;
+  try { api('/api/solo/round', { method:'POST', body: JSON.stringify(r), keepalive:true }).catch(() => {}); } catch (e) {}
+}
 function startSolo(diff){
   const sel = $('soloBot');
   const d = diff || (sel ? sel.value : 'normal');
@@ -1331,6 +1335,8 @@ function startSolo(diff){
     diff: d,
     tickMs: 150,
     name: authUser || '我',
+    skin: mySkinId || 'classic',
+    onRound: reportSoloRound,
     onJoined: (msg) => { onJoinedRoom(msg); $('menu').classList.add('hidden'); updateHUD(); },
     onState: (msg) => onState(msg),
     onChat: (msg) => { if (currentPanel === 'game') appendRoomChat(msg); }   // 手机版函数叫 appendRoomChat，之前写错名，start 直接抛错、单人局根本不走拍

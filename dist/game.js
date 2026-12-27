@@ -1834,6 +1834,10 @@ function joinRoom(room){
 // 现在规则在 solo-local.js 里，和服务器同一套（42×30、150ms、派派 AI），但不联网。
 const soloBtnEl = $('soloBtn');
 let localSolo = false;
+function reportSoloRound(r){
+  if (!r || !authToken || isGuestUser) return;
+  try { api('/api/solo/round', { method:'POST', body: JSON.stringify(r), keepalive:true }).catch(() => {}); } catch (e) {}
+}
 function startSolo(diff){
   const sel = $('soloBot');
   const d = diff || (sel ? sel.value : 'normal');
@@ -1846,6 +1850,8 @@ function startSolo(diff){
     diff: d,
     tickMs: 150,
     name: authUser || '我',
+    skin: mySkinId || 'classic',
+    onRound: reportSoloRound,
     onJoined: (msg) => { onJoinedRoom(msg); $('menu').classList.add('hidden'); updateHUD(); },
     onState: (msg) => onState(msg),
     onChat: (msg) => { if (currentPanel === 'game') appendChat('roomChat', msg); }

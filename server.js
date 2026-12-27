@@ -1524,6 +1524,42 @@ function levelOfUser(u){
 }
 function lvOf(u){ return (accounts.has(u) || isOfficial(u)) ? levelOfUser(u).lv : 0; }
 
+// 只写年度报告统计（局数/得分/时长/死因/皮肤/模式），不碰经验值和排行榜
+function recordAnnualRound(acc, score, sec, meta, now){
+  if (!acc) return false;
+  score = Math.max(0, Math.floor(Number(score) || 0));
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  if (score <= 0 && sec < 5) return false;
+  const m = meta || {};
+  const ts = Number(now) || Date.now();
+  const ys = yearStatsOf(acc, ts, true);
+  ys.g = (Number(ys.g) || 0) + 1;
+  ys.sc = (Number(ys.sc) || 0) + score;
+  if (score > (Number(ys.b) || 0)) ys.b = score;
+  ys.sec = (Number(ys.sec) || 0) + sec;
+  if (!Array.isArray(ys.d)) ys.d = [];
+  const dk = dayKey(new Date(ts));
+  if (!ys.d.includes(dk)) ys.d.push(dk);
+  if (m.reason){
+    if (!ys.dr || typeof ys.dr !== 'object') ys.dr = {};
+    const rk = deathReasonKey(m.reason);
+    ys.dr[rk] = (Number(ys.dr[rk]) || 0) + 1;
+  }
+  if (m.skin){
+    if (!ys.sk || typeof ys.sk !== 'object') ys.sk = {};
+    const sk = String(m.skin).slice(0, 24);
+    ys.sk[sk] = (Number(ys.sk[sk]) || 0) + 1;
+  }
+  if (m.mode){
+    if (!ys.md || typeof ys.md !== 'object') ys.md = {};
+    const md = String(m.mode).slice(0, 16);
+    ys.md[md] = (Number(ys.md[md]) || 0) + 1;
+  }
+  if (!ys.f) ys.f = ts;
+  ys.l = ts;
+  return true;
+}
+
 function updateScore(user, score, meta){
   score = Math.max(0, Math.floor(Number(score) || 0));
   if (!user) return;
@@ -1534,33 +1570,7 @@ function updateScore(user, score, meta){
   const countRound = score > 0 || sec >= 5;
   let usersChanged = false, scoresChanged = false;
   if (acc && countRound){
-    const now = Date.now();
-    const ys = yearStatsOf(acc, now, true);
-    ys.g = (Number(ys.g) || 0) + 1;
-    ys.sc = (Number(ys.sc) || 0) + score;
-    if (score > (Number(ys.b) || 0)) ys.b = score;
-    ys.sec = (Number(ys.sec) || 0) + sec;
-    if (!Array.isArray(ys.d)) ys.d = [];
-    const dk = dayKey(new Date(now));
-    if (!ys.d.includes(dk)) ys.d.push(dk);
-    if (m.reason){
-      if (!ys.dr || typeof ys.dr !== 'object') ys.dr = {};
-      const rk = deathReasonKey(m.reason);
-      ys.dr[rk] = (Number(ys.dr[rk]) || 0) + 1;
-    }
-    if (m.skin){
-      if (!ys.sk || typeof ys.sk !== 'object') ys.sk = {};
-      const sk = String(m.skin).slice(0, 24);
-      ys.sk[sk] = (Number(ys.sk[sk]) || 0) + 1;
-    }
-    if (m.mode){
-      if (!ys.md || typeof ys.md !== 'object') ys.md = {};
-      const md = String(m.mode).slice(0, 16);
-      ys.md[md] = (Number(ys.md[md]) || 0) + 1;
-    }
-    if (!ys.f) ys.f = now;
-    ys.l = now;
-    usersChanged = true;
+    if (recordAnnualRound(acc, score, sec, m, Date.now())) usersChanged = true;
   }
   if (score > 0){
     // 每局得分累加为经验，用来升级
@@ -3295,6 +3305,25 @@ async function handleApi(req, res, urlPath){
     const token = newToken(rec.u, req, !!rec.force);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
     return sendJSON(res, 200, {ok:true, token, user:rec.u, muteLeft: muteLeftOf(rec.u)}, {'Set-Cookie': authCookie(token)});
+  }
+  // 离线单人模式（本地跑）结算：只计入年度报告，不进排行榜/不加经验
+  if (req.method === 'POST' && urlPath === '/api/solo/round'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    if (isGuest(u)) return sendJSON(res, 200, {ok:true, guest:true, counted:false});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const acc = accounts.get(u);
+    if (!acc) return sendJSON(res, 404, {ok:false,msg:'账号不存在', key:'userNotFound'});
+    const score = Math.max(0, Math.min(1000000, Math.floor(Number(body.score) || 0)));
+    const sec = Math.max(0, Math.min(86400, Math.floor(Number(body.sec) || 0)));
+    if (!(score > 0 || sec >= 5)) return sendJSON(res, 200, {ok:true, counted:false}, {'Cache-Control':'no-store'});
+    const okReason = ['deadWall','deadSelf','deadOther','headOn','quit'];
+    const reason = okReason.includes(String(body.reason || '')) ? String(body.reason) : 'quit';
+    const skin = SKIN_MAP.has(String(body.skin || '')) ? String(body.skin) : 'classic';
+    const counted = recordAnnualRound(acc, score, sec, { reason, skin, mode: 'solo' }, Date.now());
+    if (counted) saveUsers();
+    return sendJSON(res, 200, {ok:true, counted}, {'Cache-Control':'no-store'});
   }
   if (req.method === 'GET' && urlPath === '/api/annual'){
     const u = authFromReq(req);
