@@ -74,12 +74,18 @@
       annualScoreDescLegacy: '{total} points in total so far (including earlier records).',
       annualSkinTitle: 'New skin, new mood',
       annualSkinDescTop: 'Your favourite skin this year: “{skin}”, worn for {n} rounds.',
+      annualSkinTieValue: 'Style switcher',
+      annualSkinTieDesc: 'Your most-worn skins are tied: {skins}, {n} rounds each.',
       annualSkinDescCurrent: 'Your current skin is “{skin}”. Try a new one for the next round.',
       annualDeathTitle: 'How your snake usually goes',
       annualDeathDesc: 'Most often: {reason}, {n} times.',
+      annualDeathTieValue: 'All tied',
+      annualDeathTieDesc: '{reasons} are tied for the top — {n} times each.',
+      annualDeathTieQuip: 'A very fair spread of endings — no single cause ran away with it.',
       annualDeathLegacyDesc: 'No official death log yet. May your snake live long and prosper.',
       annualNoDeathValue: 'Still going strong',
       annualNoDeathNote: 'No death recorded this year — keep it up!',
+      annualListSep: ', ',
       annualDeathQuip_wall: 'Strong boundaries — just turn a little earlier next time.',
       annualDeathQuip_self: 'Your toughest rival turned out to be yourself.',
       annualDeathQuip_other: 'Busy nest — keep an eye on the road.',
@@ -87,6 +93,8 @@
       annualDeathQuip_quit: 'Swift like the wind — stay a little longer next time.',
       annualModeTitle: 'Your favourite hangout',
       annualModeDesc: 'Mostly seen in “{mode}”, {n} rounds.',
+      annualModeTieValue: 'A bit of everything',
+      annualModeTieDesc: 'Tied for the top: {modes}, {n} rounds each.',
       annualModeLegacyDesc: 'No mode log yet. Pick your favourite room in the lobby.',
       annualGlobalGames: 'The server played {n} recorded rounds this year.',
       annualModeQuiet: 'No rounds logged yet — the season opens with your first round.',
@@ -191,12 +199,18 @@
       annualScoreDescLegacy: '目前累计 {total} 分（包含历史累计），今年还没有新的得分记录。',
       annualSkinTitle: '换一身蛇皮，换一种心情',
       annualSkinDescTop: '今年你最常穿「{skin}」，穿了 {n} 局。',
+      annualSkinTieValue: '风格百变',
+      annualSkinTieDesc: '今年常穿的皮肤并列最多：{skins}，各 {n} 局。',
       annualSkinDescCurrent: '你现在的皮肤是「{skin}」，换上新皮肤再战几局吧。',
       annualDeathTitle: '你的蛇生，通常这样收场',
       annualDeathDesc: '最常以「{reason}」收场，共 {n} 次。',
+      annualDeathTieValue: '不分上下',
+      annualDeathTieDesc: '{reasons}并列最多，各 {n} 次。',
+      annualDeathTieQuip: '死法雨露均沾，谁也没占上风。',
       annualDeathLegacyDesc: '今年还没有正式的死因记录，愿你的蛇生一路平安。',
       annualNoDeathValue: '平安无事',
       annualNoDeathNote: '今年没有留下死因记录，继续保持！',
+      annualListSep: '、',
       annualDeathQuip_wall: '边界感很强，下次记得早点转弯。',
       annualDeathQuip_self: '最大的对手，原来是自己。',
       annualDeathQuip_other: '蛇多的地方，记得看路。',
@@ -204,6 +218,8 @@
       annualDeathQuip_quit: '来去如风，下次多游一会儿。',
       annualModeTitle: '你最常出没的地方',
       annualModeDesc: '最常在「{mode}」出没，共 {n} 局。',
+      annualModeTieValue: '各有所爱',
+      annualModeTieDesc: '并列最多：{modes}，各 {n} 局。',
       annualModeLegacyDesc: '还没有模式记录，去大厅挑一个喜欢的模式吧。',
       annualGlobalGames: '全服今年共记录了 {n} 局对战。',
       annualModeQuiet: '全服还没有记录到对局，你的第一局将为今年开场。',
@@ -308,12 +324,18 @@
       annualScoreDescLegacy: '目前累計 {total} 分（包含歷史累計），今年還沒有新的得分記錄。',
       annualSkinTitle: '換一身蛇皮，換一種心情',
       annualSkinDescTop: '今年你最常穿「{skin}」，穿了 {n} 局。',
+      annualSkinTieValue: '風格百變',
+      annualSkinTieDesc: '今年常穿的皮膚並列最多：{skins}，各 {n} 局。',
       annualSkinDescCurrent: '你現在的皮膚是「{skin}」，換上新皮膚再戰幾局吧。',
       annualDeathTitle: '你的蛇生，通常這樣收場',
       annualDeathDesc: '最常以「{reason}」收場，共 {n} 次。',
+      annualDeathTieValue: '不分上下',
+      annualDeathTieDesc: '{reasons}並列最多，各 {n} 次。',
+      annualDeathTieQuip: '死法雨露均霑，誰也沒佔上風。',
       annualDeathLegacyDesc: '今年還沒有正式的死因記錄，願你的蛇生一路平安。',
       annualNoDeathValue: '平安無事',
       annualNoDeathNote: '今年沒有留下死因記錄，繼續保持！',
+      annualListSep: '、',
       annualDeathQuip_wall: '邊界感很強，下次記得早點轉彎。',
       annualDeathQuip_self: '最大的對手，原來是自己。',
       annualDeathQuip_other: '蛇多的地方，記得看路。',
@@ -321,6 +343,8 @@
       annualDeathQuip_quit: '來去如風，下次多遊一會兒。',
       annualModeTitle: '你最常出沒的地方',
       annualModeDesc: '最常在「{mode}」出沒，共 {n} 局。',
+      annualModeTieValue: '各有所愛',
+      annualModeTieDesc: '並列最多：{modes}，各 {n} 局。',
       annualModeLegacyDesc: '還沒有模式記錄，去大廳挑一個喜歡的模式吧。',
       annualGlobalGames: '全服今年共記錄了 {n} 局對戰。',
       annualModeQuiet: '全服還沒有記錄到對局，你的第一局將為今年開場。',
@@ -443,6 +467,14 @@
   function deathEmoji(key) { return DEATH_EMOJI[key] || '💀'; }
   function modeLabel(key) { return MODE_KEYS[key] ? t(MODE_KEYS[key]) : String(key || t('annualMode_room')); }
   function modeEmoji(key) { return MODE_EMOJI[key] || '🎮'; }
+  function topTied(list) {
+    if (!list || !list.length) return [];
+    var max = list[0].n;
+    return list.filter(function (x) { return x.n === max; });
+  }
+  function joinLabels(items, labelFn) {
+    return items.map(function (x) { return labelFn(x.key); }).join(t('annualListSep'));
+  }
 
   var state = { data: null, slide: 0, posterUrl: '', titleKey: 'annualTitle_rookie', toastTimer: 0, wheelLock: 0, touchY: 0 };
 
@@ -662,10 +694,14 @@
 
     // 4. 皮肤
     var topSkin = (s.topSkins && s.topSkins[0]) || null;
+    var topSkins = topTied(s.topSkins);
     var skinId = topSkin ? topSkin.key : (d.skin || 'classic');
     var sName = skinName(skinId);
+    var skinTie = topSkins.length > 1;
     var skinDesc = topSkin
-      ? t('annualSkinDescTop', { skin: sName, n: topSkin.n })
+      ? (skinTie
+          ? t('annualSkinTieDesc', { skins: joinLabels(topSkins, skinName), n: topSkin.n })
+          : t('annualSkinDescTop', { skin: sName, n: topSkin.n }))
       : t('annualSkinDescCurrent', { skin: sName });
     var owned = Array.isArray(d.owned) && d.owned.length ? d.owned : [skinId];
     var dots = owned.map(function (id) {
@@ -678,17 +714,24 @@
         { v: String(d.streak || 0), l: t('annualStatStreak') }
       ]) +
       '<div class="skin-dots">' + dots + '</div>';
-    slides.push(slideHtml(3, total, t('annualKickerSkin'), esc(sName), t('annualSkinTitle'), skinDesc, skinExtra, true));
+    slides.push(slideHtml(3, total, t('annualKickerSkin'), esc(skinTie ? t('annualSkinTieValue') : sName), t('annualSkinTitle'), skinDesc, skinExtra, true));
 
     // 5. 最常死法
     var topDeath = (s.topDeaths && s.topDeaths[0]) || null;
+    var topDeaths = topTied(s.topDeaths);
     var deathValue, deathDesc, deathExtra;
     if (topDeath) {
       var dLabel = deathLabel(topDeath.key);
-      deathValue = '<span class="emoji">' + deathEmoji(topDeath.key) + '</span>' + esc(dLabel);
-      deathDesc = t('annualDeathDesc', { reason: dLabel, n: topDeath.n });
-      var quipKey = DEATH_QUIPS[topDeath.key];
-      if (quipKey) deathDesc += ' ' + t(quipKey);
+      if (topDeaths.length > 1) {
+        deathValue = '<span class="emoji">🤝</span>' + esc(t('annualDeathTieValue'));
+        deathDesc = t('annualDeathTieDesc', { reasons: joinLabels(topDeaths, deathLabel), n: topDeath.n }) +
+          ' ' + t('annualDeathTieQuip');
+      } else {
+        deathValue = '<span class="emoji">' + deathEmoji(topDeath.key) + '</span>' + esc(dLabel);
+        deathDesc = t('annualDeathDesc', { reason: dLabel, n: topDeath.n });
+        var quipKey = DEATH_QUIPS[topDeath.key];
+        if (quipKey) deathDesc += ' ' + t(quipKey);
+      }
       deathExtra = bars(s.topDeaths.slice(0, 5), deathLabel);
     } else {
       deathValue = '<span class="emoji">🛡️</span>' + esc(t('annualNoDeathValue'));
@@ -699,11 +742,17 @@
 
     // 6. 最常模式
     var topMode = (s.topModes && s.topModes[0]) || null;
+    var topModes = topTied(s.topModes);
     var modeValue, modeDesc, modeExtra;
     if (topMode) {
       var mLabel = modeLabel(topMode.key);
-      modeValue = '<span class="emoji">' + modeEmoji(topMode.key) + '</span>' + esc(mLabel);
-      modeDesc = t('annualModeDesc', { mode: mLabel, n: topMode.n });
+      if (topModes.length > 1) {
+        modeValue = '<span class="emoji">🤝</span>' + esc(t('annualModeTieValue'));
+        modeDesc = t('annualModeTieDesc', { modes: joinLabels(topModes, modeLabel), n: topMode.n });
+      } else {
+        modeValue = '<span class="emoji">' + modeEmoji(topMode.key) + '</span>' + esc(mLabel);
+        modeDesc = t('annualModeDesc', { mode: mLabel, n: topMode.n });
+      }
       modeExtra = bars(s.topModes.slice(0, 5), modeLabel);
       if (d.global && d.global.games > 0) {
         modeExtra += '<div class="slide-note" style="margin-top:12px">' + esc(t('annualGlobalGames', { n: fmtNum(d.global.games) })) + '</div>';
