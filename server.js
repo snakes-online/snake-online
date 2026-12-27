@@ -219,15 +219,24 @@ function buildAnnualReport(user){
   const now = Date.now();
   const year = chinaYear(now);
   const acc = accounts.get(user) || {};
-  const ys = yearStatsOf(acc, now, false);
-  const exact = !!(ys && ((Number(ys.g) || 0) > 0 || (Number(ys.sc) || 0) > 0 || (Number(ys.sec) || 0) > 0));
+  const rawYs = yearStatsOf(acc, now, false);
+  const rawSolo = Math.max(0, Number(rawYs && rawYs.md && rawYs.md.solo) || 0);
+  const rawGames = Math.max(0, Number(rawYs && rawYs.g) || 0);
+  // 单人局不算数：旧数据里如果整年只打了单人局，直接按老账号兜底处理
+  const ys = (rawYs && rawSolo > 0 && rawGames <= rawSolo) ? null : rawYs;
+  const soloRounds = rawSolo;
+  const exact = !!(ys && (Math.max(0, (Number(ys.g) || 0) - soloRounds) > 0 || (Number(ys.sc) || 0) > 0 || (Number(ys.sec) || 0) > 0));
   const lvi = levelOfUser(user);
   const bestAll = bestOf(user);
   const rankIdx = leaderboard.findIndex(x => x.u === user);
+  const modeCounts = {};
+  if (exact && ys.md && typeof ys.md === 'object'){
+    for (const k of Object.keys(ys.md)) if (k !== 'solo') modeCounts[k] = ys.md[k];
+  }
   const stats = {
     exact,
     source: exact ? 'year' : 'legacy',
-    games: exact ? Math.max(0, Number(ys.g) || 0) : 0,
+    games: exact ? Math.max(0, (Number(ys.g) || 0) - soloRounds) : 0,
     totalScore: exact ? Math.max(0, Number(ys.sc) || 0) : Math.max(0, Number(acc.xp) || 0),
     bestScore: (ys && Number(ys.b) > 0) ? Math.max(0, Number(ys.b) || 0) : bestAll,
     totalSeconds: exact ? Math.max(0, Number(ys.sec) || 0) : 0,
@@ -236,7 +245,7 @@ function buildAnnualReport(user){
     lastPlayAt: exact ? Math.max(0, Number(ys.l) || 0) : 0,
     deathCounts: exact && ys.dr ? ys.dr : {},
     skinCounts: exact && ys.sk ? ys.sk : {},
-    modeCounts: exact && ys.md ? ys.md : {}
+    modeCounts
   };
   stats.topDeaths = annualTopEntries(stats.deathCounts, 6);
   stats.topSkins = annualTopEntries(stats.skinCounts, 6);
@@ -245,7 +254,10 @@ function buildAnnualReport(user){
   for (const a of accounts.values()){
     const y = a && a.ys && a.ys.y === year ? a.ys : null;
     if (!y) continue;
-    const g = Math.max(0, Number(y.g) || 0);
+    const solo = Math.max(0, Number(y.md && y.md.solo) || 0);
+    const rawG = Math.max(0, Number(y.g) || 0);
+    if (solo > 0 && rawG <= solo) continue;   // 只有单人局的账号不计入全服年度统计
+    const g = Math.max(0, rawG - solo);
     const sc = Math.max(0, Number(y.sc) || 0);
     const sec = Math.max(0, Number(y.sec) || 0);
     totalGames += g; totalScore += sc; totalSeconds += sec;
@@ -1533,7 +1545,8 @@ function updateScore(user, score, meta){
   const sec = Math.max(0, Math.floor(Number(m.sec) || 0));
   const countRound = score > 0 || sec >= 5;
   let usersChanged = false, scoresChanged = false;
-  if (acc && countRound){
+  // 年度报告只统计多人对局，单人模式（对战派派）不计入年度统计
+  if (acc && countRound && m.mode !== 'solo'){
     const now = Date.now();
     const ys = yearStatsOf(acc, now, true);
     ys.g = (Number(ys.g) || 0) + 1;
