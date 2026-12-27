@@ -189,6 +189,94 @@ function checkinReward(streak){
   return 10;
 }
 
+// —— 年度报告：按自然年累积的对局数据（老账号没有这份数据时用历史 xp/最高分兜底）——
+function chinaYear(ts){ return Number(dayKey(new Date(Number(ts) || Date.now())).slice(0, 4)); }
+function freshYearStats(year){
+  return { y:year, g:0, sc:0, b:0, sec:0, d:[], dr:{}, sk:{}, md:{}, f:0, l:0 };
+}
+function yearStatsOf(acc, ts, create){
+  if (!acc) return null;
+  const year = chinaYear(ts);
+  let ys = acc.ys;
+  if (!ys || ys.y !== year){
+    if (!create) return null;
+    ys = freshYearStats(year);
+    acc.ys = ys;
+  }
+  return ys;
+}
+function deathReasonKey(r){
+  if (!r) return 'quit';
+  if (r === '与对手迎头相撞') return 'headOn';
+  return String(r);
+}
+function annualTopEntries(obj, limit){
+  return Object.keys(obj || {}).map(k => ({ key:k, n:Math.max(0, Math.floor(Number(obj[k]) || 0)) }))
+    .filter(x => x.n > 0).sort((a,b) => b.n - a.n || String(a.key).localeCompare(String(b.key)))
+    .slice(0, limit || 8);
+}
+function buildAnnualReport(user){
+  const now = Date.now();
+  const year = chinaYear(now);
+  const acc = accounts.get(user) || {};
+  const ys = yearStatsOf(acc, now, false);
+  const exact = !!(ys && ((Number(ys.g) || 0) > 0 || (Number(ys.sc) || 0) > 0 || (Number(ys.sec) || 0) > 0));
+  const lvi = levelOfUser(user);
+  const bestAll = bestOf(user);
+  const rankIdx = leaderboard.findIndex(x => x.u === user);
+  const stats = {
+    exact,
+    source: exact ? 'year' : 'legacy',
+    games: exact ? Math.max(0, Number(ys.g) || 0) : 0,
+    totalScore: exact ? Math.max(0, Number(ys.sc) || 0) : Math.max(0, Number(acc.xp) || 0),
+    bestScore: (ys && Number(ys.b) > 0) ? Math.max(0, Number(ys.b) || 0) : bestAll,
+    totalSeconds: exact ? Math.max(0, Number(ys.sec) || 0) : 0,
+    activeDays: exact && Array.isArray(ys.d) ? ys.d.length : 0,
+    firstPlayAt: exact ? Math.max(0, Number(ys.f) || 0) : 0,
+    lastPlayAt: exact ? Math.max(0, Number(ys.l) || 0) : 0,
+    deathCounts: exact && ys.dr ? ys.dr : {},
+    skinCounts: exact && ys.sk ? ys.sk : {},
+    modeCounts: exact && ys.md ? ys.md : {}
+  };
+  stats.topDeaths = annualTopEntries(stats.deathCounts, 6);
+  stats.topSkins = annualTopEntries(stats.skinCounts, 6);
+  stats.topModes = annualTopEntries(stats.modeCounts, 6);
+  let totalGames = 0, totalScore = 0, totalSeconds = 0, activePlayers = 0;
+  for (const a of accounts.values()){
+    const y = a && a.ys && a.ys.y === year ? a.ys : null;
+    if (!y) continue;
+    const g = Math.max(0, Number(y.g) || 0);
+    const sc = Math.max(0, Number(y.sc) || 0);
+    const sec = Math.max(0, Number(y.sec) || 0);
+    totalGames += g; totalScore += sc; totalSeconds += sec;
+    if (g > 0 || sc > 0 || sec > 0) activePlayers++;
+  }
+  const totalPlayers = Math.max(accounts.size, leaderboard.length, rankIdx + 1);
+  return {
+    ok:true,
+    year,
+    user,
+    av: avatarOf(user),
+    lv: lvi.lv,
+    xp: lvi.xp,
+    coins: Math.max(0, Number(acc.coins) || 0),
+    streak: Math.max(0, Number(acc.streak) || 0),
+    skin: acc.skin || 'classic',
+    owned: ownedSkinsOf(user, acc),
+    rank: rankIdx >= 0 ? rankIdx + 1 : 0,
+    totalPlayers,
+    bestAll,
+    stats,
+    global: {
+      players: accounts.size,
+      activePlayers,
+      games: totalGames,
+      score: totalScore,
+      seconds: totalSeconds
+    }
+  };
+}
+
 const DIRS = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
 const OPPOSITE = { up:'down', down:'up', left:'right', right:'left' };
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -350,7 +438,7 @@ function loadUsers(){
   try {
     // x = 累计经验（每局得分累加，用来算等级）；老数据没有就按 0 算
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te, uiTheme:(a.ut && typeof a.ut==='object') ? a.ut : null }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te, uiTheme:(a.ut && typeof a.ut==='object') ? a.ut : null, ys:(a.ys && typeof a.ys==='object') ? a.ys : null }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -562,7 +650,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0, tf:a.totpSecret||'', te:a.totpEnabled?1:0, ut:a.uiTheme||null}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0, tf:a.totpSecret||'', te:a.totpEnabled?1:0, ut:a.uiTheme||null, ys:a.ys||null}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -1436,23 +1524,66 @@ function levelOfUser(u){
 }
 function lvOf(u){ return (accounts.has(u) || isOfficial(u)) ? levelOfUser(u).lv : 0; }
 
-function updateScore(user, score){
-  if (!user || !score) return;
+function updateScore(user, score, meta){
+  score = Math.max(0, Math.floor(Number(score) || 0));
+  if (!user) return;
   if (isGuest(user)) return;   // 游客的成绩不进排行榜
+  const acc = accounts.get(user);
+  const m = meta || {};
+  const sec = Math.max(0, Math.floor(Number(m.sec) || 0));
+  const countRound = score > 0 || sec >= 5;
+  let usersChanged = false, scoresChanged = false;
+  if (acc && countRound){
+    const now = Date.now();
+    const ys = yearStatsOf(acc, now, true);
+    ys.g = (Number(ys.g) || 0) + 1;
+    ys.sc = (Number(ys.sc) || 0) + score;
+    if (score > (Number(ys.b) || 0)) ys.b = score;
+    ys.sec = (Number(ys.sec) || 0) + sec;
+    if (!Array.isArray(ys.d)) ys.d = [];
+    const dk = dayKey(new Date(now));
+    if (!ys.d.includes(dk)) ys.d.push(dk);
+    if (m.reason){
+      if (!ys.dr || typeof ys.dr !== 'object') ys.dr = {};
+      const rk = deathReasonKey(m.reason);
+      ys.dr[rk] = (Number(ys.dr[rk]) || 0) + 1;
+    }
+    if (m.skin){
+      if (!ys.sk || typeof ys.sk !== 'object') ys.sk = {};
+      const sk = String(m.skin).slice(0, 24);
+      ys.sk[sk] = (Number(ys.sk[sk]) || 0) + 1;
+    }
+    if (m.mode){
+      if (!ys.md || typeof ys.md !== 'object') ys.md = {};
+      const md = String(m.mode).slice(0, 16);
+      ys.md[md] = (Number(ys.md[md]) || 0) + 1;
+    }
+    if (!ys.f) ys.f = now;
+    ys.l = now;
+    usersChanged = true;
+  }
   if (score > 0){
     // 每局得分累加为经验，用来升级
-    const acc = accounts.get(user);
-    if (acc){ acc.xp = (acc.xp || 0) + score; accounts.set(user, acc); }
+    if (acc){ acc.xp = (Number(acc.xp) || 0) + score; accounts.set(user, acc); usersChanged = true; }
+    let found = false;
+    for (const entry of leaderboard){
+      if (entry.u === user){
+        if (score > entry.s){ entry.s = score; scoresChanged = true; }
+        found = true;
+        break;
+      }
+    }
+    if (!found){
+      leaderboard.push({ u: user, s: score });
+      scoresChanged = true;
+    }
+    if (scoresChanged){
+      leaderboard.sort((a,b)=>b.s-a.s);
+      leaderboard = leaderboard.slice(0, 50);
+    }
   }
-  let found = false;
-  for (const entry of leaderboard){
-    if (entry.u === user){ if (score > entry.s) entry.s = score; found = true; break; }
-  }
-  if (!found) leaderboard.push({ u: user, s: score });
-  leaderboard.sort((a,b)=>b.s-a.s);
-  leaderboard = leaderboard.slice(0, 50);
-  saveScores();
-  saveUsers();
+  if (scoresChanged) saveScores();
+  if (usersChanged) saveUsers();
 }
 
 // ============================================================
@@ -1572,6 +1703,7 @@ class Room {
     const len = p.startLen || START_LEN;
     for (let i=0;i<len;i++) p.body.push({x:c.x-i, y:c.y});
     p.dir='right'; p.queue=[]; p.alive=true; p.score=0; p.deathReason='';
+    p.spawnAt = Date.now();
     p.usedItems = new Set(); p.burst = 0; p.ghost = 0;
   }
 
@@ -1657,7 +1789,12 @@ class Room {
       if (dead.has(p.id)){
         p.alive = false;
         p.deathReason = dead.get(p.id);
-        if (!p.isBot) updateScore(p.name, p.score); // 死亡时持久化分数（机器人不上榜）
+        if (!p.isBot) updateScore(p.name, p.score, {
+          sec: p.spawnAt ? Math.max(0, Math.round((Date.now() - p.spawnAt) / 1000)) : 0,
+          skin: p.skin || 'classic',
+          mode: this.isPermanent ? 'public' : (this.isSolo ? 'solo' : 'room'),
+          reason: deathReasonKey(p.deathReason)
+        }); // 死亡时持久化分数与年度数据（机器人不上榜）
         this.dropFoodFromBody(p); // 死亡掉落食物
         try { this.handleKillDrop(p, killerOf.get(p.id)); } catch {} // 击杀有概率夺走一件道具
         p.burst = 0; p.ghost = 0; p.newHead2 = null;
@@ -1755,9 +1892,14 @@ class Room {
 
   removePlayer(player){
     // 活着直接退房也要把本局分数记进排行榜，不然只有撞死才算
-    if (player && player.alive && !player.isBot && player.score > 0){
+    if (player && player.alive && !player.isBot){
       player.alive = false;
-      updateScore(player.name, player.score);
+      updateScore(player.name, player.score, {
+        sec: player.spawnAt ? Math.max(0, Math.round((Date.now() - player.spawnAt) / 1000)) : 0,
+        skin: player.skin || 'classic',
+        mode: this.isPermanent ? 'public' : (this.isSolo ? 'solo' : 'room'),
+        reason: 'quit'
+      });
     }
     this.players.delete(player.id);
     // 房主走了就把房主交给下一位真人，否则这间房再也没人能调速度
@@ -3154,6 +3296,12 @@ async function handleApi(req, res, urlPath){
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
     return sendJSON(res, 200, {ok:true, token, user:rec.u, muteLeft: muteLeftOf(rec.u)}, {'Set-Cookie': authCookie(token)});
   }
+  if (req.method === 'GET' && urlPath === '/api/annual'){
+    const u = authFromReq(req);
+    if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    if (isGuest(u)) return sendJSON(res, 403, {ok:false,msg:'游客没有年度报告，注册账号后再来看吧', key:'guestNoAnnual', guest:true});
+    return sendJSON(res, 200, buildAnnualReport(u), {'Cache-Control':'no-store'});
+  }
   if (req.method === 'GET' && urlPath === '/api/me'){
     const u = authFromReq(req);
     if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
@@ -4459,6 +4607,7 @@ const server = http.createServer(async (req, res) => {
     const sub = urlPath.slice(base.length + 2).replace(/\/+$/, '');
     return sub === '' || sub === 'home' || sub === 'login' || sub === 'signin' || sub === 'signup' || sub === 'register' || sub.indexOf('room/') === 0;
   };
+  if (urlPath === '/annual' || urlPath === '/annual/' || urlPath === '/report' || urlPath === '/report/') urlPath = '/annual.html';
   if (urlPath === '/ext' || urlPath === '/ext.html') urlPath = '/ext.html';
   else if (urlPath === '/cli-auth' || urlPath === '/cli-auth/') urlPath = '/cli-auth.html';
   else if (isPageRoute('play')) urlPath = '/play.html';

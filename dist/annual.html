@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script>if(location.protocol!=="file:"){var b=document.createElement("base");b.href="/";document.head.appendChild(b);}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-i18n="annualPageTitle">贪吃蛇年度报告</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
+<link rel="icon" type="image/png" href="favicon.png?v=20261219g">
+<link rel="apple-touch-icon" href="favicon.png?v=20261219g">
+<link rel="stylesheet" href="style.css?v=20261227f">
+<link rel="stylesheet" href="annual.css?v=20261227b">
+<script src="ui-theme.js?v=20261227h"></script>
+</head>
+<body class="annual-body">
+<div class="annual-shell" id="annualShell">
+  <div class="annual-orb annual-orb-a" aria-hidden="true"></div>
+  <div class="annual-orb annual-orb-b" aria-hidden="true"></div>
+  <div class="annual-orb annual-orb-c" aria-hidden="true"></div>
+
+  <header class="annual-topbar">
+    <a class="annual-back" href="/play/home">← <span data-i18n="annualBack">返回大厅</span></a>
+    <div class="annual-brand"><i></i><span>SNAKE ONLINE</span></div>
+    <div class="annual-year-pill" id="topYear">2026</div>
+  </header>
+
+  <main class="annual-main" id="annualMain">
+    <!-- 加载 -->
+    <section id="annualLoading" class="annual-state">
+      <div class="annual-spinner" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p data-i18n="annualLoading">正在翻阅你的蛇年档案…</p>
+    </section>
+
+    <!-- 未登录 / 游客 -->
+    <section id="annualLogin" class="annual-state hidden">
+      <div class="state-emoji">🐍</div>
+      <h2 id="annualLoginTitle" data-i18n="annualNeedLoginTitle">先登录，才能查看你的年度报告</h2>
+      <p id="annualLoginDesc" data-i18n="annualNeedLoginDesc">年度报告只记录在账号里，登录后就能查看。</p>
+      <div class="state-actions">
+        <a class="annual-btn primary" href="/play/login" data-i18n="annualGoLogin">去登录</a>
+        <a class="annual-btn ghost" href="/" data-i18n="annualBackHome">返回首页</a>
+      </div>
+    </section>
+
+    <!-- 加载失败 -->
+    <section id="annualError" class="annual-state hidden">
+      <div class="state-emoji">😵‍💫</div>
+      <h2 data-i18n="annualErrorTitle">年度报告走丢了</h2>
+      <p id="annualErrorDesc" data-i18n="annualErrorDesc">网络开小差了，稍后再试一次吧。</p>
+      <div class="state-actions">
+        <button type="button" class="annual-btn primary" id="annualRetryBtn" data-i18n="annualRetry">重新加载</button>
+        <a class="annual-btn ghost" href="/play/home" data-i18n="annualBack">返回大厅</a>
+      </div>
+    </section>
+
+    <!-- 封面 -->
+    <section id="annualCover" class="annual-cover hidden">
+      <div class="cover-inner">
+        <div class="cover-eyebrow">
+          <span>🐍 YEAR IN REVIEW</span>
+          <span id="coverYearTag">2026</span>
+        </div>
+        <div class="cover-year" id="coverYear">2026</div>
+        <h1 data-i18n="annualCoverTitle">贪吃蛇年度报告</h1>
+        <p class="cover-sub" data-i18n="annualCoverSub">这一年的每一次转弯、每一颗果子，都算数。</p>
+
+        <div class="cover-art" aria-hidden="true">
+          <svg viewBox="0 0 380 210" role="img">
+            <defs>
+              <linearGradient id="heroSnakeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" style="stop-color:var(--accent)"/>
+                <stop offset=".55" style="stop-color:var(--accent-2)"/>
+                <stop offset="1" style="stop-color:var(--gold)"/>
+              </linearGradient>
+              <radialGradient id="heroAppleGrad" cx="35%" cy="30%" r="75%">
+                <stop offset="0" style="stop-color:#ffb4a2"/>
+                <stop offset="1" style="stop-color:var(--danger)"/>
+              </radialGradient>
+            </defs>
+            <path class="snake-shadow" d="M36 158 C 80 80, 136 190, 188 125 C 226 78, 274 94, 310 118"/>
+            <path class="snake-body" d="M36 158 C 80 80, 136 190, 188 125 C 226 78, 274 94, 310 118"/>
+            <circle class="snake-head" cx="316" cy="121" r="17"/>
+            <circle class="snake-eye" cx="323" cy="115" r="4.5"/>
+            <circle class="snake-eye small" cx="313" cy="113" r="2.2"/>
+            <path class="snake-tongue" d="M332 122 q 10 0 13 5 M345 127 l 5 -4 M345 127 l 4 5"/>
+            <circle class="food-dot d1" cx="106" cy="76" r="6"/>
+            <circle class="food-dot d2" cx="228" cy="58" r="5"/>
+            <circle class="food-dot d3" cx="302" cy="68" r="6"/>
+            <g class="hero-apple">
+              <ellipse cx="86" cy="174" rx="16" ry="15" fill="url(#heroAppleGrad)"/>
+              <path d="M86 160 q 0 -8 8 -11" fill="none" stroke="var(--accent2,#34d399)" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M91 153 q 12 -5 15 2 q -10 5 -15 -2z" fill="var(--accent2,#34d399)"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="cover-user">
+          <span class="cover-avatar" id="coverAvatar"></span>
+          <span class="cover-name" id="coverUserName"></span>
+          <span class="cover-chip" id="coverUserLv"></span>
+        </div>
+        <button type="button" id="startBtn" class="annual-btn primary cover-start">
+          <span data-i18n="annualCoverStart">开启我的年度报告</span> →
+        </button>
+        <p class="cover-global" id="coverGlobal"></p>
+      </div>
+    </section>
+
+    <!-- 故事页 -->
+    <section id="annualStory" class="annual-story hidden" aria-live="polite">
+      <div class="story-progress" id="storyProgress" role="tablist" aria-label="报告进度"></div>
+      <div class="story-stage" id="storyStage">
+        <div id="slidesTrack" class="slides-track"></div>
+      </div>
+      <div class="story-nav">
+        <button type="button" id="prevBtn" class="story-nav-btn">
+          <span aria-hidden="true">←</span> <span data-i18n="annualPrev">上一页</span>
+        </button>
+        <span class="story-counter" id="storyCounter">1 / 6</span>
+        <button type="button" id="nextBtn" class="story-nav-btn primary">
+          <span data-i18n="annualNext">下一页</span> <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <p class="story-hint" data-i18n="annualSwipeHint">滑动、滚动或按方向键继续</p>
+    </section>
+
+    <!-- 终章 -->
+    <section id="annualFinale" class="annual-finale hidden">
+      <div class="finale-inner">
+        <div class="finale-kicker">2026 · SNAKE ONLINE</div>
+        <div class="finale-avatar" id="finaleAvatar"></div>
+        <div class="finale-label" data-i18n="annualFinalTitle">你的年度称号</div>
+        <h2 id="finaleTitle">蛇界传说</h2>
+        <p class="finale-desc" id="finaleDesc"></p>
+
+        <div class="finale-stats">
+          <div><b id="finaleGames">0</b><span data-i18n="annualFinalGames">对局</span></div>
+          <div><b id="finaleBest">0</b><span data-i18n="annualFinalBest">最高分</span></div>
+          <div><b id="finaleScore">0</b><span data-i18n="annualFinalScore">累计得分</span></div>
+        </div>
+
+        <div class="poster-wrap">
+          <img id="posterImg" alt="" data-i18n-alt="annualPosterAlt">
+        </div>
+        <div class="finale-actions">
+          <button type="button" id="savePosterBtn" class="annual-btn primary" data-i18n="annualSavePoster">保存年度海报</button>
+          <button type="button" id="copyShareBtn" class="annual-btn ghost" data-i18n="annualCopyShare">复制分享文案</button>
+        </div>
+        <div class="finale-mini">
+          <button type="button" id="replayBtn" class="annual-link-btn" data-i18n="annualReplay">再看一次</button>
+          <span class="finale-dot">·</span>
+          <a href="/play/home" class="annual-link-btn" data-i18n="annualBackLobby">返回大厅</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="annualFx" class="annual-fx" aria-hidden="true"></canvas>
+  <div id="annualToast" class="annual-toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="i18n.js?v=20261224a"></script>
+<script src="lang-late.js?v=20261227c"></script>
+<script src="annual.js?v=20261227c"></script>
+</body>
+</html>

@@ -30,6 +30,15 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 #pauseOverlay .panel{max-width:340px}
 .pwd-wrap{position:relative;display:block;width:100%}.pwd-wrap input{width:100%;box-sizing:border-box;padding-right:40px!important}button.pwd-eye{position:absolute!important;right:8px!important;top:calc(50% - 3px)!important;transform:translateY(-50%)!important;width:22px!important;height:22px!important;min-width:0!important;margin:0!important;padding:2px!important;border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;filter:none!important;color:#8b93b5;cursor:pointer;line-height:0;opacity:.7;display:flex;align-items:center;justify-content:center}.pwd-eye svg{width:16px;height:16px;display:block}button.pwd-eye:hover{transform:translateY(-50%)!important;box-shadow:none!important;filter:none!important}.pwd-eye.on{opacity:.9}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-text-fill-color:#e9eeff!important;caret-color:#e9eeff;-webkit-box-shadow:0 0 0 1000px #11162a inset!important;box-shadow:0 0 0 1000px #11162a inset!important;transition:background-color 9999s ease-in-out 0s}
+
+.annual-lobby-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 100%;width:100%;margin:0 0 14px;padding:12px 16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(135deg,var(--bg-glow-1,rgba(91,140,255,.18)),var(--panel) 58%,var(--bg-glow-3,rgba(34,211,238,.14)));color:var(--text);text-decoration:none;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.14);transition:transform .18s,border-color .18s}
+.annual-lobby-banner:hover{transform:translateY(-2px);border-color:var(--accent)}
+.annual-lobby-banner .alb-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.annual-lobby-banner .alb-kicker{font-size:10px;letter-spacing:.18em;color:var(--muted);font-weight:700}
+.annual-lobby-banner .alb-title{font-size:15px;font-weight:800;color:var(--text);line-height:1.35}
+.annual-lobby-banner .alb-sub{font-size:12px;color:var(--muted);line-height:1.4}
+.annual-lobby-banner .alb-go{flex:none;padding:7px 12px;border-radius:99px;background:linear-gradient(135deg,var(--accent),var(--accent-grad-2,var(--accent-2)));color:var(--on-accent,#fff);font-size:12px;font-weight:800;white-space:nowrap}
+@media (max-width:520px){.annual-lobby-banner{padding:11px 12px;gap:8px}.annual-lobby-banner .alb-sub{display:none}.annual-lobby-banner .alb-go{padding:6px 10px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -188,6 +197,14 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       <button id="deleteAcctBtn" class="ghost-btn" style="color:#ef4444;border-color:#ef4444" data-i18n="deleteAccount">注销账号</button>
     </div>
     <div class="lobby-body">
+      <a href="/annual" class="annual-lobby-banner">
+        <span class="alb-text">
+          <span class="alb-kicker">2026 · YEAR IN REVIEW</span>
+          <span class="alb-title">🎉 <span data-i18n="annualBannerTitle">我的贪吃蛇年度报告</span></span>
+          <span class="alb-sub" data-i18n="annualBannerSub">看看今年吃了多少果子、最高分和年度称号</span>
+        </span>
+        <span class="alb-go"><span data-i18n="annualBannerGo">查看报告</span> →</span>
+      </a>
       <div class="lobby-section">
         <h3><span data-i18n="roomList">🏠 房间列表</span><button id="refreshRooms" class="ghost-btn" data-i18n="refresh">刷新</button></h3>
         <div id="publicRoomBar" class="public-room">

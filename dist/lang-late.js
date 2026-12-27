@@ -1530,3 +1530,22 @@
   }
   if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
 })();
+
+/* 补丁 20：贪吃蛇年度报告入口 */
+(function(){
+  'use strict';
+  var L = {
+    'en': { annualEntry:'Year in review', annualBannerTitle:'My Snake Year in Review', annualBannerSub:'See your apples, best score and title of the year', annualBannerGo:'Open report' },
+    'zh-CN': { annualEntry:'年度报告', annualBannerTitle:'我的贪吃蛇年度报告', annualBannerSub:'看看今年吃了多少果子、最高分和年度称号', annualBannerGo:'查看报告' },
+    'zh-TW': { annualEntry:'年度報告', annualBannerTitle:'我的貪吃蛇年度報告', annualBannerSub:'看看今年吃了多少果子、最高分和年度稱號', annualBannerGo:'查看報告' },
+    'ja': { annualEntry:'年間レポート', annualBannerTitle:'マイ貪吃蛇年間レポート', annualBannerSub:'今年のリンゴ、ハイスコア、年間称号をチェック', annualBannerGo:'レポートを見る' },
+    'ko': { annualEntry:'연간 리포트', annualBannerTitle:'나의 스네이크 연간 리포트', annualBannerSub:'올해 먹은 사과, 최고 점수, 연간 칭호를 확인하세요', annualBannerGo:'리포트 보기' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();
