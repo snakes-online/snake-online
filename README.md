@@ -12,7 +12,7 @@ Real-time multiplayer Snake with a **zero-dependency** Node.js server — the We
 - 🎵 Background music with a one-click toggle
 - 🧩 Scratch extension: drive the multiplayer API from Scratch 3 / TurboWarp blocks
 
-Live site: <https://snake-online.us.ci>
+Live site: <https://snake-online.pc.ci>
 
 ---
 
@@ -57,7 +57,7 @@ Status page: `/status` (alias `/verify-status`). Scheduled maintenance runs ever
 
 ## Downloads
 
-Grab your platform's package from [Releases](https://github.com/snakes-online/snake-online/releases) or the [download hub](https://snake-online.us.ci/):
+Grab your platform's package from [Releases](https://github.com/snakes-online/snake-online/releases) or the [download hub](https://snake-online.pc.ci/):
 
 | Platform | File | Notes |
 |---|---|---|
@@ -183,7 +183,7 @@ Packaging uses each platform's toolchain (Xcode / Android SDK / dpkg); artifacts
 - 🎵 背景音乐，一个开关就能关
 - 🧩 Scratch 扩展：在 Scratch 3 / TurboWarp 里用积木调用联机接口
 
-线上地址：<https://snake-online.us.ci>
+线上地址：<https://snake-online.pc.ci>
 
 ---
 
@@ -207,7 +207,7 @@ node server.js
 
 ## 下载
 
-到 [Releases](https://github.com/snakes-online/snake-online/releases) 或 [下载中心](https://snake-online.us.ci/) 拿对应平台的包：
+到 [Releases](https://github.com/snakes-online/snake-online/releases) 或 [下载中心](https://snake-online.pc.ci/) 拿对应平台的包：
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
