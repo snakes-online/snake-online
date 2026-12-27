@@ -950,6 +950,7 @@ async function verifyHuman(body, ip){
 const OAUTH_BASE = (process.env.PUBLIC_BASE_URL || 'https://snake-online.pc.ci').replace(/\/+$/, '');
 const OAUTH_RETURN_HOSTS = new Set([
   'snake-online.pc.ci',
+  'www.snake-online.pc.ci',
   'snake-online.us.ci',
   'snake-online.hostless.app',
   '37jufc1enq2k6cj3uvh.traesite.cn',
@@ -1864,7 +1865,7 @@ function detectPlatform(ua){
 
 // 允许跨域带 Cookie 的来源白名单，其它站点一律不回显 Origin
 const CORS_ALLOW = String(process.env.CORS_ORIGINS ||
-  'https://snake-online.pc.ci,https://snake-online.hostless.app,https://snake-online.us.ci,https://www.snake-online.dynv6.net,' +
+  'https://snake-online.pc.ci,https://www.snake-online.pc.ci,https://snake-online.hostless.app,https://snake-online.us.ci,https://www.snake-online.dynv6.net,' +
   'http://localhost:8000,http://127.0.0.1:8000,http://localhost:8899,http://127.0.0.1:8899,' +
   'http://tauri.localhost,https://tauri.localhost,capacitor://localhost,ionic://localhost')
   .split(',').map(v => v.trim()).filter(Boolean);
