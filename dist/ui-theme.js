@@ -62,6 +62,53 @@
   var generating = false;
   var abortCtrl = null;
   var lastPrompt = '';
+  var serverSynced = false;
+
+  function callApi(path, opts) {
+    if (window.SNAKE && typeof window.SNAKE.api === 'function') return window.SNAKE.api(path, opts);
+    return fetch(path, Object.assign({ credentials: 'include', headers: { 'Content-Type': 'application/json' } }, opts || {}))
+      .then(function (r) { return r.json(); });
+  }
+  function localPrefs() {
+    var s = loadSettings();
+    return {
+      theme: s.theme || s.defaultTheme || 'dark',
+      defaultTheme: s.defaultTheme || 'dark',
+      customTheme: s.customTheme || null
+    };
+  }
+  function pushPrefs() {
+    try {
+      var p = localPrefs();
+      if (!p.customTheme && p.theme === 'dark' && p.defaultTheme === 'dark' && !serverSynced) return;
+      callApi('/api/ui/theme/prefs', { method: 'POST', body: JSON.stringify(p) }).catch(function () {});
+      serverSynced = true;
+    } catch (e) {}
+  }
+  function pullPrefs() {
+    try {
+      callApi('/api/ui/theme/prefs').then(function (r) {
+        if (!r || !r.ok) return;
+        var prefs = r.prefs;
+        if (prefs && (prefs.customTheme || (prefs.theme && prefs.theme !== 'dark') || (prefs.defaultTheme && prefs.defaultTheme !== 'dark'))) {
+          var patch = {};
+          if (prefs.theme) patch.theme = prefs.theme;
+          if (prefs.defaultTheme) patch.defaultTheme = prefs.defaultTheme;
+          if (prefs.customTheme) patch.customTheme = prefs.customTheme;
+          var s = loadSettings();
+          if (JSON.stringify(patch.customTheme || null) !== JSON.stringify(s.customTheme || null) ||
+              patch.theme !== s.theme || patch.defaultTheme !== s.defaultTheme) {
+            saveSettings(patch);
+            applySavedTheme();
+          }
+          serverSynced = true;
+        } else {
+          var lp = localPrefs();
+          if (lp.customTheme || lp.theme !== 'dark' || lp.defaultTheme !== 'dark') pushPrefs();
+        }
+      }).catch(function () {});
+    } catch (e) {}
+  }
 
   function loadSettings() {
     try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -417,11 +464,13 @@
       if (previewActive || generating) cancelPreview(true);
       saveSettings({ theme: 'custom' });
       applyCustom(s.customTheme);
+      pushPrefs();
     } else {
       mode = mode === 'light' ? 'light' : 'dark';
       if (previewActive || generating) cancelPreview(true);
       saveSettings({ theme: mode });
       applyBase(mode);
+      pushPrefs();
     }
     syncThemeButtons();
     syncPreviewUI();
@@ -528,6 +577,7 @@
     if (previewSource !== 'import') patch.uiPrompt = prompt;
     if (mode === 'default') patch.defaultTheme = 'custom';
     saveSettings(patch);
+    pushPrefs();
     previewActive = false;
     previewTheme = null;
     previewSource = '';
@@ -626,15 +676,22 @@
   // 尽早应用已保存的主题，减少刷新时的闪烁（此时 body 还没解析，只操作 html 变量）
   applySavedTheme();
 
+  function startSync() {
+    if (window.SNAKE && typeof window.SNAKE.api === 'function') { pullPrefs(); return; }
+    if (/^https?:$/.test(location.protocol)) { pullPrefs(); return; }
+    setTimeout(startSync, 300);
+  }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { bind(); onSettingsShow(); });
+    document.addEventListener('DOMContentLoaded', function () { bind(); onSettingsShow(); startSync(); });
   } else {
     bind();
     onSettingsShow();
+    startSync();
   }
 
   window.UiTheme = {
     applySaved: applySavedTheme,
+    syncFromServer: pullPrefs,
     applyCustom: applyCustom,
     clearCustom: clearCustomTheme,
     setTheme: setTheme,

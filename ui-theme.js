@@ -223,6 +223,32 @@ module.exports = function createUiTheme(ctx) {
   async function handle(req, res, urlPath) {
     const user = authFromReq(req);
     if (!user) return sendJSON(res, 401, { ok: false, msg: '未登录', key: 'notLoggedIn' });
+    if (urlPath === '/api/ui/theme/prefs') {
+      const getPrefs = ctx.getThemePrefs || (() => null);
+      const setPrefs = ctx.saveThemePrefs || (() => false);
+      if (req.method === 'GET') {
+        return sendJSON(res, 200, { ok: true, prefs: getPrefs(user) || null }, { 'Cache-Control': 'no-store' });
+      }
+      if (req.method === 'POST') {
+        const body = await readBody(req);
+        if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
+        const rawTheme = body.customTheme;
+        let customTheme = null;
+        if (rawTheme && typeof rawTheme === 'object') {
+          customTheme = normalizeTheme({ theme: rawTheme });
+          if (!customTheme) return sendJSON(res, 400, { ok: false, msg: '主题格式不对', key: 'customUiBadJson' });
+        }
+        const allowed = ['custom', 'light', 'dark'];
+        let theme = allowed.includes(body.theme) ? body.theme : (customTheme ? 'custom' : 'dark');
+        if (theme === 'custom' && !customTheme) theme = 'dark';
+        let defaultTheme = allowed.includes(body.defaultTheme) ? body.defaultTheme : 'dark';
+        if (defaultTheme === 'custom' && !customTheme) defaultTheme = 'dark';
+        const prefs = { theme, defaultTheme, customTheme };
+        if (!setPrefs(user, prefs)) return sendJSON(res, 404, { ok: false, msg: '账号不存在', key: 'noAccount' });
+        return sendJSON(res, 200, { ok: true, prefs }, { 'Cache-Control': 'no-store' });
+      }
+      return sendJSON(res, 405, { ok: false, msg: '请求方法不支持' });
+    }
     if (req.method === 'POST' && urlPath === '/api/ui/theme') {
       const body = await readBody(req);
       if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });

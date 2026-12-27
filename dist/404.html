@@ -5,21 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>404 · 页面走丢了 — 联机贪吃蛇</title>
 <meta name="robots" content="noindex">
+<script src="/ui-theme.js?v=20261227h"></script>
 <style>
   :root {
-    --bg: #0b0e18; --card: #151a2b; --line: #29304c;
+    --bg: #0b0e18; --card: #151a2b; --panel: #151a2b; --panel-solid: #151a2b; --line: #29304c;
     --text: #e6ebf5; --muted: #8f9ab8;
     --accent: #5b8cff; --accent-2: #8b5cf6; --accent-3: #22d3ee;
+    --accent-text: #ffffff; --on-accent: #ffffff;
+    --bg-glow-1: rgba(91,140,255,.22); --bg-glow-2: rgba(139,92,246,.18); --bg-glow-3: rgba(34,211,238,.10);
+    --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-family: var(--font-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif);
     background: var(--bg);
     background-image:
-      radial-gradient(900px 420px at 15% -8%, rgba(91,140,255,.22), transparent 65%),
-      radial-gradient(760px 380px at 88% 4%, rgba(139,92,246,.18), transparent 62%),
-      radial-gradient(620px 320px at 50% 105%, rgba(34,211,238,.10), transparent 68%);
+      radial-gradient(900px 420px at 15% -8%, var(--bg-glow-1), transparent 65%),
+      radial-gradient(760px 380px at 88% 4%, var(--bg-glow-2), transparent 62%),
+      radial-gradient(620px 320px at 50% 105%, var(--bg-glow-3), transparent 68%);
     background-attachment: fixed;
     color: var(--text);
     display: flex; align-items: center; justify-content: center;
@@ -30,7 +34,7 @@
   .code {
     font-size: clamp(84px, 22vw, 150px); font-weight: 800; line-height: 1;
     letter-spacing: -4px;
-    background: linear-gradient(100deg, #ffffff 8%, #a8c1ff 52%, #c7b3ff 96%);
+    background: linear-gradient(100deg, var(--text) 8%, var(--accent-text, #a8c1ff) 52%, var(--accent-2, #c7b3ff) 96%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     margin-bottom: 8px;
   }
@@ -39,32 +43,32 @@
   p { color: var(--muted); font-size: 15px; line-height: 1.8; margin-bottom: 6px; word-break: break-all; }
   .path {
     display: inline-block; margin: 12px 0 22px; padding: 5px 12px; border-radius: 8px;
-    background: rgba(255,255,255,.06); border: 1px solid var(--line);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #cbd5f5;
+    background: var(--panel, rgba(255,255,255,.06)); border: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--text);
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   a.btn {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 11px 22px; border-radius: 12px; text-decoration: none;
-    font-size: 15px; font-weight: 600; color: #fff;
+    font-size: 15px; font-weight: 600; color: var(--on-accent, #fff);
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    box-shadow: 0 8px 24px rgba(91,140,255,.28);
+    box-shadow: 0 8px 24px var(--bg-glow-1);
     transition: transform .15s ease, box-shadow .15s ease;
   }
-  a.btn.ghost { background: rgba(255,255,255,.06); border: 1px solid var(--line); box-shadow: none; color: var(--text); }
-  a.btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(91,140,255,.36); }
+  a.btn.ghost { background: var(--panel, rgba(255,255,255,.06)); border: 1px solid var(--line); box-shadow: none; color: var(--text); }
+  a.btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px var(--bg-glow-1); }
   a.btn.ghost:hover { box-shadow: 0 8px 20px rgba(0,0,0,.35); }
   .code { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .click-hint { margin: 6px 0 10px; font-size: 13px; color: var(--muted); min-height: 20px; }
   .egg {
     position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
-    padding: 18px; background: rgba(4, 7, 16, .88);
+    padding: 18px; background: rgba(0,0,0,.65);
   }
   .egg[hidden] { display: none; }
   .egg-card {
     width: min(920px, 100%); max-height: 88vh; display: flex; flex-direction: column; text-align: left;
-    background: #101526; border: 1px solid var(--line); border-radius: 18px;
+    background: var(--panel-solid, #101526); border: 1px solid var(--line); border-radius: 18px;
     box-shadow: 0 24px 80px rgba(0,0,0,.55); padding: 18px 18px 14px; gap: 10px;
   }
   .egg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -77,7 +81,7 @@
   .egg-close:hover { background: rgba(255,255,255,.12); }
   .egg-text {
     margin: 0; padding: 14px; border-radius: 12px; border: 1px solid var(--line);
-    background: #080b15; color: #dce6ff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
     overflow: auto; flex: 1 1 auto; min-height: 120px; user-select: text; -webkit-user-select: text;
   }

@@ -156,6 +156,7 @@ async function api(path, opts={}){
   const r = await fetch(API_BASE + path, { headers:h, credentials:'include', ...opts });
   return r.json();
 }
+window.SNAKE = window.SNAKE || { api, token: () => authToken, user: () => authUser, isGuest: () => isGuestUser };
 
 let authTab = 'login';
 function setAuthTab(tab){
@@ -1033,6 +1034,7 @@ function redirectToCliAuthIfNeeded(){
 }
 function enterLobby(){
   if (redirectToCliAuthIfNeeded()) return;
+  if (window.UiTheme && window.UiTheme.syncFromServer) window.UiTheme.syncFromServer();
   hcReset(); connectWs(); updateSoloBest(); }
 
 // ============================================================

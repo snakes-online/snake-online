@@ -1781,6 +1781,7 @@ function redirectToCliAuthIfNeeded(){
 }
 function enterLobby(){
   if (redirectToCliAuthIfNeeded()) return;
+  if (window.UiTheme && window.UiTheme.syncFromServer) window.UiTheme.syncFromServer();
   hcReset(); connectWs(); loadBag(); updateSoloBest(); }
 
 function sendWS(obj){ if (ws && ws.readyState===1) ws.send(JSON.stringify(obj)); }

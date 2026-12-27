@@ -350,7 +350,7 @@ function loadUsers(){
   try {
     // x = 累计经验（每局得分累加，用来算等级）；老数据没有就按 0 算
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te, uiTheme:(a.ut && typeof a.ut==='object') ? a.ut : null }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -562,7 +562,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0, tf:a.totpSecret||'', te:a.totpEnabled?1:0}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0, tf:a.totpSecret||'', te:a.totpEnabled?1:0, ut:a.uiTheme||null}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -2066,6 +2066,8 @@ const aiCoach = createAiCoach({
 // AI 自定义界面主题（同样复用 AI_KEY；只允许固定字段，不执行模型给的 CSS/HTML）
 const uiTheme = createUiTheme({
   sendJSON, readBody, authFromReq,
+  getThemePrefs: (u) => { const a = accounts.get(u); return (a && a.uiTheme && typeof a.uiTheme === 'object') ? a.uiTheme : null; },
+  saveThemePrefs: (u, prefs) => { const a = accounts.get(u); if (!a) return false; if (prefs) a.uiTheme = prefs; else delete a.uiTheme; saveUsers(); return true; },
   ai: { key: AI_KEY, base: AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base, chatModel: AI_CHAT_MODEL, uiModel: process.env.UI_THEME_MODEL || '' }
 });
 // 论坛：版块 / 帖子 / 回复 / 点赞，数据存 data/forum.json
@@ -3158,7 +3160,7 @@ async function handleApi(req, res, urlPath){
     const score = leaderboard.find(x=>x.u===u);
     const meAcc = accounts.get(u) || {};
     const lvi = isGuest(u) ? { lv:0, xp:0, base:0, next:0 } : levelOfUser(u);
-    return sendJSON(res, 200, {ok:true, user:u, av: (meAcc.avp || avatarOf(u)), avPending: !!meAcc.avp, fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME, lv: lvi.lv, xp: lvi.xp, lvBase: lvi.base, lvNext: lvi.next, totpEnabled: !!meAcc.totpEnabled});
+    return sendJSON(res, 200, {ok:true, user:u, av: (meAcc.avp || avatarOf(u)), avPending: !!meAcc.avp, fr: frameIdOf(u), best: score ? score.s : 0, muteLeft: muteLeftOf(u), guest:isGuest(u), official: u === OFFICIAL_NAME, lv: lvi.lv, xp: lvi.xp, lvBase: lvi.base, lvNext: lvi.next, totpEnabled: !!meAcc.totpEnabled, uiTheme: meAcc.uiTheme || null});
   }
   // —— 皮肤商店 / 签到 / 金币 ——
   if (req.method === 'GET' && urlPath === '/api/shop'){
