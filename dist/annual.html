@@ -159,8 +159,77 @@
   <div id="annualToast" class="annual-toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="i18n.js?v=20261224a"></script>
-<script src="lang-late.js?v=20261227c"></script>
-<script src="annual.js?v=20261227c"></script>
+<script>
+/* 首屏加载文案先行翻译：避免 /en/annual 在脚本加载完成前先显示一屏中文 */
+(function(){
+  try{
+    var seg=(location.pathname.match(/^\/([^\/]+)(?:\/|$)/)||[])[1]||'';
+    var low=seg.toLowerCase();
+    var lang='';
+    if (low==='zh-cn'||low==='zh'||low==='zh-hans') lang='zh-CN';
+    else if (low==='zh-tw'||low==='zh-hk'||low==='zh-mo'||low==='zh-hant') lang='zh-TW';
+    else if (/^[a-z]{2}(?:-[a-z]{2,4})?$/i.test(seg)) lang='en';
+    else {
+      try{ var saved=localStorage.getItem('snakeLang')||''; if (saved) lang=saved; }catch(e){}
+      if (!lang) lang=String(navigator.language||'').toLowerCase().indexOf('zh')===0?'zh-CN':'en';
+    }
+    if (lang.indexOf('zh')!==0) lang='en';
+    document.documentElement.lang=lang;
+    function apply(D){
+      if (!D) return;
+      var els=document.querySelectorAll('[data-i18n]');
+      for (var i=0;i<els.length;i++){
+        var k=els[i].getAttribute('data-i18n');
+        if (D[k]) els[i].textContent=D[k];
+      }
+    }
+    if (lang==='en'){
+      document.title='Snake Online — Year in Review';
+      apply({
+        annualPageTitle:'Snake Online — Year in Review',
+        annualBack:'Back to lobby',
+        annualLoading:'Flipping through your year of snake…',
+        annualNeedLoginTitle:'Log in to see your year in review',
+        annualNeedLoginDesc:'Your annual report lives on your account. Sign in and take a look.',
+        annualGoLogin:'Log in',
+        annualBackHome:'Back to home',
+        annualErrorTitle:'Your report slipped away',
+        annualErrorDesc:'The network took a nap. Give it another try.',
+        annualRetry:'Try again',
+        annualCoverTitle:'Snake Year in Review',
+        annualCoverSub:'Every turn and every apple counted this year.',
+        annualCoverStart:'Open my year in review',
+        annualPrev:'Previous',
+        annualNext:'Next',
+        annualSwipeHint:'Swipe, scroll or use arrow keys to continue',
+        annualFinalTitle:'Your title of the year',
+        annualFinalGames:'Rounds',
+        annualFinalBest:'Best score',
+        annualFinalScore:'Total score',
+        annualSavePoster:'Save poster',
+        annualCopyShare:'Copy share text',
+        annualReplay:'Replay',
+        annualBackLobby:'Back to lobby',
+        annualPosterAlt:'Snake Online year-in-review poster'
+      });
+    } else if (lang==='zh-TW'){
+      document.title='貪吃蛇年度報告';
+      apply({
+        annualPageTitle:'貪吃蛇年度報告',
+        annualBack:'返回大廳',
+        annualLoading:'正在翻閱你的蛇年檔案…',
+        annualNeedLoginTitle:'先登入，才能查看你的年度報告',
+        annualNeedLoginDesc:'年度報告只記錄在帳號裡，登入後就能查看。',
+        annualGoLogin:'去登入',
+        annualBackHome:'返回首頁',
+        annualErrorTitle:'年度報告走丟了',
+        annualErrorDesc:'網路開小差了，稍後再試一次吧。',
+        annualRetry:'重新載入'
+      });
+    }
+  }catch(e){}
+})();
+</script>
+<script src="annual.js?v=20261227d"></script>
 </body>
 </html>

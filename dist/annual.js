@@ -90,7 +90,7 @@
       annualModeLegacyDesc: 'No mode log yet. Pick your favourite room in the lobby.',
       annualGlobalGames: 'The server played {n} recorded rounds this year.',
       annualModeQuiet: 'No rounds logged yet — the season opens with your first round.',
-      annualFinaleDesc: 'In {year}, you wrote your snake story with {score} points, {games} rounds and a {best}-point high score.',
+      annualFinaleDesc: 'In {year}, you wrote your snake story with {score} points, {games} rounds and a high score of {best}.',
       annualFinaleDescLegacy: 'In {year}, your total score is {score} points and your high score is {best}. The next chapter is yours to write.',
       annualShareText: '{name}\'s {year} Snake Online year in review: {title}! Best score {best}, total {score} points, {games} rounds. Join me at snake-online.pc.ci',
       annualDurSec: '{n} sec',
@@ -364,7 +364,9 @@
 
   function t(key, vars) {
     if (window.t) return window.t(key, vars);
-    var s = (L['zh-CN'] && L['zh-CN'][key]) || key;
+    var lang = currentLang();
+    var dict = L[lang] || L.en;
+    var s = dict[key] || (L.en && L.en[key]) || key;
     if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? String(vars[k]) : m; });
     return s;
   }
@@ -375,9 +377,15 @@
     });
   }
   function currentLang() {
+    var seg = '';
+    try { seg = String((location.pathname.match(/^\/([^\/]+)(?:\/|$)/) || [])[1] || '').toLowerCase(); } catch (e) {}
+    var prefix = { 'zh':'zh-CN', 'zh-cn':'zh-CN', 'zh-hans':'zh-CN', 'zh-tw':'zh-TW', 'zh-hk':'zh-TW', 'zh-mo':'zh-TW', 'zh-hant':'zh-TW' };
+    if (prefix[seg]) return prefix[seg];
+    if (/^[a-z]{2}(?:-[a-z]{2,4})?$/i.test(seg) && seg !== 'api') return 'en';
     var l = '';
     try { l = (window.getLang && window.getLang()) || localStorage.getItem('snakeLang') || ''; } catch (e) {}
-    return l || document.documentElement.lang || 'zh-CN';
+    if (l) return l.toLowerCase().indexOf('zh') === 0 ? l : 'en';
+    return document.documentElement.lang || 'en';
   }
   function fmtNum(n) {
     n = Number(n) || 0;
@@ -439,12 +447,17 @@
   var state = { data: null, slide: 0, posterUrl: '', titleKey: 'annualTitle_rookie', toastTimer: 0, wheelLock: 0, touchY: 0 };
 
   function applyStatic() {
+    var lang = currentLang();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = /^(ar|fa|he|ur)(-|$)/i.test(lang) ? 'rtl' : 'ltr';
     if (window.applyI18n) { try { window.applyI18n(document); } catch (e) {} return; }
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
       var v = t(k);
       if (v !== k) el.textContent = v;
     });
+    var img = $('posterImg');
+    if (img) img.alt = t('annualPosterAlt');
   }
 
   function apiBase() {
