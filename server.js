@@ -29,8 +29,8 @@ function qtable(){
 
 const PORT = Number(process.env.PORT) || 8180;
 const PUBLIC_DIR = path.join(__dirname, 'dist');
-// 定期维护：按固定周期开启维护页（默认每 6 小时 10 分钟），只拦新页面，
-// 已经进游戏的 WebSocket 连接和接口继续工作，正在玩不受影响。
+// 定期维护：按固定周期进入真正的维护状态（默认每 6 小时 10 分钟）：
+// 新页面、普通接口和新 WebSocket 全部拒绝；已经建立连接的在房间对局继续运行。
 const MAINT = (() => {
   const everyMin = Math.max(1, Number(process.env.MAINTENANCE_EVERY_MIN) || 360);
   const lastSec = Math.max(5, Number(process.env.MAINTENANCE_LAST_SEC) || 600);
@@ -84,6 +84,47 @@ function maintenanceInfo(now){
 }
 function maintWsPayload(){
   return Object.assign({ t: 'maintenance' }, maintenanceInfo());
+}
+// 维护期间仍可访问的页面：状态页和后台管理页（管理员要能停止维护）
+const MAINT_EXEMPT_PAGES = new Set(['/status.html', '/admin.html']);
+function maintenanceRetryAfter(info){
+  const left = (info && info.endsAt ? info.endsAt : Date.now() + 60000) - Date.now();
+  return Math.max(1, Math.ceil(left / 1000));
+}
+function serveMaintenancePage(req, res){
+  const retry = maintenanceRetryAfter(maintenanceInfo());
+  return fs.readFile(path.join(PUBLIC_DIR, 'status.html'), (e, page) => {
+    if (e){
+      res.writeHead(503, {'Content-Type':'text/plain; charset=utf-8','Retry-After':String(retry)});
+      return res.end('Maintenance');
+    }
+    res.writeHead(503, {
+      'Content-Type':'text/html; charset=utf-8',
+      'Cache-Control':'no-store',
+      'X-Snake-Maintenance':'1',
+      'Retry-After':String(retry)
+    });
+    res.end(req.method === 'HEAD' ? undefined : page);
+  });
+}
+function sendMaintenanceJSON(res){
+  const info = maintenanceInfo();
+  sendJSON(res, 503,
+    Object.assign({ok:false, msg:'服务器正在维护，请稍后再试', key:'maintenance', maintenance:true}, info),
+    {'Cache-Control':'no-store', 'Retry-After':String(maintenanceRetryAfter(info))});
+}
+function isMaintenanceApiAllowed(req, urlPath){
+  // 后台接口保留，管理员才能登录后台并停止维护
+  if (urlPath.startsWith('/api/admin/')) return true;
+  // 对局收尾和局内道具：已打开的客户端还能正常结算，但不能用来开始新对局
+  if (req.method === 'POST' && (urlPath === '/api/use-item' || urlPath === '/api/solo/round')) return true;
+  // 正在房间里的玩家保留必要读取接口，避免局内界面报错
+  if (req.method === 'GET' && (urlPath === '/api/me' || urlPath === '/api/scores' ||
+      urlPath === '/api/inventory' || urlPath === '/api/config')){
+    const u = authFromReq(req);
+    return !!(u && socketOfPlayer(u));
+  }
+  return false;
 }
 // 页面里脚本的 ?v= 由这里自动填：谁最后改过 js/css，版本号就跟谁走，
 // 免得「代码已经发上去了，浏览器还在用缓存里的旧文件」。
@@ -2770,6 +2811,10 @@ async function handleApi(req, res, urlPath){
   if (req.method === 'GET' && (urlPath === '/api/status' || urlPath === '/api/maintenance')){
     return sendJSON(res, 200, Object.assign({ ok: true }, maintenanceInfo()), {'Cache-Control':'no-store'});
   }
+  // 真正维护：除状态/后台/对局必要接口外，其余接口统一 503，不再放行登录注册、房间、商店等操作
+  if (maintenanceInfo().maintenance && !isMaintenanceApiAllowed(req, urlPath)){
+    return sendMaintenanceJSON(res);
+  }
   // AI 陪玩（历史 / 聊天 / 复盘）
   if (urlPath.startsWith('/api/ai/')) return aiCoach.handle(req, res, urlPath);
   // AI 自定义界面主题（GLM 解析 → 受限制的主题 JSON）
@@ -4621,6 +4666,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlPath === '/' || urlPath === '/download' || urlPath === '/download/') urlPath = '/index.html';
+  // 维护期间所有新打开的页面（含旧入口和后续路径式路由）直接返回维护页；状态页/后台页面除外
+  const mInfo = maintenanceInfo();
+  const blockPageForMaintenance = () => mInfo.maintenance &&
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    /\.html?$/i.test(urlPath) && !MAINT_EXEMPT_PAGES.has(urlPath);
+  if (blockPageForMaintenance()) return serveMaintenancePage(req, res);
   // 旧的单页入口已废弃：/play.html、/mobile.html 一律跳到路径式地址
   // 注意要放在下面的 rewrite 之前，否则 /play/login → /play.html 会被自己 301 成死循环
   if (urlPath === '/play.html' || urlPath === '/mobile.html'){
@@ -4643,16 +4694,8 @@ const server = http.createServer(async (req, res) => {
   else if (isPageRoute('mobile')) urlPath = '/mobile.html';
   else if (urlPath === '/forum' || urlPath.indexOf('/forum/') === 0) urlPath = '/forum.html';
   else if (urlPath === '/status' || urlPath === '/verify-status' || urlPath === '/maintenance') urlPath = '/status.html';
-  // 维护期间只拦新打开的页面；已有对局用的 WebSocket 和 API 都照常工作
-  const mInfo = maintenanceInfo();
-  if (mInfo.maintenance && (req.method === 'GET' || req.method === 'HEAD') &&
-      (urlPath === '/index.html' || urlPath === '/play.html' || urlPath === '/mobile.html')){
-    return fs.readFile(path.join(PUBLIC_DIR, 'status.html'), (e, page) => {
-      if (e){ res.writeHead(503, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('Maintenance'); }
-      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Snake-Maintenance':'1'});
-      res.end(req.method === 'HEAD' ? undefined : page);
-    });
-  }
+  // 路径式路由（/play/login、/annual、/forum 等）改写完成后统一按维护页返回
+  if (blockPageForMaintenance()) return serveMaintenancePage(req, res);
   // 只有显式配置了 RELEASES_URL 才把安装包甩给外部，否则按普通静态文件从 dist/ 发
   const reqName = path.basename(urlPath);
   const asset = RELEASE_ASSET[reqName];
@@ -4739,6 +4782,20 @@ server.on('upgrade', (req, socket) => {
     const wo = String(headers.origin || '');
     if (wo && wo !== 'null' && CORS_ALLOW.indexOf(wo) < 0 && !sameOriginAsHost(req, wo) && !isLocalDevOrigin(wo)){
       try { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); } catch (e) {}
+      socket.destroy();
+      return;
+    }
+  }
+  // 维护期间拒绝新 WebSocket；已经建立的房间内连接不受影响，对局继续
+  {
+    const mi = maintenanceInfo();
+    if (mi.maintenance){
+      const body = JSON.stringify(Object.assign({ok:false, msg:'服务器正在维护，请稍后再试', key:'maintenance', maintenance:true}, mi));
+      try {
+        socket.write('HTTP/1.1 503 Service Unavailable\r\nRetry-After: ' + maintenanceRetryAfter(mi) +
+          '\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ' +
+          Buffer.byteLength(body) + '\r\n\r\n' + body);
+      } catch (e) {}
       socket.destroy();
       return;
     }

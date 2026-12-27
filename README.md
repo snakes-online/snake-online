@@ -49,7 +49,7 @@ python3 snake-cli.py --self-test
 - Requires an interactive terminal (Terminal.app / iTerm2), at least 78×22. Large online rooms use a camera window that follows your snake.
 - Online play probes all DNS IPs and caches the fastest route for 1h (`~/.snake-online-cli-route.json`); force one with `SNAKECLI_WS_IP=<ip>`, or disable probing with `SNAKECLI_NO_PROBE=1`.
 
-Status page: `/status` (alias `/verify-status`). Scheduled maintenance runs every 6 hours for 10 minutes by default: new page visits see the maintenance page, while games already in progress (WebSocket connections) and APIs keep working. In the admin console's **Maintenance** tab, an admin can start a one-off 10-minute maintenance window at any time or stop any active maintenance immediately. The status page supports all 75 languages from `dist/i18n.js` (via `dist/status-i18n.js`), detects the language from `/xx/status`, `?lang=`, `snakeLang` or the browser, and shows a second language (English/Chinese) below the primary one. Configure with `MAINTENANCE_ENABLED=0`, `MAINTENANCE_EVERY_MIN`, `MAINTENANCE_LAST_SEC`, `MAINTENANCE_OFFSET_MIN`.
+Status page: `/status` (alias `/verify-status`). Scheduled maintenance runs every 6 hours for 10 minutes by default. While maintenance is active, every newly opened page entry returns the maintenance page with HTTP 503, normal APIs return a 503 maintenance JSON response, and new WebSocket connections are refused. Matches already in progress stay uninterrupted: existing room WebSocket connections continue running, and the gameplay-only result/item APIs remain available for them. The status API, status page, and admin console remain accessible so maintenance can be stopped at any time. In the admin console's **Maintenance** tab, an admin can start a one-off 10-minute maintenance window at any time or stop any active maintenance immediately. The status page supports all 75 languages from `dist/i18n.js` (via `dist/status-i18n.js`), detects the language from `/xx/status`, `?lang=`, `snakeLang` or the browser, and shows a second language (English/Chinese) below the primary one. Configure with `MAINTENANCE_ENABLED=0`, `MAINTENANCE_EVERY_MIN`, `MAINTENANCE_LAST_SEC`, `MAINTENANCE_OFFSET_MIN`.
 
 > For public access, [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) works well: `tailscale funnel --bg 8180`
 
@@ -199,7 +199,7 @@ node server.js
 
 同一个 Wi-Fi 下的手机可以用 `http://<你的内网IP>:8180`。
 
-状态页：`/status`（别名 `/verify-status`）。默认每 6 小时自动维护 10 分钟：维护期间只保留已经在房间内进行的对局不受影响；新打开的页面、登录后进入大厅、从房间退回大厅以及原本就在大厅里的连接都会被引导到维护状态页，大厅相关操作暂停。后台的「维护」标签页可以随时手动开启一次 10 分钟维护，也可以随时停止当前维护（包括正在进行的定期维护）。状态页支持 `dist/i18n.js` 里的全部 75 种语言（文案在 `dist/status-i18n.js`），会按 `/语言代码/status`、`?lang=`、`snakeLang` 或浏览器语言自动选择，并同时显示第二语言（英文/中文）。可用 `MAINTENANCE_ENABLED=0`、`MAINTENANCE_EVERY_MIN`、`MAINTENANCE_LAST_SEC`、`MAINTENANCE_OFFSET_MIN` 调整。
+状态页：`/status`（别名 `/verify-status`）。默认每 6 小时自动维护 10 分钟。维护期间属于真正维护：所有新打开的页面入口都会返回 HTTP 503 维护页，普通接口统一返回 503 维护 JSON，新的 WebSocket 连接也会被拒绝；但已经在房间内进行的对局不受影响，原有 WebSocket 连接继续运行，对局收尾和局内道具接口保持可用。状态接口、状态页和后台管理页始终可访问，方便随时停止维护。后台的「维护」标签页可以随时手动开启一次 10 分钟维护，也可以随时停止当前维护（包括正在进行的定期维护）。状态页支持 `dist/i18n.js` 里的全部 75 种语言（文案在 `dist/status-i18n.js`），会按 `/语言代码/status`、`?lang=`、`snakeLang` 或浏览器语言自动选择，并同时显示第二语言（英文/中文）。可用 `MAINTENANCE_ENABLED=0`、`MAINTENANCE_EVERY_MIN`、`MAINTENANCE_LAST_SEC`、`MAINTENANCE_OFFSET_MIN` 调整。
 
 > 想让外网也能访问，可以用 [Tailscale Funnel](https://tailscale.com/kb/1223/funnel)：`tailscale funnel --bg 8180`
 
