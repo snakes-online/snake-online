@@ -577,7 +577,7 @@ async function cloudRestore(){
 
 // 空库自举：本地没有任何账号时，从私有数据仓库拉 users/friends/scores
 // 需要环境变量 SNAKE_SEED_REPO（如 s2ys9jgn4d-star/snake-online-data）+ GH_TOKEN
-const SEED_REPO = (process.env.SNAKE_SEED_REPO || '').replace(/^s2ys9jgn4d-star\//i, 'snakes-online/');
+const SEED_REPO = (process.env.SNAKE_SEED_REPO || 'snakes-online/snake-online-data').trim().replace(/^s2ys9jgn4d-star\//i, 'snakes-online/');
 
 async function seedFromRepo(){
   if (!SEED_REPO || !GH_TOKEN) return;
@@ -864,14 +864,19 @@ function jsonSnapFiles(){
 
 async function putRepoFile(name, text){
   const api = `https://api.github.com/repos/${SEED_REPO}/contents/${name}`;
-  const cur = await fetch(api, { headers: ghHeaders() });
-  let sha = null;
-  if (cur.ok){ try { sha = (await cur.json()).sha; } catch (e) {} }
-  const body = { message: 'snapshot ' + name + ' ' + new Date().toISOString(), content: Buffer.from(text, 'utf8').toString('base64') };
-  if (sha) body.sha = sha;
-  const put = await fetch(api, { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
-  if (!put.ok) console.log('[snapshot] 写入失败 ' + name + '：HTTP ' + put.status);
-  return put.ok;
+  for (let attempt = 0; attempt < 3; attempt++){
+    const cur = await fetch(api, { headers: ghHeaders() });
+    let sha = null;
+    if (cur.ok){ try { sha = (await cur.json()).sha; } catch (e) {} }
+    const body = { message: 'snapshot ' + name + ' ' + new Date().toISOString(), content: Buffer.from(text, 'utf8').toString('base64') };
+    if (sha) body.sha = sha;
+    const put = await fetch(api, { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+    if (put.ok) return true;
+    if (put.status === 409 && attempt < 2){ await new Promise(r => setTimeout(r, 800 + attempt * 1200)); continue; }
+    console.log('[snapshot] 写入失败 ' + name + '：HTTP ' + put.status);
+    return false;
+  }
+  return false;
 }
 
 async function syncJsonSnapshot(){
