@@ -2140,11 +2140,17 @@ function parseCookies(req){
   });
   return out;
 }
-function authCookieDomain(req){
+function reqHostName(req){
   try {
-    const host = String((req && req.headers && req.headers.host) || '').split(':')[0].toLowerCase();
-    if (host === 'snake-online.pc.ci' || host.endsWith('.snake-online.pc.ci')) return '; Domain=snake-online.pc.ci';
-  } catch (e) {}
+    const h = req && req.headers;
+    if (!h) return '';
+    const raw = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim();
+    return raw.split(':')[0].toLowerCase();
+  } catch (e) { return ''; }
+}
+function authCookieDomain(req){
+  const host = reqHostName(req);
+  if (host === 'snake-online.pc.ci' || host.endsWith('.snake-online.pc.ci')) return '; Domain=snake-online.pc.ci';
   return '';
 }
 function authCookie(token, req){

@@ -201,7 +201,8 @@ function createCluster(opts){
   function localForwardToLeader(msg){
     // Leader 收到 Follower 转来的 HTTP 请求：在本机回环发一次，走正常处理流程
     const headers = Object.assign({}, msg.headers || {});
-    headers.host = '127.0.0.1:' + port;
+    // 保留原始 Host（Cookie 域、同源校验、子域判断都依赖它），别改成 127.0.0.1
+    if (!headers.host) headers.host = '127.0.0.1:' + port;
     headers.connection = 'close';
     delete headers['content-length'];
     const bodyBuf = msg.body ? Buffer.from(msg.body, 'base64') : Buffer.alloc(0);
