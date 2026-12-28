@@ -108,7 +108,7 @@ html[data-ui-pattern="none"] body::after { opacity:0; }
 
 /* ============ 大厅 ============ */
 .lobby-header {
-  display:flex; align-items:center; gap:10px; padding:10px 16px;
+  display:flex; align-items:center; flex-wrap:wrap; row-gap:6px; gap:10px; padding:10px 16px;
   border-bottom:1px solid var(--line); background:rgba(15,20,38,.8); flex-shrink:0;
   -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
   padding-top:calc(10px + var(--safe-t));
@@ -402,6 +402,9 @@ body.is-guest #deleteAcctBtn { display:none; }
   overflow-y:auto; -webkit-overflow-scrolling:touch;
 }
 .drawer.open { transform:translateX(0); }
+.drawer .lobby-only { display:none; }
+.drawer.lobby-mode .room-only, .drawer.lobby-mode .section-settings-head { display:none !important; }
+.drawer.lobby-mode .lobby-only { display:flex; }
 .drawer-head {
   display:flex; align-items:center; justify-content:space-between;
   font-size:13px; font-weight:700; color:var(--muted);

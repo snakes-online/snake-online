@@ -23,6 +23,7 @@ function onMaintNotice(){
 function showPanel(name){
   if (name === 'lobby' && maintSeen){ goMaintenancePage(); return; }
   if (currentPanel === name) return;
+  if (isDrawerOpen()) closeDrawer();
   currentPanel = name;
   panels.auth.classList.toggle('hidden', name !== 'auth');
   panels.lobby.classList.toggle('hidden', name !== 'lobby');
@@ -2418,14 +2419,16 @@ function isDrawerOpen(){
   const d = $('drawer');
   return !!(d && d.classList.contains('open'));
 }
-function openDrawer(){
+function openDrawer(mode){
   const d = $('drawer'), m = $('drawerMask');
   if (!d || !m) return;
+  const lobbyMode = mode === 'lobby' || currentPanel !== 'game';
+  d.classList.toggle('lobby-mode', lobbyMode);
   d.classList.add('open'); m.classList.remove('hidden');
   if (window.UiTheme) UiTheme.onSettingsShow();
   paintAvPreview();
   loadFrames();
-  updateMemberList();
+  if (!lobbyMode) updateMemberList();
 }
 function closeDrawer(){
   const d = $('drawer'), m = $('drawerMask');
@@ -2433,7 +2436,9 @@ function closeDrawer(){
   if (window.UiTheme) UiTheme.onSettingsHide();
   d.classList.remove('open'); m.classList.add('hidden');
 }
-if ($('drawerBtn')) $('drawerBtn').addEventListener('click', openDrawer);
+if ($('drawerBtn')) $('drawerBtn').addEventListener('click', () => openDrawer('game'));
+if ($('lobbySettingsBtn')) $('lobbySettingsBtn').addEventListener('click', () => openDrawer('lobby'));
+if ($('drawerLobbyClose')) $('drawerLobbyClose').addEventListener('click', closeDrawer);
 if ($('drawerClose')) $('drawerClose').addEventListener('click', closeDrawer);
 if ($('drawerMask')) $('drawerMask').addEventListener('click', closeDrawer);
 
