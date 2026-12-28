@@ -10,6 +10,7 @@
  *   POST /api/bugs/comment  {id,body}
  *   POST /api/bugs/vote     {id}
  *   POST /api/bugs/status   {id,status}   (管理员)
+ *   POST /api/bugs/delete   {id}          (管理员)
  *   POST /api/bugs/upload                 复用论坛上传（server.js 里转发）
  */
 const fs = require('fs');
@@ -265,6 +266,19 @@ module.exports = function createBugs(ctx) {
       if (i >= 0) x.votes.splice(i, 1); else x.votes.push(u);
       saveSoon();
       return sendJSON(res, 200, { ok: true, voted: i < 0, votes: x.votes.length });
+    }
+
+    if (method === 'POST' && sub === '/delete') {
+      const admin = !!(isAdmin && isAdmin(req));
+      if (!admin) return sendJSON(res, 401, { ok: false, key: 'unauthorized', msg: '需要管理员权限' });
+      const body = await readBody(req);
+      if (!body) return sendJSON(res, 400, { ok: false, key: 'badBody', msg: '请求格式不对' });
+      const x = findIssue(body.id);
+      if (!x) return sendJSON(res, 404, { ok: false, key: 'notFound', msg: '没有找到这条问题记录' });
+      const idx = db.issues.indexOf(x);
+      if (idx >= 0) db.issues.splice(idx, 1);
+      saveSoon();
+      return sendJSON(res, 200, { ok: true });
     }
 
     if (method === 'POST' && sub === '/status') {

@@ -17,20 +17,13 @@ try {
 <script src="ui-theme.js?v=20261227h"></script>
 <style>
   :root { --b-max: 1040px; }
-  body { background: var(--bg); color: var(--text); }
   a, a:visited { color: inherit; text-decoration: none; }
   #bugsApp { min-height: 100vh; display: flex; flex-direction: column; }
   .hidden { display: none !important; }
   .b-head { position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
     background:
-      radial-gradient(60% 120% at 12% 0%, rgba(91,140,255,.20), transparent 70%),
-      radial-gradient(46% 100% at 92% 0%, rgba(139,92,246,.18), transparent 70%),
-      linear-gradient(180deg, rgba(17,23,42,.88), rgba(11,14,24,.55));
-  }
-  :root[data-theme="light"] .b-head { background:
-      radial-gradient(60% 120% at 12% 0%, rgba(91,140,255,.16), transparent 70%),
-      radial-gradient(46% 100% at 92% 0%, rgba(139,92,246,.12), transparent 70%),
-      linear-gradient(180deg, #f4f7ff, #edf2fb);
+      radial-gradient(60% 120% at 12% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+      radial-gradient(46% 100% at 92% 0%, color-mix(in srgb, var(--purple) 13%, transparent), transparent 70%);
   }
   .b-nav { max-width: var(--b-max); margin: 0 auto; padding: 15px 20px; display: flex; align-items: center; gap: 14px; }
   .b-brand { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
@@ -60,6 +53,7 @@ try {
     padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit; transition: .16s; display: inline-flex; align-items: center; gap: 6px; }
   .b-btn:hover { border-color: var(--accent); background: var(--panel2); }
   .b-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .b-btn.danger { color: #ef4444; border-color: rgba(239,68,68,.5); }
   .b-btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-grad-2, #7c5bff)); border: none;
     color: var(--on-accent, #fff); font-weight: 700; }
   .b-btn.report { background: linear-gradient(135deg, #2bd68a, #16a873); border: none; color: #fff; font-weight: 700; white-space: nowrap; }
@@ -321,9 +315,12 @@ try {
       <label class="b-label" data-bugs="adminStatus">修改状态</label>
       <select id="adminStatusSel" class="b-input"></select>
       <div class="b-err" id="adminErr2"></div>
-      <div class="b-dlg-foot">
-        <button class="b-btn" id="adminCancelBtn" type="button" data-bugs="cancel">取消</button>
-        <button class="b-btn primary" id="adminApplyBtn" type="button" data-bugs="adminApply">保存</button>
+      <div class="b-dlg-foot" style="justify-content:space-between">
+        <button class="b-btn danger" id="adminDeleteBtn" type="button" data-bugs="adminDelete">删除这条问题</button>
+        <span style="display:flex;gap:9px">
+          <button class="b-btn" id="adminCancelBtn" type="button" data-bugs="cancel">取消</button>
+          <button class="b-btn primary" id="adminApplyBtn" type="button" data-bugs="adminApply">保存</button>
+        </span>
       </div>
     </div>
   </div>

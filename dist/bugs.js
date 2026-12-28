@@ -48,6 +48,7 @@
       voteBtn: '赞同', statusChanged: '状态已更新', newCreated: '已提交，编号 {key}',
       adminTitle: '管理员操作', adminOpen: '管理员操作', adminPass: '管理员密码',
       adminLogin: '解锁', adminLoginFail: '密码不对', adminStatus: '修改状态', adminApply: '保存', adminApplied: '状态已修改',
+      adminDelete: '删除这条问题', adminDeleteConfirm: '确定删除这条问题？删除后无法恢复', adminDeleted: '已删除',
       uploading: '上传中…', uploaded: '图片已插入', upFail: '上传失败', upBig: '图片最大 4 MB', upType: '只支持 png/jpg/gif/webp 图片',
       netFail: '网络不太好，请稍后再试', serverBusy: '服务器正在忙，请稍后再试',
       notFound: '没有找到这条问题记录', notFoundDesc: '它可能已被删除，或者编号写错了。',
@@ -85,6 +86,7 @@
       voteBtn: '贊同', statusChanged: '狀態已更新', newCreated: '已提交，編號 {key}',
       adminTitle: '管理員操作', adminOpen: '管理員操作', adminPass: '管理員密碼',
       adminLogin: '解鎖', adminLoginFail: '密碼不對', adminStatus: '修改狀態', adminApply: '儲存', adminApplied: '狀態已修改',
+      adminDelete: '刪除這條問題', adminDeleteConfirm: '確定刪除這條問題？刪除後無法恢復', adminDeleted: '已刪除',
       uploading: '上傳中…', uploaded: '圖片已插入', upFail: '上傳失敗', upBig: '圖片最大 4 MB', upType: '只支援 png/jpg/gif/webp 圖片',
       netFail: '網路不太好，請稍後再試', serverBusy: '伺服器正在忙，請稍後再試',
       notFound: '沒有找到這條問題記錄', notFoundDesc: '它可能已被刪除，或者編號寫錯了。',
@@ -122,6 +124,7 @@
       voteBtn: 'Vote', statusChanged: 'Status updated', newCreated: 'Submitted as {key}',
       adminTitle: 'Admin Actions', adminOpen: 'Admin actions', adminPass: 'Admin password',
       adminLogin: 'Unlock', adminLoginFail: 'Wrong password', adminStatus: 'Change status', adminApply: 'Save', adminApplied: 'Status updated',
+      adminDelete: 'Delete issue', adminDeleteConfirm: 'Delete this issue? This cannot be undone.', adminDeleted: 'Deleted',
       uploading: 'Uploading…', uploaded: 'Image inserted', upFail: 'Upload failed', upBig: 'Image must be 4 MB or less', upType: 'Only png/jpg/gif/webp images are supported',
       netFail: 'Network error, please try again', serverBusy: 'Server is busy, please try again',
       notFound: 'Issue not found', notFoundDesc: 'It may have been removed, or the ID is wrong.',
@@ -709,6 +712,28 @@
     } finally { btn.disabled = false; }
   }
 
+  async function adminDelete() {
+    if (!CUR) return;
+    if (!confirm(t('adminDeleteConfirm'))) return;
+    const btn = $('#adminDeleteBtn'); btn.disabled = true;
+    try {
+      await api('/api/bugs/delete', { id: CUR.key });
+      closeAdminModal();
+      toast(t('adminDeleted'));
+      try { history.pushState({}, '', '/'); } catch (e) {}
+      await loadList();
+    } catch (e) {
+      if (e && e.key === 'unauthorized') {
+        try { sessionStorage.removeItem('snakeAdminToken'); } catch (er) {}
+        $('#adminActionBox').classList.add('hidden');
+        $('#adminLoginBox').classList.remove('hidden');
+        $('#adminErr').textContent = (e && e.msg) || t('adminLoginFail');
+      } else {
+        $('#adminErr2').textContent = (e && e.msg) || t('netFail');
+      }
+    } finally { btn.disabled = false; }
+  }
+
   // ---------- routing / init ----------
   async function navigate() {
     const m = /^\/(?:browse\/)?(SN-\d+)\/?$/i.exec(cleanPath());
@@ -739,6 +764,7 @@
     $('#adminCancelBtn').addEventListener('click', closeAdminModal);
     $('#adminLoginBtn').addEventListener('click', adminLogin);
     $('#adminApplyBtn').addEventListener('click', adminApply);
+    $('#adminDeleteBtn').addEventListener('click', adminDelete);
     $('#adminPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') adminLogin(); });
     $('#adminMask').addEventListener('click', (e) => { if (e.target === $('#adminMask')) closeAdminModal(); });
     document.addEventListener('keydown', (e) => {
