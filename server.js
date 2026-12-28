@@ -577,7 +577,7 @@ async function cloudRestore(){
 
 // 空库自举：本地没有任何账号时，从私有数据仓库拉 users/friends/scores
 // 需要环境变量 SNAKE_SEED_REPO（如 s2ys9jgn4d-star/snake-online-data）+ GH_TOKEN
-const SEED_REPO = process.env.SNAKE_SEED_REPO || '';
+const SEED_REPO = (process.env.SNAKE_SEED_REPO || '').replace(/^s2ys9jgn4d-star\//i, 'snakes-online/');
 
 async function seedFromRepo(){
   if (!SEED_REPO || !GH_TOKEN) return;
@@ -845,8 +845,8 @@ loadGroups();
 function saveGroups(){ atomicWrite(GROUPS_FILE, groups); cloudBackup(); }
 
 // ============================================================
-//  明文 JSON 快照：把论坛、群、账号等原样推到私有数据仓库，
-//  GitHub 上直接能看 forum.json / groups.json，也能手工捞回来
+//  明文 JSON 快照：把论坛、群、Bug 反馈等原样推到私有数据仓库，
+//  GitHub 上直接能看 forum.json / groups.json / bugs.json，也能手工捞回来
 // ============================================================
 const JSON_SYNC_GAP = 60000;      // 每分钟同步一次
 let jsonSyncTimer = null, jsonSyncLast = 0, jsonSyncRunning = false;
@@ -857,7 +857,8 @@ function jsonSnapFiles(){
   return [
     ['scores.json', SCORES_FILE],
     ['groups.json', GROUPS_FILE],
-    ['forum.json', path.join(DATA_DIR, 'forum.json')]
+    ['forum.json', path.join(DATA_DIR, 'forum.json')],
+    ['bugs.json', path.join(DATA_DIR, 'bugs.json')]
   ];
 }
 
