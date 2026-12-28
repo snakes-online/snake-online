@@ -883,14 +883,15 @@ async function syncJsonSnapshot(){
   if (!SEED_REPO || !GH_TOKEN || jsonSyncRunning) return;
   jsonSyncRunning = true;
   try {
+    console.log('[snapshot] 同步 ' + SEED_REPO);
     for (const [name, src] of jsonSnapFiles()){
       try {
-        if (!fs.existsSync(src)) continue;
+        if (!fs.existsSync(src)){ console.log('[snapshot] 跳过 ' + name + '：文件不存在'); continue; }
         const text = fs.readFileSync(src, 'utf8');
         if (!text.trim()) continue;
         const sig = crypto.createHash('sha1').update(text).digest('hex');
         if (jsonSnapCache.get(name) === sig) continue;
-        if (await putRepoFile(name, text)) jsonSnapCache.set(name, sig);
+        if (await putRepoFile(name, text)){ jsonSnapCache.set(name, sig); console.log('[snapshot] 已同步 ' + name); }
       } catch (e) { console.log('[snapshot] 出错 ' + name + '：' + e.message); }
     }
   } finally { jsonSyncRunning = false; }
