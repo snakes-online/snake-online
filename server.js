@@ -577,7 +577,8 @@ async function cloudRestore(){
 
 // 空库自举：本地没有任何账号时，从私有数据仓库拉 users/friends/scores
 // 需要环境变量 SNAKE_SEED_REPO（如 s2ys9jgn4d-star/snake-online-data）+ GH_TOKEN
-const SEED_REPO = (process.env.SNAKE_SEED_REPO || 'snakes-online/snake-online-data').trim().replace(/^s2ys9jgn4d-star\//i, 'snakes-online/');
+// 数据快照固定写入组织的数据仓库；避免旧环境变量仍指向主仓库
+const SEED_REPO = 'snakes-online/snake-online-data';
 
 async function seedFromRepo(){
   if (!SEED_REPO || !GH_TOKEN) return;
