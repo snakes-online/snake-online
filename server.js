@@ -4578,6 +4578,8 @@ function onConnection(ws){
 const MIME = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png',
+  '.txt':'text/plain; charset=utf-8', '.xml':'application/xml; charset=utf-8',
+  '.json':'application/json; charset=utf-8', '.webmanifest':'application/manifest+json; charset=utf-8',
   '.ico':'image/x-icon', '.sb3':'application/octet-stream',
   '.apk':'application/vnd.android.package-archive', '.ipa':'application/octet-stream',
   '.dmg':'application/x-apple-diskimage', '.zip':'application/zip',
@@ -4789,7 +4791,7 @@ const server = http.createServer(async (req, res) => {
     // 页面里的 ?v= 改成静态资源时间戳，脚本一改、地址就变，浏览器必须重新取
     if (ext === '.html') data = Buffer.from(data.toString('utf8').replace(/(\?v=)[0-9A-Za-z._-]+/g, '$1' + ASSET_STAMP));
     if (RELEASE_EXT.has(ext)) headers['Cache-Control'] = 'no-cache, must-revalidate';
-    else if (ext === '.html') headers['Cache-Control'] = 'no-cache, must-revalidate';
+    else if (ext === '.html' || urlPath === '/robots.txt' || urlPath === '/sitemap.xml') headers['Cache-Control'] = 'no-cache, must-revalidate';
     else headers['Cache-Control'] = 'public, max-age=86400';
 
     // gzip：文本类资源压一遍后缓存起来，反复访问不再重复压缩
