@@ -13,7 +13,7 @@
   let ME = { user: '', guest: true, muteLeft: 0 };
   // 接口连不上时也有版块可点（名字走 i18n，接口回来会覆盖）
   const FALLBACK_BOARDS = [
-    { id: 'chat' }, { id: 'help' }, { id: 'score' }, { id: 'bug' }, { id: 'team' }
+    { id: 'chat' }, { id: 'help' }, { id: 'score' }, { id: 'team' }
   ];
   let BOARDS = FALLBACK_BOARDS.slice();
   let LIST = { threads: [], page: 1, pages: 1, total: 0 };

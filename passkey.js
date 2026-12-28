@@ -312,7 +312,7 @@ function createPasskey(opts) {
       if (!token) return sendJSON(res, 403, { ok: false, msg: '这个账号只能在授权设备上登录', key: 'officialGuard' });
       return sendJSON(res, 200, {
         ok: true, token, user: u, guest: false, muteLeft: muteLeftOf(u), method: 'passkey'
-      }, { 'Set-Cookie': authCookie(token) });
+      }, { 'Set-Cookie': authCookie(token, req) });
     } catch (e) {
       return sendJSON(res, 401, { ok: false, msg: '通行密钥登录失败：' + e.message, key: 'passkeyLoginFail' });
     }

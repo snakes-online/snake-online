@@ -43,7 +43,6 @@ const BOARDS = [
   { id: 'chat',  name: '综合讨论' },
   { id: 'help',  name: '玩法求助' },
   { id: 'score', name: '晒分数' },
-  { id: 'bug',   name: 'Bug 反馈' },
   { id: 'team',  name: '组队开黑' }
 ];
 const BOARD_IDS = new Set(BOARDS.map((b) => b.id));
@@ -427,6 +426,22 @@ module.exports = function createForum(ctx) {
     return sendJSON(res, 404, { ok: false, key: 'noRoute', msg: '没有这个接口' });
   }
 
+  // 把历史「Bug 反馈」版块的帖子整批取走（迁移到 bugs.snake-online.pc.ci 用）
+  // 取走后论坛不再保留这个版块的数据，后续启动不会重复迁移。
+  function extractBugThreads() {
+    if (!Array.isArray(db.threads)) return [];
+    const moved = db.threads.filter((t) => t && t.board === 'bug');
+    if (!moved.length) return [];
+    db.threads = db.threads.filter((t) => !t || t.board !== 'bug');
+    saveSoon();
+    return moved.map((t) => ({
+      id: t.id, title: t.title, body: t.body, u: t.u, at: t.at,
+      lastAt: t.lastAt || t.at, lastU: t.lastU || t.u,
+      likes: Array.isArray(t.likes) ? t.likes.slice() : [],
+      replies: Array.isArray(t.replies) ? t.replies.map((r) => ({ u: r.u, at: r.at, body: r.body })) : []
+    }));
+  }
+
   // —— 给云备份用：导出 / 导入（导入只在本地是空库或 force 时才生效） ——
   function dump() { return JSON.stringify(db); }
   function load(raw, force) {
@@ -444,5 +459,5 @@ module.exports = function createForum(ctx) {
     } catch (e) { console.warn('[forum] 恢复失败', e && e.message); return 0; }
   }
 
-  return { handle, serveUpload, BOARDS, dump, load };
+  return { handle, serveUpload, BOARDS, dump, load, extractBugThreads };
 };

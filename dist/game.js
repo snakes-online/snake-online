@@ -1779,8 +1779,37 @@ function redirectToCliAuthIfNeeded(){
   location.replace(prefix + '/cli-auth?cli=' + encodeURIComponent(cli));
   return true;
 }
+// 允许登录后跳回的站外地址：只认 bugs.* 子域名（Bug 追踪站），防止被拿去做开放重定向
+function safeNextUrl(){
+  let raw = '';
+  try { raw = new URLSearchParams(location.search).get('next') || ''; } catch (_) {}
+  if (!raw) return '';
+  try {
+    const u = new URL(raw, location.href);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    const h = u.hostname.toLowerCase();
+    const bugsHost = h.indexOf('bugs.') === 0 || h === 'bugs.localhost';
+    if (!bugsHost && u.origin !== location.origin) return '';
+    if (!bugsHost && u.pathname.indexOf('/play') === 0) return '';
+    return u.href;
+  } catch (_) { return ''; }
+}
+function redirectToNextIfNeeded(){
+  const next = safeNextUrl();
+  if (!next) return false;
+  // 先刷新一次令牌，让主站种下 .snake-online.pc.ci 的跨子域登录 Cookie 再跳过去
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (authToken) headers.Authorization = 'Bearer ' + authToken;
+    fetch(API_BASE + '/api/token', { method: 'POST', headers, credentials: 'include', body: '{}' })
+      .catch(() => {})
+      .finally(() => { location.replace(next); });
+  } catch (_) { location.replace(next); }
+  return true;
+}
 function enterLobby(){
   if (redirectToCliAuthIfNeeded()) return;
+  if (redirectToNextIfNeeded()) return;
   if (window.UiTheme && window.UiTheme.syncFromServer) window.UiTheme.syncFromServer();
   hcReset(); connectWs(); loadBag(); updateSoloBest(); }
 

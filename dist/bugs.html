@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script>if(location.protocol!=="file:"){var b=document.createElement("base");b.href="/";document.head.appendChild(b);}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-bugs="docTitle">Bug 追踪器 · 联机贪吃蛇</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261219g">
+<link rel="icon" type="image/png" href="favicon.png?v=20261219g">
+<link rel="stylesheet" href="style.css?v=20261227d">
+<script>
+try {
+  var _s = JSON.parse(localStorage.getItem('snakeSettings') || '{}');
+  if (_s.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+} catch (e) {}
+</script>
+<script src="ui-theme.js?v=20261227h"></script>
+<style>
+  :root { --b-max: 1040px; }
+  body { background: var(--bg); color: var(--text); }
+  a, a:visited { color: inherit; text-decoration: none; }
+  #bugsApp { min-height: 100vh; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+  .b-head { position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(60% 120% at 12% 0%, rgba(91,140,255,.20), transparent 70%),
+      radial-gradient(46% 100% at 92% 0%, rgba(139,92,246,.18), transparent 70%),
+      linear-gradient(180deg, rgba(17,23,42,.88), rgba(11,14,24,.55));
+  }
+  :root[data-theme="light"] .b-head { background:
+      radial-gradient(60% 120% at 12% 0%, rgba(91,140,255,.16), transparent 70%),
+      radial-gradient(46% 100% at 92% 0%, rgba(139,92,246,.12), transparent 70%),
+      linear-gradient(180deg, #f4f7ff, #edf2fb);
+  }
+  .b-nav { max-width: var(--b-max); margin: 0 auto; padding: 15px 20px; display: flex; align-items: center; gap: 14px; }
+  .b-brand { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+  .b-brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .b-brand-txt { display: flex; flex-direction: column; line-height: 1.15; }
+  .b-brand-txt b { font-size: 15px; letter-spacing: .2px; }
+  .b-brand-txt span { font-size: 11px; color: var(--muted); }
+  .b-navr { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .b-link, .b-gh { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--line);
+    border-radius: 9px; color: var(--muted); font-size: 12.5px; transition: .18s; white-space: nowrap; }
+  .b-link:hover, .b-gh:hover { color: var(--text); border-color: var(--accent); background: var(--panel2); }
+  .b-gh svg { width: 15px; height: 15px; fill: currentColor; }
+  .b-user { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .b-uname { color: var(--text); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-guest { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; }
+  .b-hero { max-width: var(--b-max); margin: 0 auto; padding: 38px 20px 34px; }
+  .b-kicker { font-size: 11px; letter-spacing: .16em; color: var(--accent-text, var(--accent)); font-weight: 700; margin-bottom: 9px; }
+  .b-hero h1 { margin: 0; font-size: clamp(28px, 4.4vw, 40px); line-height: 1.2; letter-spacing: -.5px; }
+  .b-hero p { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .b-search { margin-top: 22px; display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+  .b-searchbox { position: relative; flex: 1; min-width: 220px; display: flex; align-items: center; }
+  .b-searchbox .ic { position: absolute; left: 13px; color: var(--muted); font-size: 16px; pointer-events: none; }
+  .b-searchbox input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 14px 0 37px; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--panel-solid); color: var(--text); font-size: 14px; font-family: inherit; outline: none; }
+  .b-searchbox input:focus { border-color: var(--accent); box-shadow: var(--glow); }
+  .b-btn { border: 1px solid var(--line); background: var(--panel-solid); color: var(--text); border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit; transition: .16s; display: inline-flex; align-items: center; gap: 6px; }
+  .b-btn:hover { border-color: var(--accent); background: var(--panel2); }
+  .b-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .b-btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-grad-2, #7c5bff)); border: none;
+    color: var(--on-accent, #fff); font-weight: 700; }
+  .b-btn.report { background: linear-gradient(135deg, #2bd68a, #16a873); border: none; color: #fff; font-weight: 700; white-space: nowrap; }
+  .b-btn.report:hover { filter: brightness(1.06); }
+  .b-btn.small { padding: 6px 10px; font-size: 12px; }
+  .b-btn.sm { height: 44px; padding: 0 17px; font-size: 13.5px; }
+  .b-main { flex: 1; width: 100%; max-width: var(--b-max); margin: 0 auto; padding: 24px 20px 64px; box-sizing: border-box; }
+  .b-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .b-stat { border: 1px solid var(--line); background: var(--panel); border-radius: 13px; padding: 13px 15px; cursor: pointer; transition: .16s; text-align: left; font-family: inherit; color: var(--text); }
+  .b-stat:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .b-stat.on { border-color: var(--accent); background: var(--panel2); }
+  .b-stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .b-stat span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .b-stat .dotc { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .b-filterbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .b-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .b-tab { border: 1px solid var(--line); background: var(--panel-solid); color: var(--muted); border-radius: 99px;
+    padding: 6px 13px; font-size: 12.5px; cursor: pointer; font-family: inherit; transition: .16s; }
+  .b-tab:hover { color: var(--text); border-color: var(--accent); }
+  .b-tab.on { color: var(--accent-text, var(--accent)); border-color: var(--accent); background: var(--panel2); font-weight: 600; }
+  .b-filters { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .b-select { border: 1px solid var(--line); background: var(--panel-solid); color: var(--text); border-radius: 10px;
+    padding: 7px 10px; font-size: 12.5px; font-family: inherit; outline: none; max-width: 180px; }
+  .b-select:focus { border-color: var(--accent); }
+  .b-list { display: flex; flex-direction: column; gap: 9px; }
+  .b-row { display: flex; gap: 16px; align-items: stretch; border: 1px solid var(--line); background: var(--panel);
+    border-radius: 13px; padding: 14px 16px; transition: .16s; color: inherit; }
+  .b-row:hover { border-color: var(--accent); background: var(--panel2); transform: translateY(-1px); }
+  .b-row-main { flex: 1; min-width: 0; }
+  .b-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .b-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700;
+    color: var(--accent-text, var(--accent)); background: rgba(91,140,255,.12); border: 1px solid rgba(91,140,255,.25);
+    border-radius: 6px; padding: 2px 7px; letter-spacing: .02em; }
+  .b-key.big { font-size: 13px; padding: 4px 9px; }
+  .b-status { font-size: 11px; border-radius: 99px; padding: 2px 9px; border: 1px solid transparent; font-weight: 600; white-space: nowrap; }
+  .st-open { color: #ffb454; background: rgba(255,180,84,.12); border-color: rgba(255,180,84,.28); }
+  .st-confirmed { color: #6ab3ff; background: rgba(106,179,255,.12); border-color: rgba(106,179,255,.28); }
+  .st-in_progress { color: #b79cff; background: rgba(183,156,255,.12); border-color: rgba(183,156,255,.28); }
+  .st-resolved { color: #45d98d; background: rgba(69,217,141,.12); border-color: rgba(69,217,141,.28); }
+  .st-closed { color: #a0a9bd; background: rgba(160,169,189,.12); border-color: rgba(160,169,189,.24); }
+  .st-wontfix { color: #ff8585; background: rgba(255,133,133,.12); border-color: rgba(255,133,133,.28); }
+  .b-cat { font-size: 11px; color: var(--muted); }
+  .b-row-title { font-size: 15.5px; font-weight: 700; line-height: 1.45; word-break: break-word; }
+  .b-row-preview { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 1.55; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+  .b-row-meta { margin-top: 7px; display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 11.5px; }
+  .b-row-side { display: flex; gap: 14px; align-items: center; flex: 0 0 auto; }
+  .b-cell { text-align: center; min-width: 44px; }
+  .b-cell b { display: block; font-size: 15px; line-height: 1.2; color: var(--text); }
+  .b-cell span { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); }
+  .b-empty { border: 1px dashed var(--line); border-radius: 14px; padding: 54px 20px; text-align: center; color: var(--muted); }
+  .b-empty .em { font-size: 30px; margin-bottom: 8px; }
+  .b-empty p { margin: 0 0 14px; font-size: 13.5px; }
+  .b-pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 18px; color: var(--muted); font-size: 12.5px; }
+  .b-crumb { margin-bottom: 14px; }
+  .b-crumb a { font-size: 12.5px; color: var(--muted); }
+  .b-crumb a:hover { color: var(--accent); }
+  .b-issue { border: 1px solid var(--line); background: var(--panel-solid); border-radius: 16px; padding: 22px 24px; }
+  .b-issue-head h1 { margin: 12px 0 8px; font-size: clamp(20px, 2.8vw, 26px); line-height: 1.4; word-break: break-word; }
+  .b-issue-keyrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .b-issue-meta { color: var(--muted); font-size: 12.5px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .b-issue-meta b { color: var(--text); font-weight: 600; }
+  .b-vote-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .b-vote { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit; display: inline-flex; gap: 7px; align-items: center; }
+  .b-vote:hover { border-color: var(--accent); }
+  .b-vote.on { border-color: var(--accent); color: var(--accent-text, var(--accent)); background: rgba(91,140,255,.12); font-weight: 700; }
+  .b-status-note { color: var(--muted); font-size: 12px; }
+  .b-sec { margin-top: 22px; }
+  .b-sec h2, .b-comments h2 { font-size: 13px; color: var(--muted); font-weight: 700; letter-spacing: .04em; margin: 0 0 9px; }
+  .b-text { font-size: 14.5px; line-height: 1.85; white-space: pre-wrap; word-break: break-word; }
+  .b-text .b-img { display: block; max-width: 100%; max-height: 520px; margin: 10px 0; border-radius: 10px; border: 1px solid var(--line); }
+  .b-text .b-vid { display: block; width: 100%; max-height: 520px; margin: 10px 0; border-radius: 10px; background: #000; border: 1px solid var(--line); }
+  .b-env { font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+  .b-comments { margin-top: 22px; }
+  .b-comment { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 13px 15px; margin-bottom: 9px; }
+  .b-comment .cby { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 11.5px; margin-bottom: 7px; }
+  .b-comment .cby b { color: var(--text); font-size: 12.5px; }
+  .b-comment .ctext { font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+  .b-comment-box { margin-top: 14px; }
+  .b-comment-box textarea { width: 100%; box-sizing: border-box; min-height: 96px; resize: vertical; border: 1px solid var(--line);
+    background: var(--panel-solid); color: var(--text); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.7; font-family: inherit; outline: none; }
+  .b-comment-box textarea:focus { border-color: var(--accent); box-shadow: var(--glow); }
+  .b-comment-bar { display: flex; line-height: normal; align-items: center; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .b-comment-bar .sp { flex: 1; }
+  .b-login-tip { border: 1px dashed var(--line); border-radius: 12px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+  .b-admin-entry { margin-top: 26px; display: flex; justify-content: flex-end; }
+  .b-link-btn { background: none; border: none; color: var(--muted); font-size: 11.5px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-family: inherit; padding: 0; }
+  .b-link-btn:hover { color: var(--accent); }
+  .b-foot { border-top: 1px solid var(--line); padding: 18px 20px; text-align: center; color: var(--muted); font-size: 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .b-foot a:hover { color: var(--accent); }
+  .b-foot .dot { opacity: .5; }
+  .b-mask { position: fixed; inset: 0; background: rgba(4,7,16,.74); backdrop-filter: blur(4px); z-index: 300;
+    display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+  .b-dialog { width: 100%; max-width: 600px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; box-shadow: var(--shadow); margin: auto; box-sizing: border-box; }
+  .b-dialog-sm { max-width: 420px; }
+  .b-dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .b-dlg-head h3 { margin: 0; font-size: 17px; }
+  .b-x { border: none; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; padding: 4px 7px; border-radius: 8px; font-family: inherit; }
+  .b-x:hover { color: var(--text); background: var(--panel2); }
+  .b-label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; font-weight: 600; }
+  .b-input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--panel-solid); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; outline: none; }
+  .b-input:focus { border-color: var(--accent); box-shadow: var(--glow); }
+  .b-ta { min-height: 110px; resize: vertical; line-height: 1.7; }
+  .b-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .b-uptip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .b-upload { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; font-size: 12.5px; color: var(--text); }
+  .b-upload:hover { border-color: var(--accent); }
+  .b-hint { color: var(--muted); font-size: 11.5px; }
+  .b-upstate { color: var(--accent); font-size: 12px; }
+  .b-err { color: var(--danger, #ff6b6b); font-size: 12.5px; min-height: 17px; margin-top: 8px; }
+  .b-dlg-foot { display: flex; justify-content: flex-end; gap: 9px; margin-top: 14px; }
+  .b-toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); background: var(--panel-solid);
+    border: 1px solid var(--line); color: var(--text); padding: 9px 16px; border-radius: 99px; font-size: 13px;
+    z-index: 400; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 86vw; text-align: center; }
+  .b-toast.on { opacity: 1; }
+  @media (max-width: 760px) {
+    .b-nav { padding: 10px 16px; flex-wrap: wrap; gap: 8px 10px; }
+    .b-brand { flex: 0 0 auto; }
+    .b-brand img { width: 28px; height: 28px; }
+    .b-brand-txt b { white-space: nowrap; font-size: 14px; }
+    .b-brand-txt span { display: none; }
+    .b-navr { gap: 7px; flex-wrap: wrap; }
+    .b-link { display: none; }
+    .b-gh { padding: 0 9px; height: 30px; }
+    .b-gh span { display: none; }
+    .b-gh svg { width: 16px; height: 16px; }
+    .b-hero { padding: 22px 16px 22px; }
+    .b-hero h1 { font-size: 28px; }
+    .b-hero p { font-size: 13px; }
+    .b-search { margin-top: 16px; gap: 8px; }
+    .b-searchbox { flex: 1 1 100%; }
+    .b-searchbox input { height: 42px; }
+    #searchForm .b-btn.sm { flex: 1; justify-content: center; height: 42px; padding: 0 12px; }
+    .b-main { padding: 18px 16px 48px; }
+    .b-stats { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .b-filters { margin-left: 0; width: 100%; }
+    .b-select { flex: 1; max-width: none; }
+    .b-row { padding: 12px 13px; gap: 10px; }
+    .b-row-side { gap: 8px; flex-direction: column; justify-content: center; }
+    .b-issue { padding: 17px 16px; }
+    .b-two { grid-template-columns: 1fr; gap: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="bugsApp">
+  <header class="b-head">
+    <div class="b-nav">
+      <a class="b-brand" href="/">
+        <img src="/favicon-clean.png" alt="">
+        <span class="b-brand-txt"><b>Snake Online</b><span data-bugs="brandSub">Bug Tracker</span></span>
+      </a>
+      <div class="b-navr">
+        <a class="b-gh" href="https://github.com/snakes-online/snake-online" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <a class="b-link" href="https://snake-online.pc.ci/" data-bugs="home">游戏首页</a>
+        <select id="langSel" class="lang-sel" aria-label="Language"></select>
+        <div id="userBox" class="b-user"></div>
+      </div>
+    </div>
+    <div class="b-hero">
+      <div class="b-kicker" data-bugs="kicker">SNAKE ONLINE ISSUE TRACKER</div>
+      <h1 data-bugs="title">问题追踪器</h1>
+      <p data-bugs="sub">发现 Bug？在这里提交报告，追踪处理进度。</p>
+      <form id="searchForm" class="b-search" autocomplete="off">
+        <div class="b-searchbox">
+          <span class="ic" aria-hidden="true">⌕</span>
+          <input id="q" type="search" maxlength="60" data-bugs-ph="searchPh" placeholder="搜索编号、标题或内容…">
+        </div>
+        <button class="b-btn sm" type="submit" data-bugs="searchBtn">搜索</button>
+        <button class="b-btn report sm" type="button" id="newBtn">✚ <span data-bugs="reportBtn">提交 Bug</span></button>
+      </form>
+    </div>
+  </header>
+
+  <main class="b-main">
+    <section id="listView">
+      <div class="b-stats" id="stats"></div>
+      <div class="b-filterbar">
+        <div class="b-tabs" id="statusTabs"></div>
+        <div class="b-filters">
+          <select id="categorySel" class="b-select" aria-label="Category"></select>
+          <select id="sortSel" class="b-select" aria-label="Sort"></select>
+        </div>
+      </div>
+      <div id="issueList" class="b-list"></div>
+      <div id="pager" class="b-pager"></div>
+    </section>
+
+    <section id="detailView" class="hidden">
+      <div class="b-crumb"><a href="/" id="backList">← <span data-bugs="backList">返回问题列表</span></a></div>
+      <div id="detailBody"></div>
+    </section>
+  </main>
+
+  <footer class="b-foot">
+    <span>Snake Online Bug Tracker</span><span class="dot">·</span>
+    <a href="https://snake-online.pc.ci/" data-bugs="home">游戏首页</a><span class="dot">·</span>
+    <a href="https://github.com/snakes-online/snake-online" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+</div>
+
+<!-- 提交 Bug 弹层 -->
+<div class="b-mask hidden" id="newMask" role="dialog" aria-modal="true" aria-labelledby="newTitleEl">
+  <div class="b-dialog">
+    <div class="b-dlg-head">
+      <h3 id="newTitleEl" data-bugs="newTitle">提交 Bug</h3>
+      <button class="b-x" id="newClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <label class="b-label" data-bugs="fTitle">标题</label>
+    <input id="nTitle" class="b-input" maxlength="100" data-bugs-ph="fTitlePh" placeholder="一句话说明问题">
+    <div class="b-two">
+      <div>
+        <label class="b-label" data-bugs="fCategory">分类</label>
+        <select id="nCat" class="b-input"></select>
+      </div>
+      <div>
+        <label class="b-label" data-bugs="fEnv">环境</label>
+        <input id="nEnv" class="b-input" maxlength="400" data-bugs-ph="fEnvPh" placeholder="例如：Windows 11 / Chrome / 网页版">
+      </div>
+    </div>
+    <label class="b-label" data-bugs="fBody">问题描述</label>
+    <textarea id="nBody" class="b-input b-ta" maxlength="6000" data-bugs-ph="fBodyPh" placeholder="发生了什么？本来应该怎样？"></textarea>
+    <label class="b-label" data-bugs="fSteps">复现步骤</label>
+    <textarea id="nSteps" class="b-input b-ta" maxlength="4000" data-bugs-ph="fStepsPh" placeholder="1. 打开… 2. 点击… 3. 结果…"></textarea>
+    <div class="b-uptip">
+      <label class="b-upload"><input type="file" id="nFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden><span data-bugs="addImg">📎 添加截图</span></label>
+      <span class="b-hint" data-bugs="imgHint">也可以直接粘贴或拖入图片（最大 4 MB）</span>
+      <span id="nUpState" class="b-upstate"></span>
+    </div>
+    <div class="b-err" id="nErr"></div>
+    <div class="b-dlg-foot">
+      <button class="b-btn" id="newCancel" type="button" data-bugs="cancel">取消</button>
+      <button class="b-btn primary" id="newSend" type="button" data-bugs="submit">提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- 管理员弹层 -->
+<div class="b-mask hidden" id="adminMask" role="dialog" aria-modal="true">
+  <div class="b-dialog b-dialog-sm">
+    <div class="b-dlg-head">
+      <h3 data-bugs="adminTitle">管理员操作</h3>
+      <button class="b-x" id="adminClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div id="adminLoginBox">
+      <label class="b-label" data-bugs="adminPass">管理员密码</label>
+      <input id="adminPass" class="b-input" type="password" autocomplete="current-password">
+      <div class="b-err" id="adminErr"></div>
+      <div class="b-dlg-foot"><button class="b-btn primary" id="adminLoginBtn" type="button" data-bugs="adminLogin">解锁</button></div>
+    </div>
+    <div id="adminActionBox" class="hidden">
+      <p class="b-hint" id="adminIssueKey"></p>
+      <label class="b-label" data-bugs="adminStatus">修改状态</label>
+      <select id="adminStatusSel" class="b-input"></select>
+      <div class="b-err" id="adminErr2"></div>
+      <div class="b-dlg-foot">
+        <button class="b-btn" id="adminCancelBtn" type="button" data-bugs="cancel">取消</button>
+        <button class="b-btn primary" id="adminApplyBtn" type="button" data-bugs="adminApply">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="b-toast" id="bToast"></div>
+
+<script src="i18n.js?v=20261209d"></script>
+<script src="bugs.js?v=20261228a"></script>
+</body>
+</html>

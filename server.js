@@ -555,6 +555,7 @@ async function cloudRestore(){
     if (plain.friends && (!fs.existsSync(FRIENDS_FILE) || force)){ fs.writeFileSync(FRIENDS_FILE, plain.friends); loadSocial(); }
     if (plain.banned && (!fs.existsSync(BANNED_FILE) || force)){ fs.writeFileSync(BANNED_FILE, plain.banned); loadBanned(); }
     if (plain.forum && typeof forum.load === 'function'){ forum.load(plain.forum, force); }
+    if (plain.bugs && typeof bugs.load === 'function'){ bugs.load(plain.bugs, force); }
     if (plain.groups && (!fs.existsSync(GROUPS_FILE) || force)){ fs.writeFileSync(GROUPS_FILE, plain.groups); loadGroups(); }
     if (plain.tokens && (tokens.size === 0 || force)){
       try {
@@ -672,6 +673,7 @@ function cloudBackup(){
         friends: fs.existsSync(FRIENDS_FILE) ? fs.readFileSync(FRIENDS_FILE, 'utf8') : null,
         banned: fs.existsSync(BANNED_FILE) ? fs.readFileSync(BANNED_FILE, 'utf8') : null,
         forum: (typeof forum !== 'undefined' && forum.dump) ? forum.dump() : null,
+        bugs: (typeof bugs !== 'undefined' && bugs.dump) ? bugs.dump() : null,
         groups: fs.existsSync(GROUPS_FILE) ? fs.readFileSync(GROUPS_FILE, 'utf8') : null,
         tokens: JSON.stringify([...tokens.entries()].filter(([,u])=>accounts.has(u)||u===OFFICIAL_NAME).map(([t,u])=>[t,u,tokenTs.get(t)||0]))
       }, null, 0);
@@ -1260,7 +1262,7 @@ async function handleOauth(req, res, urlPath){
     const token = newToken(t.user, req);
 
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
-    return sendJSON(res, 200, { ok:true, token, user:t.user, muteLeft: muteLeftOf(t.user) }, { 'Set-Cookie': authCookie(token) });
+    return sendJSON(res, 200, { ok:true, token, user:t.user, muteLeft: muteLeftOf(t.user) }, { 'Set-Cookie': authCookie(token, req) });
   }
 
   const m = urlPath.match(/^\/api\/oauth\/([a-z]+)\/(start|callback)$/);
@@ -2138,11 +2140,20 @@ function parseCookies(req){
   });
   return out;
 }
-function authCookie(token){
-  return AUTH_COOKIE + '=' + encodeURIComponent(token) +
-    '; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=' + AUTH_COOKIE_AGE;
+function authCookieDomain(req){
+  try {
+    const host = String((req && req.headers && req.headers.host) || '').split(':')[0].toLowerCase();
+    if (host === 'snake-online.pc.ci' || host.endsWith('.snake-online.pc.ci')) return '; Domain=snake-online.pc.ci';
+  } catch (e) {}
+  return '';
 }
-const AUTH_COOKIE_CLEAR = AUTH_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0';
+function authCookie(token, req){
+  return AUTH_COOKIE + '=' + encodeURIComponent(token) +
+    '; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=' + AUTH_COOKIE_AGE + authCookieDomain(req);
+}
+function authCookieClear(req){
+  return AUTH_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0' + authCookieDomain(req);
+}
 
 function authFromReq(req){
   // 优先 Cookie；旧客户端没有 Cookie，继续认 Authorization
@@ -2271,6 +2282,20 @@ const forum = require('./forum.js')({
   onUpload: (name) => { mirrorUpload(name); },
   getUpload: (name) => fetchUpload(name)
 });
+// Bug 追踪站：编号 SN-1 起，数据存 data/bugs.json
+const bugs = require('./bugs.js')({
+  dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
+  hasBannedWord, muteLeftOf, isOfficial, isAdmin,
+  onSave: () => cloudBackup()
+});
+function migrateForumBugThreads(){
+  try {
+    const moved = forum.extractBugThreads();
+    if (!moved.length) return;
+    const n = bugs.importLegacyThreads(moved);
+    console.log('  [bugs] 已从论坛导入 ' + n + ' 条历史 Bug 反馈');
+  } catch (e) { console.warn('[bugs] 迁移论坛 Bug 反馈失败', e && e.message); }
+}
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
 const BLOCK_LEVELS = new Set(['BLOCK', 'REJECT', 'HIGH']);
 
@@ -2821,6 +2846,9 @@ async function handleApi(req, res, urlPath){
   if (urlPath.startsWith('/api/ui/')) return uiTheme.handle(req, res, urlPath);
   // 论坛
   if (urlPath.startsWith('/api/forum/')) return forum.handle(req, res, urlPath);
+  // Bug 追踪站：上传先复用论坛的图片/视频上传接口
+  if (urlPath === '/api/bugs/upload') return forum.handle(req, res, '/api/forum/upload');
+  if (urlPath.startsWith('/api/bugs/')) return bugs.handle(req, res, urlPath);
 
   // 图片验证码：返回 {id, svg}，注册时把 id 和填的字一起提交
   if (req.method === 'GET' && urlPath === '/api/captcha'){
@@ -2939,7 +2967,7 @@ async function handleApi(req, res, urlPath){
     }
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
-    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token)});
+    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token, req)});
   }
   if (req.method === 'POST' && urlPath === '/api/register'){
     const body = await readBody(req);
@@ -2980,7 +3008,7 @@ async function handleApi(req, res, urlPath){
     // 直接发 token，注册后不用再登一次（hCaptcha 票据是一次性的）
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
-    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:0}, {'Set-Cookie': authCookie(token)});
+    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:0}, {'Set-Cookie': authCookie(token, req)});
   }
   if (req.method === 'POST' && urlPath === '/api/login'){
     const body = await readBody(req);
@@ -3026,7 +3054,7 @@ async function handleApi(req, res, urlPath){
     }
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
-    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token)});
+    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token, req)});
   }
   // 官方账号第二步：一次性票据 + 邮箱验证码 → 换令牌
   if (req.method === 'POST' && urlPath === '/api/official/code'){
@@ -3059,7 +3087,7 @@ async function handleApi(req, res, urlPath){
       return sendJSON(res, 200, {ok:false, needTotp:true, ticket:tt, msg:'请输入验证器 App 中的 6 位验证码', key:'needTotp'});
     }
     const token = newToken(rec.user, req, true);
-    return sendJSON(res, 200, {ok:true, token, user:rec.user, muteLeft: muteLeftOf(rec.user)}, {'Set-Cookie': authCookie(token)});
+    return sendJSON(res, 200, {ok:true, token, user:rec.user, muteLeft: muteLeftOf(rec.user)}, {'Set-Cookie': authCookie(token, req)});
   }
 
   // 游客试玩：不注册、不写文件，拿一个临时身份进大厅
@@ -3070,7 +3098,7 @@ async function handleApi(req, res, urlPath){
     if (CLUSTER) { try { CLUSTER.rememberGuest(u); } catch {} }
     guestSeen.set(u, Date.now());
     const token = newToken(u, req);
-    return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token)});
+    return sendJSON(res, 200, {ok:true, token, user:u, guest:true, muteLeft:0}, {'Set-Cookie': authCookie(token, req)});
   }
 
   // ===== CLI 浏览器授权登录（终端里画不了人机验证，改在网页里登录后授权给 CLI） =====
@@ -3189,7 +3217,7 @@ async function handleApi(req, res, urlPath){
       if (CLUSTER) { try { CLUSTER.forgetToken(tok); } catch {} }
       saveTokens(); cloudBackup();
     }
-    return sendJSON(res, 200, {ok:true}, {'Set-Cookie': AUTH_COOKIE_CLEAR});
+    return sendJSON(res, 200, {ok:true}, {'Set-Cookie': authCookieClear(req)});
   }
   // 注销账号：需 token + 密码确认，删除账号/排行榜/所有登录态
   if (req.method === 'POST' && urlPath === '/api/delete-account'){
@@ -3213,7 +3241,7 @@ async function handleApi(req, res, urlPath){
       if (CLUSTER) { try { CLUSTER.forgetToken(t); } catch {} }
     }
     saveTokens(); cloudBackup();
-    return sendJSON(res, 200, {ok:true}, {'Set-Cookie': AUTH_COOKIE_CLEAR});
+    return sendJSON(res, 200, {ok:true}, {'Set-Cookie': authCookieClear(req)});
   }
   // 设置 / 清空头像（只收小图，前端已经缩到 128px）
   if (req.method === 'POST' && urlPath === '/api/avatar'){
@@ -3349,7 +3377,7 @@ async function handleApi(req, res, urlPath){
     totpTickets.delete(ticket);
     const token = newToken(rec.u, req, !!rec.force);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
-    return sendJSON(res, 200, {ok:true, token, user:rec.u, muteLeft: muteLeftOf(rec.u)}, {'Set-Cookie': authCookie(token)});
+    return sendJSON(res, 200, {ok:true, token, user:rec.u, muteLeft: muteLeftOf(rec.u)}, {'Set-Cookie': authCookie(token, req)});
   }
   // 离线单人模式（本地跑）结算：只计入年度报告，不进排行榜/不加经验
   if (req.method === 'POST' && urlPath === '/api/solo/round'){
@@ -3489,7 +3517,7 @@ async function handleApi(req, res, urlPath){
     if (!u) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, {ok:false,msg:'官方账号只能在授权设备上登录', key:'officialGuard'});
-    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:muteLeftOf(u), guest:isGuest(u)}, {'Set-Cookie': authCookie(token)});
+    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:muteLeftOf(u), guest:isGuest(u)}, {'Set-Cookie': authCookie(token, req)});
   }
   if (req.method === 'GET' && urlPath === '/api/stats'){
     return sendJSON(res, 200, { ok:true, accounts: accounts.size, leaderboard: leaderboard.length, guests: guests.size });
@@ -4623,6 +4651,12 @@ const RELEASE_ASSET = {
 };
 const LEGACY_RELEASE = new Set(['SnakeOnline-win64.zip','贪吃蛇.dmg','贪吃蛇-unsigned.ipa','贪吃蛇-win64.zip','贪吃蛇.apk','贪吃蛇.deb','联机贪吃蛇.sb3','snake-online.dmg','snake-online-unsigned.ipa','snake-online-win64.zip','snake-online.apk','snake-online.deb','snake-online.sb3']);
 
+const BUGS_PUBLIC_ORIGIN = (process.env.BUGS_PUBLIC_ORIGIN || 'https://bugs.snake-online.pc.ci').replace(/\/+$/, '');
+function isBugsHost(req){
+  const host = String((req && req.headers && req.headers.host) || '').split(':')[0].toLowerCase();
+  return host === 'bugs' || host.indexOf('bugs.') === 0;
+}
+
 const server = http.createServer(async (req, res) => {
   let urlPath;
   try { urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname); }
@@ -4665,6 +4699,14 @@ const server = http.createServer(async (req, res) => {
     urlPath = rest ? ('/' + rest.replace(/^\/+/, '')) : '/';
   }
 
+  // bugs.snake-online.pc.ci 子域名：/、/browse/SN-1 都交给 Bug 追踪站页面
+  if (isBugsHost(req)){
+    if (urlPath === '/' || urlPath === '/new' || urlPath === '/browse' || urlPath.indexOf('/browse/') === 0 || /^\/SN-\d+\/?$/i.test(urlPath)) urlPath = '/bugs.html';
+  } else if (urlPath === '/bugs' || urlPath === '/bugs/' || urlPath.indexOf('/bugs/') === 0){
+    const rest = urlPath === '/bugs' || urlPath === '/bugs/' ? '/' : urlPath.slice('/bugs'.length);
+    res.writeHead(302, { Location: BUGS_PUBLIC_ORIGIN + rest, 'Cache-Control': 'no-cache' });
+    return res.end();
+  }
   if (urlPath === '/' || urlPath === '/download' || urlPath === '/download/') urlPath = '/index.html';
   // 维护期间所有新打开的页面（含旧入口和后续路径式路由）直接返回维护页；状态页/后台页面除外
   const mInfo = maintenanceInfo();
@@ -4841,6 +4883,10 @@ function reloadAllData(){
     const f = path.join(DATA_DIR, 'forum.json');
     if (fs.existsSync(f)) forum.load(JSON.parse(fs.readFileSync(f, 'utf8')), true);
   } catch {}
+  try {
+    const f = path.join(DATA_DIR, 'bugs.json');
+    if (fs.existsSync(f)) bugs.load(JSON.parse(fs.readFileSync(f, 'utf8')), true);
+  } catch {}
 }
 function restoreSession(tokMap, guestList){
   try {
@@ -4877,6 +4923,7 @@ try { loadTokens(); } catch {}
 cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).then(function(){
   setInterval(syncJsonSnapshot, JSON_SYNC_GAP).unref();
 }).finally(async () => {
+  migrateForumBugThreads(); // 论坛旧「Bug 反馈」帖子一次性迁到 Bug 追踪站
   ensureOfficialScore();   // 官方号不参与排行榜
   applyCleanupList();      // 一次性清掉早期测试账号（不拉黑）
   if (process.env.REDIS_URL){
