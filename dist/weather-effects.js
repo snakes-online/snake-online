@@ -72,6 +72,7 @@
   var mode = 'clear';
   var effectKey = 'weatherEffectClear';
   var weatherText = '';
+  var weatherCondKey = '';
   var tempValue = null;
   var refreshTimer = 0;
   var enabled = false;
@@ -531,7 +532,8 @@
     mode = m.mode;
     effectKey = m.effect;
     tempValue = Math.round(temp);
-    weatherText = tr(conditionKey(code));
+    weatherCondKey = conditionKey(code);
+    weatherText = tr(weatherCondKey);
     spawnParticles();
     sayStatus(tr('weatherFxNow', { weather: weatherText, temp: tempValue, effect: tr(effectKey) }));
   }
@@ -631,19 +633,26 @@
     btn.addEventListener('click', function () { setEnabled(!enabled, true); });
   }
 
+  function refreshTexts() {
+    syncToggle();
+    if (!enabled) {
+      sayStatus(tr('weatherFxTip'));
+    } else if (weatherCondKey && tempValue != null) {
+      weatherText = tr(weatherCondKey);
+      sayStatus(tr('weatherFxNow', { weather: weatherText, temp: tempValue, effect: tr(effectKey) }));
+    }
+  }
+
   function init() {
     var btn = toggleEl();
     if (!btn) { setTimeout(init, 400); return; }
     bindToggle(btn);
     var s = loadSettings();
     if (s.weatherFx) setEnabled(true, false);
-    else { syncToggle(); sayStatus(tr('weatherFxTip')); }
-    // 语言后加载完成后刷新一次按钮文字
-    setTimeout(function () {
-      if (!enabled) syncToggle();
-      if (!enabled) sayStatus(tr('weatherFxTip'));
-      else if (weatherText && tempValue != null) sayStatus(tr('weatherFxNow', { weather: weatherText, temp: tempValue, effect: tr(effectKey) }));
-    }, 600);
+    else refreshTexts();
+    // 语言补丁/切换后刷新动态文案（按钮和天气状态）
+    window.addEventListener('snakelangchange', function () { setTimeout(refreshTexts, 0); });
+    setTimeout(refreshTexts, 600);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
