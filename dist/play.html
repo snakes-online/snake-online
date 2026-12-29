@@ -403,6 +403,14 @@ body:not(.solo-local) #pauseBtn{display:none !important}
         </div>
       </div>
 
+      <div class="set-group" id="weatherFxGroup">
+        <label data-i18n="weatherFxTitle">🌦 天气特效</label>
+        <div class="set-row">
+          <button type="button" class="speed-btn theme-btn weather-toggle-btn" id="weatherFxToggle" aria-pressed="false">关闭</button>
+        </div>
+        <p id="weatherFxStatus" class="set-tip">开启后根据所在位置的实时天气显示雨滴、飘雪、热浪、雾等特效；需要位置权限</p>
+      </div>
+
       <div class="set-group">
         <label data-i18n="langLabel">界面语言</label>
         <div class="set-row">
@@ -657,6 +665,7 @@ body:not(.solo-local) #pauseBtn{display:none !important}
   <script src="festive.js?v=20261218a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>
+<script src="weather-effects.js?v=20261229a"></script>
   <!-- Cookie 提示条：只问一次，选择记在本地 -->
   <div id="cookieBar" class="cookie-bar hidden">
     <div class="cookie-text" data-i18n="cookie_notice">我们用 Cookie 记住你的登录状态和语言偏好，不用于广告。</div>

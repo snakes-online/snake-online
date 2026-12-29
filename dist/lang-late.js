@@ -1549,3 +1549,87 @@
   }
   if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
 })();
+
+/* 补丁 21：天气特效 */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      weatherFxTitle:'🌦 Weather effects',
+      weatherFxTip:'Show rain, snow, heat waves, fog and other effects based on your local weather; needs location permission',
+      weatherFxOff:'Off', weatherFxOn:'On',
+      weatherFxLocating:'Locating…', weatherFxLoading:'Fetching weather…',
+      weatherFxLocErr:'Could not get your location. Check location permission',
+      weatherFxNetErr:'Weather fetch failed. Try again later',
+      weatherFxNow:'Now: {weather} {temp}°C · {effect}',
+      weatherClear:'Clear', weatherPartly:'Partly cloudy', weatherOvercast:'Overcast', weatherFog:'Fog',
+      weatherDrizzle:'Drizzle', weatherRain:'Rain', weatherSnow:'Snow', weatherShowers:'Showers', weatherThunder:'Thunderstorm',
+      weatherEffectClear:'Sun motes', weatherEffectNight:'Night stars', weatherEffectCloud:'Cloud shadows',
+      weatherEffectRain:'Sliding raindrops', weatherEffectThunder:'Thunderstorm', weatherEffectSnow:'Snowfall',
+      weatherEffectFog:'Rolling fog', weatherEffectHeat:'Melting heat', weatherEffectWind:'Wind and leaves', weatherEffectFrost:'Frost'
+    },
+    'zh-CN': {
+      weatherFxTitle:'🌦 天气特效',
+      weatherFxTip:'开启后根据所在位置的实时天气显示雨滴、飘雪、热浪、雾等特效；需要位置权限',
+      weatherFxOff:'关闭', weatherFxOn:'已开启',
+      weatherFxLocating:'正在定位…', weatherFxLoading:'正在获取天气…',
+      weatherFxLocErr:'无法获取位置，请检查定位权限',
+      weatherFxNetErr:'天气获取失败，请稍后再试',
+      weatherFxNow:'当前：{weather} {temp}°C · {effect}',
+      weatherClear:'晴', weatherPartly:'多云', weatherOvercast:'阴', weatherFog:'雾',
+      weatherDrizzle:'小雨', weatherRain:'雨', weatherSnow:'雪', weatherShowers:'阵雨', weatherThunder:'雷雨',
+      weatherEffectClear:'阳光微粒', weatherEffectNight:'夜星', weatherEffectCloud:'云影',
+      weatherEffectRain:'雨滴滑走', weatherEffectThunder:'雷雨', weatherEffectSnow:'飘雪',
+      weatherEffectFog:'雾气流动', weatherEffectHeat:'热化', weatherEffectWind:'风吹落叶', weatherEffectFrost:'结霜'
+    },
+    'zh-TW': {
+      weatherFxTitle:'🌦 天氣特效',
+      weatherFxTip:'開啟後依所在位置的即時天氣顯示雨滴、飄雪、熱浪、霧等特效；需要位置權限',
+      weatherFxOff:'關閉', weatherFxOn:'已開啟',
+      weatherFxLocating:'正在定位…', weatherFxLoading:'正在取得天氣…',
+      weatherFxLocErr:'無法取得位置，請檢查定位權限',
+      weatherFxNetErr:'天氣取得失敗，請稍後再試',
+      weatherFxNow:'目前：{weather} {temp}°C · {effect}',
+      weatherClear:'晴', weatherPartly:'多雲', weatherOvercast:'陰', weatherFog:'霧',
+      weatherDrizzle:'小雨', weatherRain:'雨', weatherSnow:'雪', weatherShowers:'陣雨', weatherThunder:'雷雨',
+      weatherEffectClear:'陽光微粒', weatherEffectNight:'夜星', weatherEffectCloud:'雲影',
+      weatherEffectRain:'雨滴滑落', weatherEffectThunder:'雷雨', weatherEffectSnow:'飄雪',
+      weatherEffectFog:'霧氣流動', weatherEffectHeat:'熱化', weatherEffectWind:'風吹落葉', weatherEffectFrost:'結霜'
+    },
+    'ja': {
+      weatherFxTitle:'🌦 天気エフェクト',
+      weatherFxTip:'現在地のリアルタイム天気に合わせて雨・雪・熱波・霧などの演出を表示します（位置情報の許可が必要）',
+      weatherFxOff:'オフ', weatherFxOn:'オン',
+      weatherFxLocating:'位置情報を取得中…', weatherFxLoading:'天気を取得中…',
+      weatherFxLocErr:'位置情報を取得できません。権限を確認してください',
+      weatherFxNetErr:'天気の取得に失敗しました。あとで再試行してください',
+      weatherFxNow:'現在：{weather} {temp}°C · {effect}',
+      weatherClear:'晴れ', weatherPartly:'晴れ時々曇り', weatherOvercast:'曇り', weatherFog:'霧',
+      weatherDrizzle:'霧雨', weatherRain:'雨', weatherSnow:'雪', weatherShowers:'にわか雨', weatherThunder:'雷雨',
+      weatherEffectClear:'陽だまり', weatherEffectNight:'夜空の星', weatherEffectCloud:'雲影',
+      weatherEffectRain:'雨粒', weatherEffectThunder:'雷雨', weatherEffectSnow:'降雪',
+      weatherEffectFog:'流れる霧', weatherEffectHeat:'熱波', weatherEffectWind:'風と落ち葉', weatherEffectFrost:'霜'
+    },
+    'ko': {
+      weatherFxTitle:'🌦 날씨 효과',
+      weatherFxTip:'현재 위치의 실시간 날씨에 따라 비·눈·열파·안개 등의 효과를 표시합니다(위치 권한 필요)',
+      weatherFxOff:'끄기', weatherFxOn:'켜짐',
+      weatherFxLocating:'위치 확인 중…', weatherFxLoading:'날씨 불러오는 중…',
+      weatherFxLocErr:'위치를 가져올 수 없습니다. 위치 권한을 확인하세요',
+      weatherFxNetErr:'날씨를 불러오지 못했습니다. 잠시 후 다시 시도하세요',
+      weatherFxNow:'현재: {weather} {temp}°C · {effect}',
+      weatherClear:'맑음', weatherPartly:'구름 조금', weatherOvercast:'흐림', weatherFog:'안개',
+      weatherDrizzle:'이슬비', weatherRain:'비', weatherSnow:'눈', weatherShowers:'소나기', weatherThunder:'뇌우',
+      weatherEffectClear:'햇살 입자', weatherEffectNight:'밤하늘 별', weatherEffectCloud:'구름 그림자',
+      weatherEffectRain:'빗방울', weatherEffectThunder:'뇌우', weatherEffectSnow:'눈',
+      weatherEffectFog:'흐르는 안개', weatherEffectHeat:'열파', weatherEffectWind:'바람과 낙엽', weatherEffectFrost:'서리'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();
