@@ -3154,7 +3154,9 @@ async function handleApi(req, res, urlPath){
     const u = (cookieTok && tokenUser(cookieTok)) || authFromReq(req);
     if (!u) return sendJSON(res, 401, {ok:false, msg:'请先在本页登录'});
     if (!rec.approved){
-      const tok = newToken(u, req);
+      // 官方账号在网页端已经通过邮箱验证码 / 可信设备门禁登录，授权 CLI 时不再重复限制 IP，
+      // 否则官方账号在浏览器里登录成功后会被这里挡住。
+      const tok = newToken(u, req, u === OFFICIAL_NAME);
       if (!tok) return sendJSON(res, 403, {ok:false, msg:'这个账号不能授权 CLI 登录'});
       rec.token = tok;
       rec.user = u;
