@@ -101,7 +101,6 @@ main{position:relative;z-index:3;min-height:calc(100vh - 86px);display:flex;alig
 .ny-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid rgba(122,162,255,.17);
   background:rgba(10,15,31,.55);font-size:12px;color:#aebde0;line-height:1.2}
 .ny-chip b{color:#dce8ff;font-weight:800}
-.ny-terminal{margin:22px auto 0;font-family:"SnakeArcade","SFMono-Regular",Consolas,monospace;font-size:12px;letter-spacing:.06em;color:var(--dim);opacity:.9}
 .ny-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:28px}
 .ny-btn{display:inline-flex;align-items:center;justify-content:center;min-width:132px;height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:800;transition:transform .16s ease,filter .16s ease,border-color .16s ease}
 .ny-btn:hover{transform:translateY(-2px)}
@@ -181,8 +180,6 @@ main{position:relative;z-index:3;min-height:calc(100vh - 86px);display:flex;alig
       <span class="ny-chip">🕒 <span id="nyNow">—</span></span>
     </div>
 
-    <div class="ny-terminal" id="nyTerminal">killall 2026year · open 2027year</div>
-
     <div class="ny-actions">
       <a class="ny-btn primary" href="/play/login" data-i18n="newyearPlayNow">进入游戏</a>
       <a class="ny-btn ghost" href="/" data-i18n="newyearBackHome">返回首页</a>
@@ -230,7 +227,7 @@ main{position:relative;z-index:3;min-height:calc(100vh - 86px);display:flex;alig
   var els = {
     heading: $('nyHeading'), subtitle: $('nySubtitle'),
     days: $('nyDays'), hour: $('nyHour'), minute: $('nyMinute'), second: $('nySecond'), milli: $('nyMilli'),
-    zoneNote: $('nyZoneNote'), now: $('nyNow'), terminal: $('nyTerminal')
+    zoneNote: $('nyZoneNote'), now: $('nyNow')
   };
 
   var info = null, infoAt = 0, staticSig = '', lastSecond = -1, lastNowAt = 0;
@@ -250,7 +247,6 @@ main{position:relative;z-index:3;min-height:calc(100vh - 86px);display:flex;alig
     card.classList.toggle('is-arrived', !!info.arrived);
     els.heading.textContent = info.arrived ? tr('newyearArrivedTitle', { year: y }) : tr('newyearHeading', { year: y });
     els.subtitle.textContent = info.arrived ? tr('newyearArrivedSub') : tr('newyearSubtitle', { prev: y - 1, year: y });
-    els.terminal.textContent = 'killall ' + (y - 1) + 'year · open ' + y + 'year';
     var hasT = typeof window.t === 'function';
     var prefix = hasT ? window.t('newyearDaysPrefix') : tr('newyearDaysPrefix');
     var unit = hasT ? window.t('newyearDaysUnit') : tr('newyearDaysUnit');
