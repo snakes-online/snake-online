@@ -411,6 +411,14 @@ body:not(.solo-local) #pauseBtn{display:none !important}
         <p id="weatherFxStatus" class="set-tip">开启后根据所在位置的实时天气显示雨滴、飘雪、热浪、雾等特效；需要位置权限</p>
       </div>
 
+      <div class="set-group" id="earthFontGroup">
+        <label data-i18n="earthFontTitle">🌍 地球字体</label>
+        <div class="set-row">
+          <button type="button" class="speed-btn theme-btn earth-toggle-btn" id="earthFontToggle" aria-pressed="false">关闭</button>
+        </div>
+        <p id="earthFontStatus" class="set-tip">开启后全站文字变为卫星地貌地球字体（含中文、数字和符号）</p>
+      </div>
+
       <div class="set-group">
         <label data-i18n="langLabel">界面语言</label>
         <div class="set-row">
@@ -651,7 +659,7 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
 <script src="i18n.js?v=20261224a"></script>
-<script src="lang-late.js?v=20261227c"></script>
+<script src="lang-late.js?v=20261230a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261222a"></script>
 <script src="pai-table.js?v=20261215a"></script>
@@ -666,6 +674,7 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>
 <script src="weather-effects.js?v=20261229b"></script>
+<script src="earth-font.js?v=20261230a"></script>
   <!-- Cookie 提示条：只问一次，选择记在本地 -->
   <div id="cookieBar" class="cookie-bar hidden">
     <div class="cookie-text" data-i18n="cookie_notice">我们用 Cookie 记住你的登录状态和语言偏好，不用于广告。</div>

@@ -1633,3 +1633,52 @@
   }
   if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
 })();
+
+/* 补丁 22：地球字体（Earth Nova） */
+(function(){
+  'use strict';
+  var L = {
+    'en': {
+      earthFontTitle:'🌍 Earth font',
+      earthFontTip:'Turn all text into the satellite-terrain Earth font (Chinese, numbers and symbols included)',
+      earthFontOff:'Off', earthFontOn:'On',
+      earthFontLoading:'Loading font…', earthFontReady:'On: Chinese, numbers and symbols now use the Earth font',
+      earthFontFail:'Font failed to load, using system font instead'
+    },
+    'zh-CN': {
+      earthFontTitle:'🌍 地球字体',
+      earthFontTip:'开启后全站文字变为卫星地貌地球字体（含中文、数字和符号）',
+      earthFontOff:'关闭', earthFontOn:'已开启',
+      earthFontLoading:'正在加载字体…', earthFontReady:'已开启：中文、数字和符号均已切换为地球字体',
+      earthFontFail:'字体加载失败，已回退系统字体'
+    },
+    'zh-TW': {
+      earthFontTitle:'🌍 地球字體',
+      earthFontTip:'開啟後全站文字變為衛星地貌地球字體（含中文、數字和符號）',
+      earthFontOff:'關閉', earthFontOn:'已開啟',
+      earthFontLoading:'正在載入字體…', earthFontReady:'已開啟：中文、數字和符號皆已切換為地球字體',
+      earthFontFail:'字體載入失敗，已回退系統字體'
+    },
+    'ja': {
+      earthFontTitle:'🌍 アースフォント',
+      earthFontTip:'オンにすると、全テキストが衛星地形のアースフォントになります（中国語・数字・記号を含む）',
+      earthFontOff:'オフ', earthFontOn:'オン',
+      earthFontLoading:'フォントを読み込み中…', earthFontReady:'オン：中国語・数字・記号もアースフォントになりました',
+      earthFontFail:'フォントの読み込みに失敗しました。システムフォントを使用します'
+    },
+    'ko': {
+      earthFontTitle:'🌍 지구 폰트',
+      earthFontTip:'켜면 모든 텍스트가 위성 지형 지구 폰트로 바뀝니다(중국어·숫자·기호 포함)',
+      earthFontOff:'끄기', earthFontOn:'켜짐',
+      earthFontLoading:'폰트 불러오는 중…', earthFontReady:'켜짐: 중국어·숫자·기호도 지구 폰트를 사용합니다',
+      earthFontFail:'폰트를 불러오지 못해 시스템 폰트로 대체했습니다'
+    }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var code in L){
+    if (!Object.prototype.hasOwnProperty.call(L, code)) continue;
+    var d = T[code] || (T[code] = {});
+    for (var k in L[code]) d[k] = L[code][k];
+  }
+  if (window.applyI18n && document.readyState !== 'loading'){ try { window.applyI18n(document); } catch (e) {} }
+})();
