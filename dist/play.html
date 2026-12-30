@@ -52,6 +52,11 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 .annual-lobby-banner .alb-sub{font-size:12px;color:var(--muted);line-height:1.4}
 .annual-lobby-banner .alb-go{flex:none;padding:7px 12px;border-radius:99px;background:linear-gradient(135deg,var(--accent),var(--accent-grad-2,var(--accent-2)));color:var(--on-accent,#fff);font-size:12px;font-weight:800;white-space:nowrap}
 @media (max-width:520px){.annual-lobby-banner{padding:11px 12px;gap:8px}.annual-lobby-banner .alb-sub{display:none}.annual-lobby-banner .alb-go{padding:6px 10px;font-size:11px}}
+[data-newyear-entry][hidden]{display:none!important}
+.annual-lobby-banner.newyear-lobby-banner{border-color:rgba(255,209,102,.35);background:linear-gradient(135deg,rgba(255,209,102,.16),var(--panel) 56%,rgba(255,81,104,.14))}
+.annual-lobby-banner.newyear-lobby-banner .alb-go{background:linear-gradient(135deg,#ffb84d,#ff5168);color:#fff}
+.annual-lobby-banner.newyear-lobby-banner .alb-kicker{color:#ffcf70}
+.newyear-lobby-banner[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -227,6 +232,14 @@ body:not(.solo-local) #pauseBtn{display:none !important}
           <span class="alb-sub" data-i18n="annualBannerSub">看看今年吃了多少果子、最高分和年度称号</span>
         </span>
         <span class="alb-go"><span data-i18n="annualBannerGo">查看报告</span> →</span>
+      </a>
+      <a href="/newyear" class="annual-lobby-banner newyear-lobby-banner" data-newyear-entry hidden>
+        <span class="alb-text">
+          <span class="alb-kicker">NEW YEAR · COUNTDOWN</span>
+          <span class="alb-title">🎆 <span data-i18n="newyearEntryTitle">跨年倒计时</span></span>
+          <span class="alb-sub newyear-entry-sub">距离 2027 还有 1 天</span>
+        </span>
+        <span class="alb-go"><span data-i18n="newyearEntryGo">去看看</span> →</span>
       </a>
       <!-- 左：房间列表 + 创建 -->
       <div class="lobby-left">
@@ -651,7 +664,7 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 
 <audio id="bgm" src="bgm.mp3?v=20261206b" loop preload="auto"></audio>
 <script src="i18n.js?v=20261224a"></script>
-<script src="lang-late.js?v=20261227c"></script>
+<script src="lang-late.js?v=20261230a"></script>
 <script src="richtext.js?v=20261121b"></script>
 <script src="route.js?v=20261222a"></script>
 <script src="pai-table.js?v=20261215a"></script>
@@ -662,7 +675,9 @@ body:not(.solo-local) #pauseBtn{display:none !important}
 <script src="three.min.js?v=0.149.0"></script>
 <script src="game-3d.js?v=20261226e"></script>
 <script src="game.js?v=20261227b"></script>
-  <script src="festive.js?v=20261218a"></script>
+<script src="world-time.js?v=20261230a"></script>
+<script src="newyear-entry.js?v=20261230a"></script>
+  <script src="festive.js?v=20261219a"></script>
 <script src="groups.js?v=20261206c"></script>
 <script src="shop.js?v=20261221a"></script>
 <script src="weather-effects.js?v=20261229b"></script>

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>迎接 2027 跨年倒计时 - 联机贪吃蛇</title>
+<meta name="description" content="联机贪吃蛇跨年倒计时：不同语言使用不同时区，实时倒数迎接新年。">
+<meta name="theme-color" content="#070b17">
+<link rel="canonical" href="https://snake-online.pc.ci/newyear">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/CountdownFZ.woff2" crossorigin>
+<style>
+@font-face{font-family:"CountdownFZ";src:url("/fonts/CountdownFZ.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"SnakeArcade";src:url("/fonts/SnakeArcade-Bold.woff2") format("woff2");font-display:swap}
+:root{
+  --bg:#070b17; --card:rgba(15,20,38,.78); --line:rgba(122,162,255,.22);
+  --fg:#eef3ff; --muted:#93a0c4; --dim:#6c7aa0;
+  --blue:#6ea8ff; --violet:#9d7bff; --cyan:#31d7f5; --gold:#ffd166; --red:#ff5168;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--fg);background:var(--bg);overflow-x:hidden;
+  background-image:
+    radial-gradient(900px 560px at 18% 12%,rgba(91,140,255,.20),transparent 62%),
+    radial-gradient(780px 520px at 82% 20%,rgba(157,123,255,.18),transparent 60%),
+    radial-gradient(820px 460px at 55% 105%,rgba(49,215,245,.13),transparent 62%),
+    linear-gradient(180deg,#070b17 0%,#080d1d 52%,#050812 100%);
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.42;
+  background-image:linear-gradient(rgba(122,162,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(122,162,255,.055) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(circle at 50% 42%,#000 0%,rgba(0,0,0,.55) 55%,transparent 100%);
+  -webkit-mask-image:radial-gradient(circle at 50% 42%,#000 0%,rgba(0,0,0,.55) 55%,transparent 100%);
+}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.topbar{position:relative;z-index:5;max-width:1120px;margin:0 auto;padding:22px 22px 0;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:800;letter-spacing:.2px}
+.brand img{width:30px;height:30px;border-radius:9px;box-shadow:0 0 0 1px var(--line)}
+.brand small{display:block;font-size:10px;letter-spacing:.2em;color:var(--dim);font-weight:700;margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.lang-sel{
+  height:36px;border-radius:999px;border:1px solid var(--line);background:rgba(12,18,36,.78);color:var(--fg);
+  padding:0 12px;font-size:13px;font-family:inherit;outline:none;max-width:170px;cursor:pointer;
+}
+.lang-sel:focus{border-color:var(--blue)}
+.top-link{height:36px;display:inline-flex;align-items:center;padding:0 15px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:800;
+  background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;box-shadow:0 8px 22px rgba(91,140,255,.28)}
+.top-link:hover{filter:brightness(1.08)}
+main{position:relative;z-index:3;min-height:calc(100vh - 86px);display:flex;align-items:center;justify-content:center;padding:34px 20px 54px}
+.ny-card{min-width:0;flex:0 1 920px}
+.ny-card{
+  width:min(920px,100%);border-radius:30px;border:1px solid var(--line);background:var(--card);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 30px 90px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);
+  padding:40px 46px 30px;text-align:center;position:relative;overflow:hidden;
+}
+.ny-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(520px 220px at 50% 0%,rgba(110,168,255,.17),transparent 70%)}
+.ny-card::after{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:64%;height:2px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),transparent);opacity:.9}
+.ny-kicker{font-size:11px;letter-spacing:.26em;font-weight:800;color:var(--blue);text-transform:uppercase;margin:2px 0 14px}
+.ny-card h1{
+  margin:0;font-family:"CountdownFZ","SnakeArcade",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:clamp(44px,8vw,86px);line-height:1.06;font-weight:400;letter-spacing:.02em;
+  background:linear-gradient(180deg,#ffffff 10%,#bcd5ff 58%,#7fa8ff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 28px rgba(110,168,255,.30));
+  word-break:break-word;
+}
+.ny-card.is-arrived h1{background:linear-gradient(180deg,#fff 5%,#ffe29a 45%,#ff8a5c 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 30px rgba(255,143,92,.38))}
+.ny-sub{margin:14px auto 0;max-width:620px;font-size:15px;line-height:1.7;color:var(--muted)}
+.ny-divider{height:1px;margin:28px 0 24px;background:linear-gradient(90deg,transparent,rgba(122,162,255,.26),transparent)}
+.ny-days{display:flex;align-items:baseline;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ny-days-prefix,.ny-days-unit{font-size:20px;color:#cbd7f5;font-weight:800}
+.ny-days-num{
+  font-family:"CountdownFZ","SnakeArcade",monospace;font-size:clamp(92px,17vw,156px);line-height:.9;font-weight:400;
+  background:linear-gradient(180deg,#ffb199 0%,#ff6377 45%,#ff335c 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 10px 30px rgba(255,81,104,.30));min-width:1.1em;letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
+.ny-card.is-arrived .ny-days-num{background:linear-gradient(180deg,#fff2b0,#ffd166 55%,#ff9f43);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 10px 30px rgba(255,209,102,.32))}
+.ny-time{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin:8px auto 4px;flex-wrap:nowrap}
+.ny-tblock{min-width:104px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ny-tval{
+  width:100%;padding:15px 8px 12px;border-radius:18px;border:1px solid rgba(122,162,255,.20);
+  background:linear-gradient(180deg,rgba(28,38,70,.9),rgba(13,19,38,.9));
+  font-family:"CountdownFZ","SnakeArcade",monospace;font-size:clamp(34px,7vw,58px);line-height:1;font-weight:400;color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.24);font-variant-numeric:tabular-nums;
+  text-shadow:0 0 22px rgba(110,168,255,.30);
+}
+.ny-tlabel{font-size:11px;letter-spacing:.2em;color:var(--dim);font-weight:800}
+.ny-colon{font-family:"CountdownFZ","SnakeArcade",monospace;font-size:clamp(30px,5vw,48px);line-height:1;color:var(--blue);opacity:.7;padding-top:16px}
+.ny-ms-row{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:14px;color:var(--muted);font-size:12px;letter-spacing:.14em;font-weight:700}
+.ny-ms{font-family:"SnakeArcade",monospace;font-size:16px;color:var(--cyan);letter-spacing:.06em;min-width:3.4em;text-align:left}
+.ny-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.ny-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid rgba(122,162,255,.17);
+  background:rgba(10,15,31,.55);font-size:12px;color:#aebde0;line-height:1.2}
+.ny-chip b{color:#dce8ff;font-weight:800}
+.ny-terminal{margin:22px auto 0;font-family:"SnakeArcade","SFMono-Regular",Consolas,monospace;font-size:12px;letter-spacing:.06em;color:var(--dim);opacity:.9}
+.ny-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:28px}
+.ny-btn{display:inline-flex;align-items:center;justify-content:center;min-width:132px;height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:800;transition:transform .16s ease,filter .16s ease,border-color .16s ease}
+.ny-btn:hover{transform:translateY(-2px)}
+.ny-btn.primary{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;box-shadow:0 12px 30px rgba(91,140,255,.32)}
+.ny-btn.ghost{background:rgba(255,255,255,.03);color:#dce8ff;border:1px solid rgba(122,162,255,.28)}
+.ny-foot{margin-top:24px;font-size:11px;color:var(--dim);letter-spacing:.04em}
+@media (max-width:640px){
+  .topbar{padding:14px 12px 0;gap:8px}
+  .brand{gap:8px;min-width:0;flex:0 1 auto}
+  .brand img{width:26px;height:26px}
+  .brand small{display:none}
+  .brand span{font-size:13px;white-space:nowrap}
+  .top-actions{gap:6px;flex-wrap:nowrap;min-width:0;flex:0 1 auto}
+  .top-link{padding:0 10px;font-size:12px;height:34px;white-space:nowrap}
+  .lang-sel{width:112px;min-width:0;max-width:112px;font-size:11.5px;padding:0 6px;height:34px}
+  main{padding:20px 10px 34px;align-items:flex-start}
+  .ny-card{width:100%;max-width:100%;min-width:0;padding:26px 14px 22px;border-radius:24px}
+  .ny-kicker{font-size:9px;letter-spacing:.14em;margin-bottom:12px}
+  .ny-card h1{font-size:clamp(38px,12vw,54px)}
+  .ny-sub{font-size:13px;padding:0 2px}
+  .ny-divider{margin:20px 0 18px}
+  .ny-days{gap:6px;margin-bottom:14px}
+  .ny-days-prefix,.ny-days-unit{font-size:15px}
+  .ny-days-num{font-size:clamp(72px,22vw,104px)}
+  .ny-time{gap:4px;width:100%;max-width:100%}
+  .ny-tblock{min-width:0;flex:1 1 0;max-width:none}
+  .ny-tval{font-size:clamp(24px,8vw,38px);padding:11px 3px 9px;border-radius:14px}
+  .ny-tlabel{font-size:9px;letter-spacing:.08em}
+  .ny-colon{font-size:22px;padding-top:11px;flex:none}
+  .ny-chip{font-size:11px;padding:8px 10px;max-width:100%;white-space:normal;text-align:left}
+  .ny-actions{gap:9px}
+  .ny-btn{height:42px;font-size:13px;min-width:108px;padding:0 14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <a class="brand" href="/">
+    <img src="/favicon-clean.png" alt="">
+    <span><span data-i18n="dpBrandShort">联机贪吃蛇</span><small>SNAKE ONLINE</small></span>
+  </a>
+  <div class="top-actions">
+    <select id="langSel" class="lang-sel" aria-label="Language"></select>
+    <a class="top-link" href="/play/login" data-i18n="newyearPlayNow">进入游戏</a>
+  </div>
+</header>
+
+<main>
+  <section class="ny-card" id="nyCard">
+    <div class="ny-kicker">SNAKE ONLINE · NEW YEAR COUNTDOWN</div>
+    <h1 id="nyHeading">迎接 2027</h1>
+    <p class="ny-sub" id="nySubtitle">和 2026 说再见，向 2027 出发</p>
+
+    <div class="ny-divider"></div>
+
+    <div class="ny-days" aria-live="polite">
+      <span class="ny-days-prefix" id="nyDaysPrefix" data-i18n="newyearDaysPrefix">还剩</span>
+      <span class="ny-days-num" id="nyDays">1</span>
+      <span class="ny-days-unit" id="nyDaysUnit" data-i18n="newyearDaysUnit">天</span>
+    </div>
+
+    <div class="ny-time" role="timer" aria-live="off">
+      <div class="ny-tblock"><div class="ny-tval" id="nyHour">00</div><div class="ny-tlabel" data-i18n="newyearUnitHour">时</div></div>
+      <div class="ny-colon" aria-hidden="true">:</div>
+      <div class="ny-tblock"><div class="ny-tval" id="nyMinute">00</div><div class="ny-tlabel" data-i18n="newyearUnitMinute">分</div></div>
+      <div class="ny-colon" aria-hidden="true">:</div>
+      <div class="ny-tblock"><div class="ny-tval" id="nySecond">00</div><div class="ny-tlabel" data-i18n="newyearUnitSecond">秒</div></div>
+    </div>
+
+    <div class="ny-ms-row"><span id="nyMilliLabel" data-i18n="newyearMilliUnit">毫秒</span><span class="ny-ms" id="nyMilli">.000</span></div>
+
+    <div class="ny-meta">
+      <span class="ny-chip">🌍 <span id="nyZoneNote">按当前语言时区倒计时</span></span>
+      <span class="ny-chip">🕒 <span id="nyNow">—</span></span>
+    </div>
+
+    <div class="ny-terminal" id="nyTerminal">killall 2026year · open 2027year</div>
+
+    <div class="ny-actions">
+      <a class="ny-btn primary" href="/play/login" data-i18n="newyearPlayNow">进入游戏</a>
+      <a class="ny-btn ghost" href="/" data-i18n="newyearBackHome">返回首页</a>
+    </div>
+    <div class="ny-foot">Snake Online · Countdown by language timezone</div>
+  </section>
+</main>
+
+<script src="/i18n.js"></script>
+<script src="/world-time.js"></script>
+<script src="/lang-late.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FB = {
+    newyearPageTitle: '迎接 {year} 跨年倒计时',
+    newyearHeading: '迎接 {year}',
+    newyearSubtitle: '和 {prev} 说再见，向 {year} 出发',
+    newyearDaysPrefix: '还剩',
+    newyearDaysUnit: '天',
+    newyearUnitHour: '时', newyearUnitMinute: '分', newyearUnitSecond: '秒',
+    newyearMilliUnit: '毫秒',
+    newyearZoneNote: '按当前语言时区倒计时：{zone}',
+    newyearNowLabel: '当地时间：{time}',
+    newyearArrivedTitle: '🎉 {year} 新年快乐！',
+    newyearArrivedSub: '新的一年已经开始啦，继续吃满屏！'
+  };
+  function tr(key, vars) {
+    var s = null;
+    try { if (typeof window.t === 'function') { var v = window.t(key, vars); if (v && v !== key) s = v; } } catch (e) {}
+    if (s == null) s = FB[key] || key;
+    if (vars && typeof s === 'string') {
+      s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? String(vars[k]) : m; });
+    }
+    return s;
+  }
+  function langNow() {
+    try { if (typeof window.getLang === 'function') return window.getLang(); } catch (e) {}
+    return document.documentElement.lang || 'zh-CN';
+  }
+  function pad(n, len) { n = String(Math.max(0, Math.floor(n))); while (n.length < (len || 2)) n = '0' + n; return n; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var card = $('nyCard');
+  var els = {
+    heading: $('nyHeading'), subtitle: $('nySubtitle'),
+    days: $('nyDays'), hour: $('nyHour'), minute: $('nyMinute'), second: $('nySecond'), milli: $('nyMilli'),
+    zoneNote: $('nyZoneNote'), now: $('nyNow'), terminal: $('nyTerminal')
+  };
+
+  var info = null, infoAt = 0, staticSig = '', lastSecond = -1, lastNowAt = 0;
+
+  function computeInfo(now) {
+    if (!window.SnakeTime) return null;
+    return window.SnakeTime.newYearInfo(new Date(now), langNow());
+  }
+
+  function paintStatic(now, force) {
+    if (!info) return;
+    var sig = [langNow(), info.targetYear, info.arrived, info.tz, info.visible].join('|');
+    if (!force && sig === staticSig) return;
+    staticSig = sig;
+    var y = info.targetYear;
+    document.title = tr('newyearPageTitle', { year: y });
+    card.classList.toggle('is-arrived', !!info.arrived);
+    els.heading.textContent = info.arrived ? tr('newyearArrivedTitle', { year: y }) : tr('newyearHeading', { year: y });
+    els.subtitle.textContent = info.arrived ? tr('newyearArrivedSub') : tr('newyearSubtitle', { prev: y - 1, year: y });
+    els.terminal.textContent = 'killall ' + (y - 1) + 'year · open ' + y + 'year';
+    var hasT = typeof window.t === 'function';
+    var prefix = hasT ? window.t('newyearDaysPrefix') : tr('newyearDaysPrefix');
+    var unit = hasT ? window.t('newyearDaysUnit') : tr('newyearDaysUnit');
+    if ($('nyDaysPrefix')) $('nyDaysPrefix').textContent = (prefix === 'newyearDaysPrefix') ? tr('newyearDaysPrefix') : prefix;
+    if ($('nyDaysUnit')) $('nyDaysUnit').textContent = (unit === 'newyearDaysUnit') ? tr('newyearDaysUnit') : unit;
+    els.zoneNote.textContent = tr('newyearZoneNote', { zone: window.SnakeTime.zoneLabel(info.tz, now) });
+    lastNowAt = 0;
+    // 语言切换时，让 i18n 把其余静态标签同步一遍
+    if (hasT && typeof window.applyI18n === 'function') {
+      try { window.applyI18n(); } catch (e) {}
+    }
+    if (hasT) {
+      // applyI18n 可能覆盖刚刚设置的动态字段，重新写一次
+      els.heading.textContent = info.arrived ? tr('newyearArrivedTitle', { year: y }) : tr('newyearHeading', { year: y });
+      els.subtitle.textContent = info.arrived ? tr('newyearArrivedSub') : tr('newyearSubtitle', { prev: y - 1, year: y });
+      els.zoneNote.textContent = tr('newyearZoneNote', { zone: window.SnakeTime.zoneLabel(info.tz, now) });
+    }
+  }
+
+  function tick() {
+    var now = Date.now();
+    if (!info || now - infoAt > 500 || (info && !info.arrived && now >= info.targetTs)) {
+      info = computeInfo(now);
+      infoAt = now;
+      paintStatic(now, false);
+    }
+    if (!info) { requestAnimationFrame(tick); return; }
+    var total = info.arrived ? 0 : Math.max(0, info.targetTs - now);
+    var days = Math.floor(total / 86400000);
+    var rem = total % 86400000;
+    var h = Math.floor(rem / 3600000); rem %= 3600000;
+    var m = Math.floor(rem / 60000); rem %= 60000;
+    var s = Math.floor(rem / 1000);
+    var ms = Math.floor(rem % 1000);
+    els.days.textContent = String(days);
+    els.hour.textContent = pad(h);
+    els.minute.textContent = pad(m);
+    els.second.textContent = pad(s);
+    els.milli.textContent = '.' + pad(ms, 3);
+    if (now - lastNowAt > 950) {
+      lastNowAt = now;
+      var y = info.targetYear;
+      // 每秒刷新动态文案：小语种自动翻译完成后也能及时换过来
+      var headingNow = info.arrived ? tr('newyearArrivedTitle', { year: y }) : tr('newyearHeading', { year: y });
+      if (els.heading.textContent !== headingNow) els.heading.textContent = headingNow;
+      var subNow = info.arrived ? tr('newyearArrivedSub') : tr('newyearSubtitle', { prev: y - 1, year: y });
+      if (els.subtitle.textContent !== subNow) els.subtitle.textContent = subNow;
+      var zoneNow = tr('newyearZoneNote', { zone: window.SnakeTime.zoneLabel(info.tz, now) });
+      if (els.zoneNote.textContent !== zoneNow) els.zoneNote.textContent = zoneNow;
+      var prefixNow = tr('newyearDaysPrefix');
+      if ($('nyDaysPrefix') && $('nyDaysPrefix').textContent !== prefixNow) $('nyDaysPrefix').textContent = prefixNow;
+      var unitNow = tr('newyearDaysUnit');
+      if ($('nyDaysUnit') && $('nyDaysUnit').textContent !== unitNow) $('nyDaysUnit').textContent = unitNow;
+      els.now.textContent = tr('newyearNowLabel', { time: window.SnakeTime.formatNow(now, langNow(), info.tz) });
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // 语言切换：立刻重算（不同语言 / 不同时区）
+  try {
+    window.addEventListener('snakelangchange', function () {
+      infoAt = 0; info = computeInfo(Date.now()); paintStatic(Date.now(), true);
+    });
+  } catch (e) {}
+
+  /* 背景星光 + 跨年烟花 */
+  var cv = $('fx'), ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1, particles = [], lastBurst = 0;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  function seed() {
+    particles = [];
+    for (var i = 0; i < 46; i++) {
+      particles.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - .5) * .12, vy: -(0.05 + Math.random() * .14),
+        r: .6 + Math.random() * 1.7, a: .18 + Math.random() * .5,
+        c: Math.random() < .5 ? '110,168,255' : (Math.random() < .5 ? '157,123,255' : '49,215,245'),
+        life: 999999, fire: false
+      });
+    }
+  }
+  function burst() {
+    var cx = W * (.2 + Math.random() * .6), cy = H * (.15 + Math.random() * .38);
+    var hue = Math.random();
+    var color = hue < .33 ? '255,209,102' : (hue < .66 ? '255,99,132' : '110,168,255');
+    for (var i = 0; i < 26; i++) {
+      var ang = Math.random() * Math.PI * 2, sp = .7 + Math.random() * 2.3;
+      particles.push({
+        x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        r: 1 + Math.random() * 1.8, a: 1, c: color, life: 70 + Math.random() * 40, fire: true
+      });
+    }
+  }
+  var canMotion = true;
+  try { canMotion = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function draw(ts) {
+    if (!canMotion) return;
+    if (!W || !H) resize();
+    ctx.clearRect(0, 0, W, H);
+    var arrived = info && info.arrived;
+    if (arrived && ts - lastBurst > 750) { lastBurst = ts; burst(); }
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.fire) {
+        p.vy += .018; p.vx *= .985; p.vy *= .985; p.life--; p.a = Math.max(0, p.life / 90);
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+      } else {
+        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10;
+      }
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(' + p.c + ',' + p.a.toFixed(3) + ')';
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  function init() {
+    resize(); seed();
+    info = computeInfo(Date.now()); infoAt = Date.now();
+    paintStatic(Date.now(), true);
+    requestAnimationFrame(tick);
+    requestAnimationFrame(draw);
+    window.addEventListener('resize', function () { resize(); seed(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

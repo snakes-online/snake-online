@@ -25,6 +25,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://snake-online.pc.ci/newyear</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://snake-online.pc.ci/forum</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>

@@ -1,11 +1,12 @@
 /* 联机贪吃蛇 · 节日彩蛋
  *
- * 按「访客自己电脑上的日期」自动挂主题（不是服务器时间：纽约 12/25 早上就是纽约的
- * 圣诞，同一刻北京可能已经是 12/26）：
+ * 按「当前界面语言对应时区」的日历日期自动挂主题（不是服务器时间，也不是浏览器本地时间）：
+ * 不同语言使用不同时区（见 world-time.js），比如英文按纽约时间、中文按北京时间判断节日。
  *   圣诞 12/23–12/26 · 元旦 12/30–1/2 · 情人节 2/14 · 万圣 10/30–11/1
  *   愚人节 4/1（方向键反转）
- *   其他节日（所有语言一致）：春节（除夕到初五）· 儿童节 6/1 · 国庆 10/1–10/7
+ *   外国节日（所有语言都显示，中文也显示外国节日）：
  *   复活节（Good Friday–Easter Monday）· 感恩节（11 月第 4 个周四 + 黑五）
+ *   中国节日（只在中文界面显示，外语界面不显示）：春节（除夕到初五）· 儿童节 6/1 · 国庆 10/1–10/7
  *
  * 效果只动外观和愚人节的操作，不碰玩法数据：
  *   1. 登录/大厅飘落粒子（对局里不飘，免得挡视线）
@@ -103,9 +104,13 @@
     if (m === 2 && day === 14) return 'valentine';
     if (m === 10 && day >= 30) return 'halloween';
     if (m === 11 && day === 1) return 'halloween';
-    if (m === 6 && day === 1) return 'kids';
-    if (m === 10 && day >= 1 && day <= 7) return 'national';
-    if (isSpring(d)) return 'spring';
+    // 中国节日只在中文界面显示；外语界面不显示春节 / 儿童节 / 国庆
+    if (isCN()) {
+      if (m === 6 && day === 1) return 'kids';
+      if (m === 10 && day >= 1 && day <= 7) return 'national';
+      if (isSpring(d)) return 'spring';
+    }
+    // 外国节日：中文界面也显示
     if (isEaster(d)) return 'easter';
     if (isThanksgiving(d)) return 'thanksgiving';
     return null;
@@ -118,7 +123,11 @@
       var p = dateOverride.split('-');
       return new Date(+p[0], +p[1] - 1, +p[2]);
     }
-    return new Date();      // 访客本机的本地时间，不是服务器时间
+    // 按当前界面语言对应时区取日历日期（不同语言不同时间）
+    try {
+      if (window.SnakeTime) return window.SnakeTime.civilDate(new Date(), lang());
+    } catch (e) {}
+    return new Date();
   }
 
   var id = null, theme = THEMES.xmas;
@@ -153,6 +162,7 @@
   }
 
   function drawFood(ctx, cx, cy, cell, now) {
+    if (!id) return;
     var r = cell * 0.36;
     ctx.save();
     if (id === 'xmas') {
@@ -415,8 +425,9 @@
   function greet() {
     try {
       var k = 'snakeFestiveSeen';
-      if (localStorage.getItem(k) === dayKey(new Date())) return;
-      localStorage.setItem(k, dayKey(new Date()));
+      var todayKey = dayKey(today());
+      if (localStorage.getItem(k) === todayKey) return;
+      localStorage.setItem(k, todayKey);
     } catch (e) {}
     var msg = isCN() ? theme.greeting : theme.greetingEn;
     if (typeof window.showToast === 'function') setTimeout(function () { window.showToast(msg); }, 1400);
@@ -462,7 +473,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  // 在设置里换语言时，主题集也跟着换（中文才有春节/国庆/儿童节，外语才有复活节/感恩节）
+  // 在设置里换语言时，主题集和时区也跟着换（中国节日只在中文显示，外国节日所有语言都显示）
   try {
     window.addEventListener('snakelangchange', function () {
       if (forced) return;
@@ -470,6 +481,13 @@
       resolve();
       if (id && id !== before && badgeEl) {
         badgeEl.textContent = isCN() ? '🙃 愚人节 · 方向反转中' : '🙃 April Fools · controls reversed';
+      }
+      if (!id) {
+        if (cv) cv.style.display = 'none';
+        if (badgeEl) badgeEl.style.display = 'none';
+      } else {
+        if (cv) cv.style.display = '';
+        if (badgeEl) badgeEl.style.display = '';
       }
     });
   } catch (e) {}
