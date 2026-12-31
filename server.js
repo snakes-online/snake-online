@@ -859,7 +859,8 @@ function jsonSnapFiles(){
     ['scores.json', SCORES_FILE],
     ['groups.json', GROUPS_FILE],
     ['forum.json', path.join(DATA_DIR, 'forum.json')],
-    ['bugs.json', path.join(DATA_DIR, 'bugs.json')]
+    ['bugs.json', path.join(DATA_DIR, 'bugs.json')],
+    ['newyear.json', path.join(DATA_DIR, 'newyear.json')]
   ];
 }
 
@@ -2069,6 +2070,7 @@ function detectPlatform(ua){
 // 允许跨域带 Cookie 的来源白名单，其它站点一律不回显 Origin
 const CORS_ALLOW = String(process.env.CORS_ORIGINS ||
   'https://snake-online.pc.ci,https://www.snake-online.pc.ci,https://snake-online.hostless.app,https://snake-online.us.ci,https://www.snake-online.dynv6.net,' +
+  'https://acn0mplbi707.doubao.link,' +
   'http://localhost:8000,http://127.0.0.1:8000,http://localhost:8899,http://127.0.0.1:8899,' +
   'http://tauri.localhost,https://tauri.localhost,capacitor://localhost,ionic://localhost')
   .split(',').map(v => v.trim()).filter(Boolean);
@@ -2301,6 +2303,10 @@ const bugs = require('./bugs.js')({
   dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
   hasBannedWord, muteLeftOf, isOfficial, isAdmin,
   onSave: () => cloudBackup()
+});
+// 2027 新年页跨屏同步：愿望墙 + 烟花事件
+const newyearSync = require('./newyear-sync.js')({
+  dataDir: DATA_DIR, sendJSON, readBody, atomicWrite, hasBannedWord
 });
 function migrateForumBugThreads(){
   try {
@@ -2846,6 +2852,8 @@ async function handleApi(req, res, urlPath){
     });
     return res.end();
   }
+  // 2027 新年页跨屏同步：独立于游戏维护状态
+  if (urlPath.startsWith('/api/newyear/')) return newyearSync.handle(req, res, urlPath);
   // 服务器状态：/status 页面轮询这个接口，维护期间也能访问
   if (req.method === 'GET' && (urlPath === '/api/status' || urlPath === '/api/maintenance')){
     return sendJSON(res, 200, Object.assign({ ok: true }, maintenanceInfo()), {'Cache-Control':'no-store'});
