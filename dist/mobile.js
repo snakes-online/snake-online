@@ -165,12 +165,31 @@ function setAuthTab(tab){
   document.querySelectorAll('.auth-tabs .tab').forEach(x => x.classList.toggle('active', x.dataset.tab === authTab));
   if ($('authBtn')) $('authBtn').textContent = authTab === 'login' ? t('login') : (authTab === 'code' ? tt('codeLogin', '验证码登录') : t('register'));
   if ($('authErr')) $('authErr').textContent = '';
+  if ($('resendActivateBtn')) $('resendActivateBtn').classList.add('hidden');
   applyRegExtra();
   if ($('authPass')) $('authPass').autocomplete = authTab === 'login' ? 'current-password' : 'new-password';
   if (authTab === 'register') refreshMailReady();
 }
 $('authBtn').addEventListener('click', doAuth);
 $('authPass').addEventListener('keydown', e => { if (e.key==='Enter') doAuth(); });
+if ($('resendActivateBtn')) $('resendActivateBtn').addEventListener('click', async () => {
+  const u = String(($('authUser') && $('authUser').value) || '').trim();
+  const p = String(($('authPass') && $('authPass').value) || '');
+  if (!u || !p) { $('authErr').textContent = t('resendNeedInfo'); return; }
+  const btn = $('resendActivateBtn');
+  btn.disabled = true;
+  try {
+    const r = await api('/api/activate/resend', { method:'POST', body: JSON.stringify({ u, p, lang: (typeof getLang === 'function' ? getLang() : 'zh-CN') }) });
+    if (r && r.ok) {
+      showToast(t('resendSent'));
+      $('authErr').textContent = '';
+      btn.classList.add('hidden');
+    } else {
+      $('authErr').textContent = errMsg(r, t('resendFail'));
+    }
+  } catch (e) { $('authErr').textContent = t('networkError'); }
+  btn.disabled = false;
+});
 if ($('loginCode')) $('loginCode').addEventListener('keydown', e => { if (e.key==='Enter') doAuth(); });
 document.querySelectorAll('.auth-tabs .tab').forEach(b => {
   b.addEventListener('click', () => {
@@ -656,7 +675,7 @@ async function doAuth(){
   }
   try {
     const r = await api(authTab === 'login' ? '/api/login' : '/api/register', {
-      method:'POST', body: JSON.stringify(authTab === 'login' ? {u, p, ...cap} : {u, p, email, code, cid: captchaId, captcha, ...cap, agree: true})
+      method:'POST', body: JSON.stringify(authTab === 'login' ? {u, p, ...cap} : {u, p, email, code, cid: captchaId, captcha, ...cap, agree: true, lang: (typeof getLang === 'function' ? getLang() : 'zh-CN')})
     });
     // 官方账号：密码对了，服务端已往官方邮箱发验证码，这里弹窗让人填
     if (r && r.needOfficialCode){
@@ -688,6 +707,7 @@ async function doAuth(){
     }
     if (!r.ok){
       $('authErr').textContent = errMsg(r, t('opFailed'));
+      if (r.key === 'needActivate' && $('resendActivateBtn')) $('resendActivateBtn').classList.remove('hidden');
       hcReset();
       if (r.key === 'errHcaptcha') ensureCaptcha();   // 票据被拒：立刻补画一张，别让人对着空盒子反复试
       if (authTab === 'register' && mailReady === false) refreshCaptcha();
@@ -695,9 +715,14 @@ async function doAuth(){
     }
     if (authTab === 'login') {
       saveAuth(r);
+    } else if (r.needActivate) {
+      setAuthTab('login');
+      if ($('authUser') && r.user) $('authUser').value = r.user;
+      $('authErr').textContent = r.activationSent ? t('needActivateReg') : t('activateSendFail');
+      if (r.activationSent) showToast(t('activationSent'));
+      if ($('resendActivateBtn')) $('resendActivateBtn').classList.remove('hidden');
     } else if (r.token) {
       saveAuth(r);
-      if (r.activationSent) showToast(tt('activationSent', '激活邮件已发送到你的邮箱，请查收'));
     } else {
       $('authErr').textContent = t('regNeedLogin');
     }
@@ -858,13 +883,18 @@ async function handleOauthReturn(){
     try {
       const r = await api('/api/oauth/exchange', { method:'POST', body: JSON.stringify({ code }) });
       if (r && r.ok && r.token){ saveAuth(r); return true; }
+      if (r && r.key === 'needActivate'){
+        showPanel('auth');
+        const e3 = $('authErr'); if (e3) e3.textContent = t('needActivate');
+        return false;
+      }
     } catch (_) {}
     showPanel('auth');
     const e = $('authErr'); if (e) e.textContent = t('oauthFail');
   } else {
     showPanel('auth');
     const e = $('authErr');
-    if (e) e.textContent = (err === 'banned') ? t('bannedMsg') : t('oauthFail');
+    if (e) e.textContent = (err === 'banned') ? t('bannedMsg') : (err === 'needActivate' ? t('needActivateReg') : t('oauthFail'));
   }
   return false;
 }

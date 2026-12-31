@@ -481,7 +481,7 @@ function loadUsers(){
   try {
     // x = 累计经验（每局得分累加，用来算等级）；老数据没有就按 0 算
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te, uiTheme:(a.ut && typeof a.ut==='object') ? a.ut : null, ys:(a.ys && typeof a.ys==='object') ? a.ys : null, activatedAt:Number(a.ac)||0, activationHash:typeof a.ah==='string'?a.ah:'', activationExp:Number(a.ax)||0 }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te, uiTheme:(a.ut && typeof a.ut==='object') ? a.ut : null, ys:(a.ys && typeof a.ys==='object') ? a.ys : null, activatedAt:(a.ac === undefined || a.ac === null) ? 1 : (Number(a.ac)||0), activationHash:typeof a.ah==='string'?a.ah:'', activationExp:Number(a.ax)||0 }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -1264,6 +1264,9 @@ async function handleOauth(req, res, urlPath){
     }
     oauthTickets.delete(code);
     const a = accounts.get(t.user);
+    if (!accountActivated(a)) {
+      return sendJSON(res, 403, { ok:false, msg:'账号还没有激活，请先点击激活邮件里的链接', key:'needActivate', user:t.user });
+    }
     if (a && a.totpEnabled){
       const ticket = crypto.randomBytes(18).toString('hex');
       totpTickets.set(ticket, { u: t.user, exp: Date.now() + TOTP_TICKET_TTL, tries: 0, force: t.user === OFFICIAL_NAME });
@@ -1349,9 +1352,9 @@ async function handleOauth(req, res, urlPath){
   if (!user){
     user = usernameFromEmail(prof.email || 'oauth@local', prof.name);
     const { hash, salt } = hashPass(crypto.randomBytes(12).toString('hex'));
-    accounts.set(user, { hash, salt, email: prof.email || '', ip, oauth: p, oauthId: prof.oauthId || '' });
+    const needAct = !!(prof.email && mailSendable());
+    accounts.set(user, { hash, salt, email: prof.email || '', ip, oauth: p, oauthId: prof.oauthId || '', activatedAt: needAct ? 0 : 1 });
     saveUsers();
-    if (prof.email) sendActivationEmail(user, prof.email).catch(() => {});
   } else if (prof.oauthId){
     const a = accounts.get(user);
     if (a && (a.oauthId !== prof.oauthId || a.oauth !== p)){
@@ -1361,6 +1364,11 @@ async function handleOauth(req, res, urlPath){
     }
   }
 
+  const oacc = accounts.get(user);
+  if (!accountActivated(oacc)){
+    if (oacc && oacc.email) sendActivationEmail(user, oacc.email, langFromReq(req, 'zh-CN')).catch(() => {});
+    return oauthBack(res, ret, 'needActivate');
+  }
   const ticket = crypto.randomBytes(18).toString('hex');
   oauthTickets.set(ticket, { user, exp: Date.now() + 60 * 1000 });
   if (oauthTickets.size > 500){ for (const [k, v] of oauthTickets) if (v.exp < Date.now()) oauthTickets.delete(k); }
@@ -2057,11 +2065,63 @@ setInterval(function(){
 
 // ============================================================
 // ============================================================
-//  注册后的激活邮件
+//  注册后的激活邮件（多语言）
 // ============================================================
 const ACTIVATION_TTL = 48 * 60 * 60 * 1000;
+const ACT_LANG_CODES = new Set(['zh-CN','zh-TW','en','en-GB','ja','ko','es','fr','de','ru','pt-PT','pt-BR','it','ar','vi','id','tr','nl','pl','uk','cs','hu','fa','ml','fi','eo','da','el','ro','no']);
 function activationBase(){
   return String(process.env.PUBLIC_BASE_URL || 'https://snake-online.pc.ci').replace(/\/+$/, '');
+}
+function pickActivationLang(raw){
+  const v = String(raw || '').trim().toLowerCase().replace('_', '-');
+  if (!v) return 'en';
+  if (v === 'zh-tw' || v === 'zh-hk' || v === 'zh-mo' || v === 'zh-hant' || v.indexOf('zh-tw') === 0) return 'zh-TW';
+  if (v.indexOf('zh') === 0) return 'zh-CN';
+  if (v.indexOf('pt-br') === 0) return 'pt-BR';
+  if (v.indexOf('pt') === 0) return 'pt-PT';
+  if (v.indexOf('ja') === 0) return 'ja';
+  if (v.indexOf('ko') === 0) return 'ko';
+  if (v.indexOf('es') === 0) return 'es';
+  if (v.indexOf('fr') === 0) return 'fr';
+  if (v.indexOf('de') === 0) return 'de';
+  if (v.indexOf('ru') === 0) return 'ru';
+  if (v.indexOf('it') === 0) return 'it';
+  if (v.indexOf('ar') === 0) return 'ar';
+  if (v.indexOf('vi') === 0) return 'vi';
+  if (v.indexOf('id') === 0) return 'id';
+  if (v.indexOf('tr') === 0) return 'tr';
+  if (v.indexOf('nl') === 0) return 'nl';
+  if (v.indexOf('pl') === 0) return 'pl';
+  if (v.indexOf('uk') === 0) return 'uk';
+  if (v.indexOf('en') === 0) return 'en';
+  return 'en';
+}
+function langFromReq(req, fallback){
+  const h = String((req && req.headers && req.headers['accept-language']) || '').split(',')[0].trim();
+  if (h) return pickActivationLang(h);
+  return pickActivationLang(fallback);
+}
+const ACT_MAIL = {
+  'zh-CN': { subject:'联机贪吃蛇 · 激活你的账号', title:'欢迎加入联机贪吃蛇 🐍', hi:'你好，{u}：', intro:'你的账号已经注册成功，点击下面的按钮激活账号（48 小时内有效）：', button:'激活我的账号', fallback:'如果按钮打不开，请复制链接到浏览器：', ignore:'如果不是你本人注册，忽略这封邮件即可。', textIntro:'欢迎注册联机贪吃蛇！你的账号已经注册成功，请打开下面的链接激活账号（48 小时内有效）：', textIgnore:'如果不是你本人注册，忽略这封邮件即可。' },
+  'zh-TW': { subject:'聯機貪吃蛇 · 啟用你的帳號', title:'歡迎加入聯機貪吃蛇 🐍', hi:'你好，{u}：', intro:'你的帳號已經註冊成功，點擊下面的按鈕啟用帳號（48 小時內有效）：', button:'啟用我的帳號', fallback:'如果按鈕打不開，請複製連結到瀏覽器：', ignore:'如果不是你本人註冊，忽略這封郵件即可。', textIntro:'歡迎註冊聯機貪吃蛇！你的帳號已經註冊成功，請開啟下面的連結啟用帳號（48 小時內有效）：', textIgnore:'如果不是你本人註冊，忽略這封郵件即可。' },
+  'en': { subject:'Snake Online · Activate your account', title:'Welcome to Snake Online 🐍', hi:'Hi {u},', intro:'Your account has been created. Click the button below to activate it (valid for 48 hours):', button:'Activate my account', fallback:'If the button does not work, copy this link into your browser:', ignore:'If you did not create this account, you can safely ignore this email.', textIntro:'Welcome to Snake Online! Your account has been created. Open the link below to activate it (valid for 48 hours):', textIgnore:'If you did not create this account, you can safely ignore this email.' },
+  'ja': { subject:'Snake Online · アカウントを有効化してください', title:'Snake Online へようこそ 🐍', hi:'{u} さん、こんにちは。', intro:'アカウントの登録が完了しました。下のボタンをクリックして有効化してください（48 時間有効）：', button:'アカウントを有効化', fallback:'ボタンが開けない場合は、このリンクをブラウザにコピーしてください：', ignore:'このメールに心当たりがない場合は無視してください。', textIntro:'Snake Online へようこそ！アカウントを有効化するには、下のリンクを開いてください（48 時間有効）：', textIgnore:'このメールに心当たりがない場合は無視してください。' },
+  'ko': { subject:'Snake Online · 계정을 활성화하세요', title:'Snake Online에 오신 것을 환영합니다 🐍', hi:'{u}님, 안녕하세요.', intro:'계정이 등록되었습니다. 아래 버튼을 눌러 계정을 활성화하세요 (48시간 유효):', button:'내 계정 활성화', fallback:'버튼이 열리지 않으면 아래 링크를 브라우저에 복사하세요:', ignore:'본인이 가입하지 않았다면 이 메일을 무시하세요.', textIntro:'Snake Online에 오신 것을 환영합니다! 아래 링크를 열어 계정을 활성화하세요 (48시간 유효):', textIgnore:'본인이 가입하지 않았다면 이 메일을 무시하세요.' },
+  'es': { subject:'Snake Online · Activa tu cuenta', title:'Bienvenido a Snake Online 🐍', hi:'Hola {u}:', intro:'Tu cuenta se ha creado correctamente. Haz clic en el botón de abajo para activarla (válido durante 48 horas):', button:'Activar mi cuenta', fallback:'Si el botón no funciona, copia este enlace en tu navegador:', ignore:'Si no creaste esta cuenta, puedes ignorar este correo.', textIntro:'¡Bienvenido a Snake Online! Tu cuenta se ha creado. Abre el siguiente enlace para activarla (válido durante 48 horas):', textIgnore:'Si no creaste esta cuenta, puedes ignorar este correo.' },
+  'fr': { subject:'Snake Online · Activez votre compte', title:'Bienvenue sur Snake Online 🐍', hi:'Bonjour {u},', intro:'Votre compte a bien été créé. Cliquez sur le bouton ci-dessous pour l’activer (valable 48 heures) :', button:'Activer mon compte', fallback:'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :', ignore:'Si vous n’êtes pas à l’origine de cette inscription, ignorez cet e-mail.', textIntro:'Bienvenue sur Snake Online ! Votre compte a été créé. Ouvrez le lien ci-dessous pour l’activer (valable 48 heures) :', textIgnore:'Si vous n’êtes pas à l’origine de cette inscription, ignorez cet e-mail.' },
+  'de': { subject:'Snake Online · Konto aktivieren', title:'Willkommen bei Snake Online 🐍', hi:'Hallo {u},', intro:'Dein Konto wurde erstellt. Klicke auf die Schaltfläche unten, um es zu aktivieren (48 Stunden gültig):', button:'Mein Konto aktivieren', fallback:'Falls die Schaltfläche nicht funktioniert, kopiere diesen Link in den Browser:', ignore:'Falls du dieses Konto nicht erstellt hast, ignoriere diese E-Mail.', textIntro:'Willkommen bei Snake Online! Dein Konto wurde erstellt. Öffne den folgenden Link, um es zu aktivieren (48 Stunden gültig):', textIgnore:'Falls du dieses Konto nicht erstellt hast, ignoriere diese E-Mail.' },
+  'ru': { subject:'Snake Online · Активируйте аккаунт', title:'Добро пожаловать в Snake Online 🐍', hi:'Здравствуйте, {u}!', intro:'Ваш аккаунт зарегистрирован. Нажмите кнопку ниже, чтобы активировать его (действует 48 часов):', button:'Активировать аккаунт', fallback:'Если кнопка не работает, скопируйте ссылку в браузер:', ignore:'Если вы не регистрировались, просто проигнорируйте это письмо.', textIntro:'Добро пожаловать в Snake Online! Аккаунт создан. Откройте ссылку ниже, чтобы активировать его (действует 48 часов):', textIgnore:'Если вы не регистрировались, просто проигнорируйте это письмо.' },
+  'pt-PT': { subject:'Snake Online · Ative a sua conta', title:'Bem-vindo ao Snake Online 🐍', hi:'Olá {u}:', intro:'A sua conta foi criada com sucesso. Clique no botão abaixo para a ativar (válido durante 48 horas):', button:'Ativar a minha conta', fallback:'Se o botão não funcionar, copie esta ligação para o navegador:', ignore:'Se não criou esta conta, pode ignorar este e-mail.', textIntro:'Bem-vindo ao Snake Online! A sua conta foi criada. Abra a ligação abaixo para a ativar (válido durante 48 horas):', textIgnore:'Se não criou esta conta, pode ignorar este e-mail.' },
+  'pt-BR': { subject:'Snake Online · Ative sua conta', title:'Bem-vindo ao Snake Online 🐍', hi:'Olá {u}:', intro:'Sua conta foi criada com sucesso. Clique no botão abaixo para ativá-la (válido por 48 horas):', button:'Ativar minha conta', fallback:'Se o botão não funcionar, copie este link no navegador:', ignore:'Se você não criou esta conta, ignore este e-mail.', textIntro:'Bem-vindo ao Snake Online! Sua conta foi criada. Abra o link abaixo para ativá-la (válido por 48 horas):', textIgnore:'Se você não criou esta conta, ignore este e-mail.' },
+  'it': { subject:'Snake Online · Attiva il tuo account', title:'Benvenuto su Snake Online 🐍', hi:'Ciao {u},', intro:'Il tuo account è stato creato. Fai clic sul pulsante qui sotto per attivarlo (valido per 48 ore):', button:'Attiva il mio account', fallback:'Se il pulsante non funziona, copia questo link nel browser:', ignore:'Se non hai creato tu questo account, ignora questa email.', textIntro:'Benvenuto su Snake Online! Il tuo account è stato creato. Apri il link qui sotto per attivarlo (valido per 48 ore):', textIgnore:'Se non hai creato tu questo account, ignora questa email.' },
+  'ar': { subject:'Snake Online · فعّل حسابك', title:'مرحبًا بك في Snake Online 🐍', hi:'مرحبًا {u}:', intro:'تم إنشاء حسابك. اضغط على الزر أدناه لتفعيله (صالح لمدة 48 ساعة):', button:'تفعيل حسابي', fallback:'إذا لم يعمل الزر، انسخ هذا الرابط إلى المتصفح:', ignore:'إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.', textIntro:'مرحبًا بك في Snake Online! تم إنشاء حسابك. افتح الرابط أدناه لتفعيله (صالح لمدة 48 ساعة):', textIgnore:'إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.' },
+  'vi': { subject:'Snake Online · Kích hoạt tài khoản', title:'Chào mừng đến với Snake Online 🐍', hi:'Xin chào {u},', intro:'Tài khoản của bạn đã được tạo. Nhấn nút bên dưới để kích hoạt (có hiệu lực 48 giờ):', button:'Kích hoạt tài khoản', fallback:'Nếu nút không hoạt động, hãy sao chép liên kết này vào trình duyệt:', ignore:'Nếu bạn không tạo tài khoản này, hãy bỏ qua email này.', textIntro:'Chào mừng đến với Snake Online! Tài khoản đã được tạo. Mở liên kết bên dưới để kích hoạt (có hiệu lực 48 giờ):', textIgnore:'Nếu bạn không tạo tài khoản này, hãy bỏ qua email này.' },
+  'id': { subject:'Snake Online · Aktifkan akun Anda', title:'Selamat datang di Snake Online 🐍', hi:'Halo {u},', intro:'Akun Anda telah dibuat. Klik tombol di bawah untuk mengaktifkannya (berlaku 48 jam):', button:'Aktifkan akun saya', fallback:'Jika tombol tidak berfungsi, salin tautan ini ke browser:', ignore:'Jika Anda tidak membuat akun ini, abaikan email ini.', textIntro:'Selamat datang di Snake Online! Akun Anda telah dibuat. Buka tautan di bawah untuk mengaktifkannya (berlaku 48 jam):', textIgnore:'Jika Anda tidak membuat akun ini, abaikan email ini.' },
+  'tr': { subject:'Snake Online · Hesabınızı etkinleştirin', title:'Snake Online’a hoş geldiniz 🐍', hi:'Merhaba {u},', intro:'Hesabınız oluşturuldu. Etkinleştirmek için aşağıdaki düğmeye tıklayın (48 saat geçerli):', button:'Hesabımı etkinleştir', fallback:'Düğme çalışmazsa bu bağlantıyı tarayıcınıza kopyalayın:', ignore:'Bu hesabı siz oluşturmadıysanız bu e-postayı yok sayabilirsiniz.', textIntro:'Snake Online’a hoş geldiniz! Hesabınız oluşturuldu. Etkinleştirmek için aşağıdaki bağlantıyı açın (48 saat geçerli):', textIgnore:'Bu hesabı siz oluşturmadıysanız bu e-postayı yok sayabilirsiniz.' }
+};
+function actMailTpl(lang){
+  const key = pickActivationLang(lang);
+  return ACT_MAIL[key] || ACT_MAIL[key.split('-')[0]] || ACT_MAIL.en;
 }
 function issueActivationToken(u){
   const a = accounts.get(u);
@@ -2069,40 +2129,53 @@ function issueActivationToken(u){
   const raw = crypto.randomBytes(24).toString('hex');
   a.activationHash = crypto.createHash('sha256').update(raw).digest('hex');
   a.activationExp = Date.now() + ACTIVATION_TTL;
-  if (!a.activatedAt) a.activatedAt = 0;
+  if (a.activatedAt !== 0 && !a.activatedAt) a.activatedAt = 0;
   saveUsers();
   return raw;
 }
-function activationEmailHtml(u, link){
+function activationEmailHtml(u, link, tpl){
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  return '<div style="background:#0f1226;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#e9ecff">'
+  const hi = esc(String(tpl.hi || '').replace('{u}', u));
+  const dir = (tpl === ACT_MAIL.ar) ? ' dir="rtl"' : '';
+  return '<div' + dir + ' style="background:#0f1226;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#e9ecff">'
     + '<div style="max-width:520px;margin:0 auto;background:#171b38;border:1px solid #2b3060;border-radius:16px;padding:28px 26px">'
     + '<div style="font-size:13px;letter-spacing:2px;color:#8f97d6;margin-bottom:10px">2027 · SNAKE ONLINE</div>'
-    + '<h1 style="margin:0 0 14px;font-size:22px;color:#ffd36e">欢迎加入联机贪吃蛇 🐍</h1>'
-    + '<p style="margin:0 0 10px;font-size:15px;line-height:1.7;color:#d9ddff">你好，<b>' + esc(u) + '</b>：</p>'
-    + '<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#d9ddff">你的账号已经注册成功，点击下面的按钮激活账号（48 小时内有效）：</p>'
-    + '<a href="' + esc(link) + '" style="display:inline-block;background:#ffd36e;color:#1b1a33;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">激活我的账号</a>'
-    + '<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#8f97d6">如果按钮打不开，请复制链接到浏览器：<br><span style="word-break:break-all">' + esc(link) + '</span></p>'
-    + '<p style="margin:16px 0 0;font-size:12px;color:#8f97d6">如果不是你本人注册，忽略这封邮件即可。</p>'
+    + '<h1 style="margin:0 0 14px;font-size:22px;color:#ffd36e">' + esc(tpl.title) + '</h1>'
+    + '<p style="margin:0 0 10px;font-size:15px;line-height:1.7;color:#d9ddff">' + hi + '</p>'
+    + '<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#d9ddff">' + esc(tpl.intro) + '</p>'
+    + '<a href="' + esc(link) + '" style="display:inline-block;background:#ffd36e;color:#1b1a33;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">' + esc(tpl.button) + '</a>'
+    + '<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#8f97d6">' + esc(tpl.fallback) + '<br><span style="word-break:break-all">' + esc(link) + '</span></p>'
+    + '<p style="margin:16px 0 0;font-size:12px;color:#8f97d6">' + esc(tpl.ignore) + '</p>'
     + '</div></div>';
 }
-async function sendActivationEmail(u, email){
+function activationLink(u, lang, raw){
+  const code = pickActivationLang(lang);
+  const seg = ACT_LANG_CODES.has(code) ? ('/' + encodeURIComponent(code)) : '';
+  return activationBase() + seg + '/activate?token=' + encodeURIComponent(raw);
+}
+async function sendActivationEmail(u, email, lang){
   if (!email || !mailSendable()) return false;
   const raw = issueActivationToken(u);
   if (!raw) return false;
-  const link = activationBase() + '/activate?token=' + encodeURIComponent(raw);
+  const code = pickActivationLang(lang);
+  const tpl = actMailTpl(code);
+  const link = activationLink(u, code, raw);
+  const hiPlain = String(tpl.hi || '').replace('{u}', u);
   try {
     await mail.sendMail({
       to: email,
-      subject: '联机贪吃蛇 · 激活你的账号',
-      text: '你好，' + u + '：\n\n欢迎注册联机贪吃蛇！你的账号已经注册成功，请打开下面的链接激活账号（48 小时内有效）：\n' + link + '\n\n如果不是你本人注册，忽略这封邮件即可。',
-      html: activationEmailHtml(u, link)
+      subject: tpl.subject,
+      text: hiPlain + '\n\n' + tpl.textIntro + '\n' + link + '\n\n' + tpl.textIgnore,
+      html: activationEmailHtml(u, link, tpl)
     });
     return true;
   } catch (e) {
     console.log('激活邮件发送失败（' + u + '）：' + e.message);
     return false;
   }
+}
+function accountActivated(a){
+  return !!(a && a.activatedAt !== 0 && a.activatedAt != null);
 }
 
 //  HTTP API（注册/登录/排行榜）
@@ -3033,6 +3106,7 @@ async function handleApi(req, res, urlPath){
     const u = rec.u;
     if (!accounts.has(u)) return sendJSON(res, 404, {ok:false,msg:'这个邮箱还没有注册账号', key:'emailNotRegistered'});
     const a = accounts.get(u);
+    if (!accountActivated(a)) return sendJSON(res,403,{ok:false,msg:'账号还没有激活，请先点击激活邮件里的链接', key:'needActivate', user:u});
     if (a && a.totpEnabled){
       const ticket = crypto.randomBytes(18).toString('hex');
       totpTickets.set(ticket, { u, exp: Date.now() + TOTP_TICKET_TTL, tries: 0, force: u === OFFICIAL_NAME });
@@ -3042,6 +3116,30 @@ async function handleApi(req, res, urlPath){
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
     return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token, req)});
+  }
+  // 重新发送激活邮件：POST /api/activate/resend { u, p, lang }
+  if (req.method === 'POST' && urlPath === '/api/activate/resend'){
+    const body = await readBody(req, 4096);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const u = String(body.u || '').trim();
+    const p = String(body.p || '');
+    const a = accounts.get(u);
+    if (!a) return sendJSON(res, 404, {ok:false,msg:'用户名不存在', key:'activateNoAccount'});
+    if (accountActivated(a)) return sendJSON(res, 400, {ok:false,msg:'账号已经激活，请直接登录', key:'alreadyActivated'});
+    if (!a.email || !EMAIL_RE.test(a.email)) return sendJSON(res, 400, {ok:false,msg:'这个账号没有绑定邮箱', key:'activateNoEmail'});
+    if (!p || !verifyPass(p, a.salt, a.hash)) return sendJSON(res, 401, {ok:false,msg:'用户名或密码不对', key:'errUserPass'});
+    if (!mailSendable()) return sendJSON(res, 503, {ok:false,msg:'邮箱服务暂时不可用，请稍后再试', key:'mailDown'});
+    const key = 'act:' + u;
+    const last = codeCooldown.get(key) || 0;
+    if (Date.now() - last < CODE_GAP){
+      const left = Math.ceil((CODE_GAP - (Date.now() - last)) / 1000);
+      return sendJSON(res, 429, {ok:false,msg:'发太频繁了，' + left + ' 秒后再试', key:'tooFast', args:{ n: left }});
+    }
+    const lang = pickActivationLang(body.lang || langFromReq(req, 'zh-CN'));
+    const sent = await sendActivationEmail(u, a.email, lang);
+    if (!sent) return sendJSON(res, 500, {ok:false,msg:'激活邮件发送失败，请稍后再试', key:'activateSendFail'});
+    codeCooldown.set(key, Date.now());
+    return sendJSON(res, 200, {ok:true, msg:'激活邮件已重新发送，请查收', key:'activateResent'});
   }
   // 激活邮件里的链接：GET /api/activate?token=xxx
   if (req.method === 'GET' && urlPath === '/api/activate'){
@@ -3055,7 +3153,7 @@ async function handleApi(req, res, urlPath){
     if (!hit) return sendJSON(res, 400, {ok:false,msg:'激活链接无效或已经使用过了', key:'activateBad'});
     if (!hit.a.activationExp || hit.a.activationExp < Date.now()){
       hit.a.activationHash = ''; hit.a.activationExp = 0; saveUsers();
-      return sendJSON(res, 400, {ok:false,msg:'激活链接已过期，请让管理员重新发送', key:'activateExpired'});
+      return sendJSON(res, 400, {ok:false,msg:'激活链接已过期，请回到登录页重新发送激活邮件', key:'activateExpired'});
     }
     hit.a.activatedAt = Date.now();
     hit.a.activationHash = '';
@@ -3097,10 +3195,16 @@ async function handleApi(req, res, urlPath){
       if (!checkCaptcha(String(body.cid||''), body.captcha)) return sendJSON(res,400,{ok:false,msg:'验证码不对，点「换一张」再试', key:'errBadCaptcha'});
     }
     const { hash, salt } = hashPass(p);
-    accounts.set(u, { hash, salt, email, ip });
+    const needActivate = mailSendable();
+    accounts.set(u, { hash, salt, email, ip, activatedAt: needActivate ? 0 : 1 });
     saveUsers();
-    const activationSent = await sendActivationEmail(u, email);
-    // 直接发 token，注册后不用再登一次（hCaptcha 票据是一次性的）
+    let activationSent = false;
+    if (needActivate) {
+      const lang = pickActivationLang(body.lang || langFromReq(req, 'zh-CN'));
+      activationSent = await sendActivationEmail(u, email, lang);
+      return sendJSON(res, 200, {ok:true, needActivate:true, user:u, activationSent});
+    }
+    // 没配邮箱服务时的兜底：直接发 token，注册后不用再登一次
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
     return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:0, activationSent}, {'Set-Cookie': authCookie(token, req)});
@@ -3114,6 +3218,7 @@ async function handleApi(req, res, urlPath){
     const p = String(body.p||'');
     const a = accounts.get(u);
     if (!a || !verifyPass(p, a.salt, a.hash)) return sendJSON(res,401,{ok:false,msg:'用户名或密码不对', key:'errUserPass'});
+    if (!accountActivated(a)) return sendJSON(res,403,{ok:false,msg:'账号还没有激活，请先点击激活邮件里的链接', key:'needActivate', user:u});
     // 官方账号：密码对了也先不发令牌，先往官方邮箱发一封验证码，前端弹窗让人填
     if (u === OFFICIAL_NAME && !officialAllowed(req)){
       if (!mailSendable())

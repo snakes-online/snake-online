@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>激活账号 · 联机贪吃蛇</title>
+<title data-i18n="actOkTitle">激活账号 · 联机贪吃蛇</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
@@ -38,11 +39,12 @@
 <body>
   <main class="card" id="card">
     <div class="logo">🐍</div>
-    <h1 id="title">正在激活账号…</h1>
-    <p id="desc">请稍候，正在验证激活链接。</p>
+    <h1 id="title" data-i18n="actTitleLoading">正在激活账号…</h1>
+    <p id="desc" data-i18n="actDescLoading">请稍候，正在验证激活链接。</p>
     <div class="spinner" id="spinner"></div>
-    <a class="btn hidden" id="backBtn" href="/play/home">进入游戏</a>
+    <a class="btn hidden" id="backBtn" href="/play/home" data-i18n="actEnter">进入游戏</a>
   </main>
+<script src="/i18n.js"></script>
 <script>
 (function(){
   var params = new URLSearchParams(location.search);
@@ -52,32 +54,44 @@
   var spinner = document.getElementById('spinner');
   var backBtn = document.getElementById('backBtn');
   var card = document.getElementById('card');
+  var T = function(k, vars){
+    try { return (typeof t === 'function') ? t(k, vars) : k; } catch (e) { return k; }
+  };
+  try {
+    if (typeof applyI18n === 'function') applyI18n(document);
+    if (typeof getLang === 'function') {
+      document.documentElement.lang = getLang();
+      document.documentElement.dir = getLang() === 'ar' ? 'rtl' : 'ltr';
+    }
+  } catch (e) {}
 
   function fail(msg){
     card.className = 'card err';
     spinner.className = 'hidden';
-    title.textContent = '激活失败';
+    title.textContent = T('actFailTitle');
     desc.textContent = msg;
     backBtn.classList.remove('hidden');
+    if (typeof applyI18n === 'function') applyI18n(document);
   }
   function ok(user){
     card.className = 'card ok';
     spinner.className = 'hidden';
-    title.textContent = '账号激活成功';
-    desc.textContent = user ? ('欢迎你，' + user + '！账号已激活，可以开始游戏了。') : '账号已成功激活，可以开始游戏了。';
+    title.textContent = T('actOkTitle');
+    desc.textContent = user ? T('actOkDesc', { name: user }) : T('actOkDescNoName');
     backBtn.classList.remove('hidden');
+    if (typeof applyI18n === 'function') applyI18n(document);
   }
 
-  if (!token) { fail('激活链接里缺少参数，请从邮件里的按钮重新打开。'); return; }
+  if (!token) { fail(T('actMissing')); return; }
 
   fetch('/api/activate?token=' + encodeURIComponent(token), { cache:'no-store' })
     .then(function(r){ return r.json(); })
     .then(function(data){
       if (data && data.ok) ok(data.user || '');
-      else fail((data && data.msg) || '激活链接无效或已过期。');
+      else fail(data && data.key === 'activateExpired' ? T('activateExpired') : T('activateBad'));
     })
     .catch(function(){
-      fail('网络开小差了，请稍后再试一次。');
+      fail(T('actNetwork'));
     });
 })();
 </script>

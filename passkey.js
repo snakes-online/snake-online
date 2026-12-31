@@ -308,6 +308,10 @@ function createPasskey(opts) {
       saveCreds(u, list);
 
       if (!accounts || !accounts.has(u)) throw new Error('账号不存在');
+      const acc = accounts.get(u);
+      if (acc && acc.activatedAt === 0) {
+        return sendJSON(res, 403, { ok: false, msg: '账号还没有激活，请先点击激活邮件里的链接', key: 'needActivate', user: u });
+      }
       const token = newToken(u, req);
       if (!token) return sendJSON(res, 403, { ok: false, msg: '这个账号只能在授权设备上登录', key: 'officialGuard' });
       return sendJSON(res, 200, {
