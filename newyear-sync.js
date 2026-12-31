@@ -110,6 +110,20 @@ module.exports = function createNewyearSync(ctx) {
     return out;
   }
 
+  // 全局烟花配额：3 秒内最多 20 发，防止连点器把服务端和所有屏幕压垮
+  const fwGlobal = [];
+  const FW_GLOBAL_MAX = 20;
+  const FW_GLOBAL_WINDOW = 3000;
+  function fwRoom() {
+    const now = theNow();
+    while (fwGlobal.length && now - fwGlobal[0] >= FW_GLOBAL_WINDOW) fwGlobal.shift();
+    return Math.max(0, FW_GLOBAL_MAX - fwGlobal.length);
+  }
+  function recordFireworks(n) {
+    const now = theNow();
+    for (let i = 0; i < n; i++) fwGlobal.push(now);
+  }
+
   // 有客户端在轮询时自动放烟花；所有人收到同一批事件
   let lastPollAt = 0;
   let nextAutoAt = theNow() + 1400;
@@ -117,7 +131,11 @@ module.exports = function createNewyearSync(ctx) {
     const now = theNow();
     if (now - lastPollAt > 8000) return;
     if (now < nextAutoAt) return;
-    createFireworks(Math.random() < 0.22 ? 2 : 1, {});
+    const want = Math.random() < 0.22 ? 2 : 1;
+    if (fwRoom() >= want) {
+      createFireworks(want, {});
+      recordFireworks(want);
+    }
     nextAutoAt = now + rand(AUTO_GAP_MIN, AUTO_GAP_MAX);
   }, 250);
   if (autoTimer.unref) autoTimer.unref();
@@ -136,6 +154,19 @@ module.exports = function createNewyearSync(ctx) {
     if (hits.size > 3000) hits.clear();
     return true;
   }
+  // 滑动窗口：同一 IP 在 windowMs 内最多 max 次
+  const windows = new Map();
+  function allowWindow(ip, kind, max, windowMs) {
+    const k = ip + ':' + kind;
+    const now = theNow();
+    let arr = windows.get(k);
+    if (!Array.isArray(arr)) { arr = []; windows.set(k, arr); }
+    while (arr.length && now - arr[0] >= windowMs) arr.shift();
+    if (arr.length >= max) return false;
+    arr.push(now);
+    if (windows.size > 3000) windows.clear();
+    return true;
+  }
 
   async function handle(req, res, urlPath) {
     const sub = urlPath.slice('/api/newyear'.length);
@@ -149,7 +180,7 @@ module.exports = function createNewyearSync(ctx) {
       let reset = false;
       if (since != null && Number.isFinite(since)) {
         if (since > eventSeq) { reset = true; }
-        else evs = events.filter((e) => e.id > since);
+        else evs = events.filter((e) => e.id > since).slice(-16);
       }
       return sendJSON(res, 200, {
         ok: true,
@@ -186,15 +217,21 @@ module.exports = function createNewyearSync(ctx) {
     }
 
     if (req.method === 'POST' && sub === '/firework') {
-      if (!allowRate(clientIp(req), 'fw', 160)) {
-        return sendJSON(res, 429, { ok: false, msg: '太快了' }, { 'Cache-Control': 'no-store' });
+      const ip = clientIp(req);
+      if (!allowRate(ip, 'fw', 180) || !allowWindow(ip, 'fw', 4, 8000)) {
+        return sendJSON(res, 429, { ok: false, msg: '点太快啦，歇一会儿再放' }, { 'Cache-Control': 'no-store' });
       }
       const body = (await readBody(req, 2048)) || {};
       const count = Math.max(1, Math.min(3, Math.floor(Number(body.count) || 1)));
+      if (fwRoom() < 1) {
+        return sendJSON(res, 429, { ok: false, msg: '烟花太多啦，稍后再放' }, { 'Cache-Control': 'no-store' });
+      }
+      const allowed = Math.min(count, fwRoom());
       const base = {};
       if (body.x != null) base.tx = body.x;
       if (body.y != null) base.ty = body.y;
-      const evs = createFireworks(count, base);
+      const evs = createFireworks(allowed, base);
+      recordFireworks(evs.length);
       return sendJSON(res, 200, { ok: true, events: evs, lastEvent: eventSeq }, { 'Cache-Control': 'no-store' });
     }
 
