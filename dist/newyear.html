@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>迎接 2027 跨年倒计时 - 联机贪吃蛇</title>
-<meta name="description" content="联机贪吃蛇跨年倒计时：不同语言使用不同时区，实时倒数迎接新年。">
-<meta name="theme-color" content="#070b17">
+<title>新年快乐 · 联机贪吃蛇</title>
+<meta name="description" content="联机贪吃蛇 2027 新年庆祝：跨年倒计时、烟花、愿望墙与新年签，支持多语言。">
+<meta name="theme-color" content="#090b1b">
 <link rel="canonical" href="https://snake-online.pc.ci/newyear">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -14,131 +14,137 @@
 @font-face{font-family:"CountdownFZ";src:url("/fonts/CountdownFZ.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"SnakeArcade";src:url("/fonts/SnakeArcade-Bold.woff2") format("woff2");font-display:swap}
 :root{
-  --bg:#070b17; --card:rgba(15,20,38,.78); --line:rgba(122,162,255,.22);
-  --fg:#eef3ff; --muted:#93a0c4; --dim:#6c7aa0;
-  --blue:#6ea8ff; --violet:#9d7bff; --cyan:#31d7f5; --gold:#ffd166; --red:#ff5168;
+  --night:#070915; --night-2:#120c22; --gold:#f7d774; --gold-2:#ffe9a8; --red:#ef5a45;
+  --cream:#fff8ea; --muted:rgba(255,244,222,.66); --line:rgba(247,215,116,.22); --glass:rgba(255,255,255,.055);
 }
-*{box-sizing:border-box}
-html,body{min-height:100%;margin:0}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  color:var(--fg);background:var(--bg);overflow-x:hidden;
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;color:var(--cream);overflow-x:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background:
+    radial-gradient(1200px 700px at 50% -10%,rgba(118,72,174,.38),transparent 62%),
+    radial-gradient(900px 600px at 10% 25%,rgba(239,90,69,.17),transparent 60%),
+    radial-gradient(900px 600px at 92% 38%,rgba(247,215,116,.13),transparent 60%),
+    linear-gradient(180deg,#090b1b 0%,#0f0b1c 45%,#07060d 100%);
+  background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.6;animation:twinkle 5s ease-in-out infinite alternate;
   background-image:
-    radial-gradient(900px 560px at 18% 12%,rgba(91,140,255,.20),transparent 62%),
-    radial-gradient(780px 520px at 82% 20%,rgba(157,123,255,.18),transparent 60%),
-    radial-gradient(820px 460px at 55% 105%,rgba(49,215,245,.13),transparent 62%),
-    linear-gradient(180deg,#070b17 0%,#080d1d 52%,#050812 100%);
-}
-body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.42;
-  background-image:linear-gradient(rgba(122,162,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(122,162,255,.055) 1px,transparent 1px);
-  background-size:56px 56px;
-  mask-image:radial-gradient(circle at 50% 42%,#000 0%,rgba(0,0,0,.55) 55%,transparent 100%);
-  -webkit-mask-image:radial-gradient(circle at 50% 42%,#000 0%,rgba(0,0,0,.55) 55%,transparent 100%);
-}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.topbar{position:relative;z-index:5;max-width:1120px;margin:0 auto;padding:22px 22px 0;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.brand{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:800;letter-spacing:.2px}
+    radial-gradient(1.5px 1.5px at 12% 18%,rgba(255,246,220,.9),transparent),
+    radial-gradient(1px 1px at 26% 7%,rgba(255,246,220,.7),transparent),
+    radial-gradient(1.5px 1.5px at 38% 26%,rgba(255,230,170,.75),transparent),
+    radial-gradient(1px 1px at 55% 12%,rgba(255,255,255,.8),transparent),
+    radial-gradient(1.5px 1.5px at 68% 22%,rgba(255,232,186,.8),transparent),
+    radial-gradient(1px 1px at 82% 9%,rgba(255,255,255,.65),transparent),
+    radial-gradient(1.5px 1.5px at 91% 30%,rgba(255,224,160,.75),transparent),
+    radial-gradient(1px 1px at 7% 44%,rgba(255,255,255,.55),transparent),
+    radial-gradient(1px 1px at 47% 40%,rgba(255,255,255,.45),transparent),
+    radial-gradient(1.5px 1.5px at 74% 45%,rgba(255,232,186,.55),transparent)}
+@keyframes twinkle{from{opacity:.35}to{opacity:.75}}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.topbar{position:relative;z-index:6;max-width:1120px;margin:0 auto;padding:18px clamp(22px,9vw,110px) 0;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none;font-weight:800;letter-spacing:.2px;min-width:0}
 .brand img{width:30px;height:30px;border-radius:9px;box-shadow:0 0 0 1px var(--line)}
-.brand small{display:block;font-size:10px;letter-spacing:.2em;color:var(--dim);font-weight:700;margin-top:2px}
+.brand small{display:block;font-size:10px;letter-spacing:.2em;color:rgba(255,244,222,.48);font-weight:700;margin-top:2px}
 .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.lang-sel{
-  height:36px;border-radius:999px;border:1px solid var(--line);background:rgba(12,18,36,.78);color:var(--fg);
-  padding:0 12px;font-size:13px;font-family:inherit;outline:none;max-width:170px;cursor:pointer;
-}
-.lang-sel:focus{border-color:var(--blue)}
-.top-link{height:36px;display:inline-flex;align-items:center;padding:0 15px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:800;
-  background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;box-shadow:0 8px 22px rgba(91,140,255,.28)}
-.top-link:hover{filter:brightness(1.08)}
-main{position:relative;z-index:3;min-height:calc(100vh - 86px);display:flex;align-items:center;justify-content:center;padding:34px 20px 54px}
-.ny-card{min-width:0;flex:0 1 920px}
-.ny-card{
-  width:min(920px,100%);border-radius:30px;border:1px solid var(--line);background:var(--card);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  box-shadow:0 30px 90px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);
-  padding:40px 46px 30px;text-align:center;position:relative;overflow:hidden;
-}
-.ny-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(520px 220px at 50% 0%,rgba(110,168,255,.17),transparent 70%)}
-.ny-card::after{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:64%;height:2px;border-radius:999px;
-  background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),transparent);opacity:.9}
-.ny-kicker{font-size:11px;letter-spacing:.26em;font-weight:800;color:var(--blue);text-transform:uppercase;margin:2px 0 14px}
-.ny-card h1{
-  margin:0;font-family:"CountdownFZ","SnakeArcade",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-  font-size:clamp(44px,8vw,86px);line-height:1.06;font-weight:400;letter-spacing:.02em;
-  background:linear-gradient(180deg,#ffffff 10%,#bcd5ff 58%,#7fa8ff 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 8px 28px rgba(110,168,255,.30));
-  word-break:break-word;
-}
-.ny-card.is-arrived h1{background:linear-gradient(180deg,#fff 5%,#ffe29a 45%,#ff8a5c 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 30px rgba(255,143,92,.38))}
-.ny-sub{margin:14px auto 0;max-width:620px;font-size:15px;line-height:1.7;color:var(--muted)}
-.ny-divider{height:1px;margin:28px 0 24px;background:linear-gradient(90deg,transparent,rgba(122,162,255,.26),transparent)}
-.ny-days{display:flex;align-items:baseline;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.ny-days-prefix,.ny-days-unit{font-size:20px;color:#cbd7f5;font-weight:800}
-.ny-days-num{
-  font-family:"CountdownFZ","SnakeArcade",monospace;font-size:clamp(92px,17vw,156px);line-height:.9;font-weight:400;
-  background:linear-gradient(180deg,#ffb199 0%,#ff6377 45%,#ff335c 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 10px 30px rgba(255,81,104,.30));min-width:1.1em;letter-spacing:.01em;
-  font-variant-numeric:tabular-nums;
-}
-.ny-card.is-arrived .ny-days-num{background:linear-gradient(180deg,#fff2b0,#ffd166 55%,#ff9f43);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 10px 30px rgba(255,209,102,.32))}
-.ny-time{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin:8px auto 4px;flex-wrap:nowrap}
-.ny-tblock{min-width:104px;display:flex;flex-direction:column;align-items:center;gap:6px}
-.ny-tval{
-  width:100%;padding:15px 8px 12px;border-radius:18px;border:1px solid rgba(122,162,255,.20);
-  background:linear-gradient(180deg,rgba(28,38,70,.9),rgba(13,19,38,.9));
-  font-family:"CountdownFZ","SnakeArcade",monospace;font-size:clamp(34px,7vw,58px);line-height:1;font-weight:400;color:#fff;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.24);font-variant-numeric:tabular-nums;
-  text-shadow:0 0 22px rgba(110,168,255,.30);
-}
-.ny-tlabel{font-size:11px;letter-spacing:.2em;color:var(--dim);font-weight:800}
-.ny-colon{font-family:"CountdownFZ","SnakeArcade",monospace;font-size:clamp(30px,5vw,48px);line-height:1;color:var(--blue);opacity:.7;padding-top:16px}
-.ny-ms-row{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:14px;color:var(--muted);font-size:12px;letter-spacing:.14em;font-weight:700}
-.ny-ms{font-family:"SnakeArcade",monospace;font-size:16px;color:var(--cyan);letter-spacing:.06em;min-width:3.4em;text-align:left}
-.ny-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
-.ny-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid rgba(122,162,255,.17);
-  background:rgba(10,15,31,.55);font-size:12px;color:#aebde0;line-height:1.2}
-.ny-chip b{color:#dce8ff;font-weight:800}
-.ny-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:28px}
-.ny-btn{display:inline-flex;align-items:center;justify-content:center;min-width:132px;height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:800;transition:transform .16s ease,filter .16s ease,border-color .16s ease}
-.ny-btn:hover{transform:translateY(-2px)}
-.ny-btn.primary{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;box-shadow:0 12px 30px rgba(91,140,255,.32)}
-.ny-btn.ghost{background:rgba(255,255,255,.03);color:#dce8ff;border:1px solid rgba(122,162,255,.28)}
-.ny-foot{margin-top:24px;font-size:11px;color:var(--dim);letter-spacing:.04em}
-@media (max-width:640px){
+.lang-sel{height:36px;border-radius:999px;border:1px solid var(--line);background:rgba(12,10,26,.78);color:var(--cream);padding:0 12px;font-size:13px;font-family:inherit;outline:none;max-width:170px;cursor:pointer}
+.lang-sel:focus{border-color:var(--gold)}
+.top-link{height:36px;display:inline-flex;align-items:center;padding:0 15px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:800;background:linear-gradient(135deg,#ffe9a8,#f7d774 55%,#e9b858);color:#1b1307;box-shadow:0 8px 22px rgba(247,215,116,.22)}
+.top-link:hover{filter:brightness(1.06)}
+.lantern{position:fixed;top:0;width:72px;height:150px;z-index:2;pointer-events:none;opacity:.85;animation:sway 5.5s ease-in-out infinite alternate;transform-origin:50% -10px}
+.lantern.left{left:clamp(12px,4vw,70px)}
+.lantern.right{right:clamp(12px,4vw,70px);animation-delay:-2.4s}
+.lantern .string{width:2px;height:38px;margin:0 auto;background:linear-gradient(var(--gold),rgba(247,215,116,.35))}
+.lantern .body{width:56px;height:70px;margin:0 auto;border-radius:50% / 42%;background:radial-gradient(circle at 35% 30%,#ffb08a,#ef5a45 55%,#9c1f1f 100%);box-shadow:0 0 28px rgba(239,90,69,.55),inset 0 0 18px rgba(255,214,150,.45);position:relative}
+.lantern .body::before,.lantern .body::after{content:"";position:absolute;left:12px;right:12px;height:6px;border-radius:4px;background:linear-gradient(90deg,#d8a53c,#ffe29a,#d8a53c)}
+.lantern .body::before{top:-5px}.lantern .body::after{bottom:-5px}
+.lantern .tassel{width:6px;height:34px;margin:2px auto 0;border-radius:3px;background:linear-gradient(180deg,#ffe29a,#c98b28 60%,rgba(201,139,40,.1));animation:sway 3.2s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3.2deg)}}
+.page{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 22px 40px}
+header.hero{width:min(1080px,100%);padding:clamp(26px,4.5vh,48px) 0 30px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:14px;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--gold-2);border:1px solid var(--line);border-radius:999px;padding:8px 18px;background:rgba(10,8,22,.35);backdrop-filter:blur(8px)}
+.eyebrow::before,.eyebrow::after{content:"";width:26px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.eyebrow::after{transform:scaleX(-1)}
+.year{margin:14px 0 0;direction:ltr;display:flex;justify-content:center;gap:clamp(2px,1.1vw,14px);font-family:"CountdownFZ","SnakeArcade","Songti SC","Noto Serif SC",serif;font-weight:900;font-size:clamp(76px,18vw,190px);line-height:.98;letter-spacing:-.04em;user-select:none}
+.year span{background:linear-gradient(180deg,#fff7dc 0%,#f7d774 38%,#c9923b 70%,#ffe7a3 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(247,215,116,.22));animation:floatUp 4.8s ease-in-out infinite alternate}
+.year span:nth-child(2){animation-delay:-1.2s}.year span:nth-child(3){animation-delay:-2.4s}.year span:nth-child(4){animation-delay:-3.6s}
+@keyframes floatUp{from{transform:translateY(4px)}to{transform:translateY(-6px)}}
+h1{margin:2px 0 10px;font-family:"Songti SC","Noto Serif SC","STSong",serif;font-weight:900;font-size:clamp(32px,6vw,64px);letter-spacing:.14em;text-indent:.14em;color:var(--cream);text-shadow:0 0 36px rgba(247,215,116,.3);word-break:break-word}
+.sub{margin:0 auto;max-width:640px;font-size:clamp(14px,1.6vw,18px);letter-spacing:.2em;color:var(--muted);line-height:1.9;font-weight:300}
+.divider{width:min(320px,58vw);height:1px;margin:26px auto 22px;background:linear-gradient(90deg,transparent,rgba(247,215,116,.65),transparent);position:relative}
+.divider::after{content:"✦";position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);color:var(--gold);font-size:12px;background:#0b0a18;padding:0 10px}
+.status{margin:0 0 14px;font-size:12px;letter-spacing:.24em;color:rgba(255,244,222,.55)}
+.countdown{direction:ltr;display:flex;justify-content:center;gap:clamp(10px,2.2vw,22px);margin:0 auto 8px}
+.unit{min-width:clamp(66px,12vw,112px);padding:14px 8px 11px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));box-shadow:0 18px 50px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.09);backdrop-filter:blur(12px)}
+.unit span{display:block;font-family:"CountdownFZ","SnakeArcade","Songti SC",serif;font-size:clamp(28px,5.4vw,52px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--gold-2);text-shadow:0 0 22px rgba(247,215,116,.26)}
+.unit label{display:block;margin-top:6px;font-size:11px;letter-spacing:.2em;color:rgba(255,244,222,.52)}
+body.arrived .unit{border-color:rgba(247,215,116,.5);background:linear-gradient(180deg,rgba(247,215,116,.16),rgba(239,90,69,.07))}
+body.arrived .status{color:var(--gold-2)}
+.ny-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.ny-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid rgba(247,215,116,.16);background:rgba(10,8,22,.5);font-size:12px;color:rgba(255,244,222,.68);line-height:1.35;max-width:100%}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+button,.btn{appearance:none;font:inherit;cursor:pointer;border-radius:999px;padding:12px 24px;transition:transform .2s ease,box-shadow .2s ease,background .2s ease;letter-spacing:.1em;font-size:14px}
+.btn-primary{border:1px solid rgba(247,215,116,.65);color:#1b1307;font-weight:700;background:linear-gradient(135deg,#ffe9a8,#f7d774 52%,#e9b858);box-shadow:0 10px 30px rgba(247,215,116,.22)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(247,215,116,.32)}
+.btn-ghost{border:1px solid var(--line);color:var(--cream);background:rgba(255,255,255,.045);backdrop-filter:blur(10px)}
+.btn-ghost:hover{transform:translateY(-2px);background:rgba(255,255,255,.09)}
+main{width:min(1080px,100%);display:grid;grid-template-columns:1.08fr .92fr;gap:22px;margin-top:24px}
+.panel{position:relative;padding:26px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.025));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(16px);overflow:hidden;min-width:0}
+.panel::before{content:"";position:absolute;right:-70px;top:-90px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(247,215,116,.2),transparent 68%);pointer-events:none}
+.panel-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.panel-head h2{margin:0;font-family:"Songti SC","Noto Serif SC","STSong",serif;font-size:24px;letter-spacing:.08em;color:var(--gold-2)}
+.panel-head p{margin:5px 0 0;font-size:12px;color:var(--muted);letter-spacing:.04em;line-height:1.6}
+.panel-head .count{font-size:12px;color:rgba(255,244,222,.45);white-space:nowrap}
+.wish-form{display:flex;gap:10px;margin-bottom:18px}
+.wish-form input{flex:1;min-width:0;border:1px solid rgba(247,215,116,.22);border-radius:999px;background:rgba(8,7,18,.42);color:var(--cream);padding:12px 18px;font:inherit;font-size:14px;outline:none;transition:border-color .2s ease,box-shadow .2s ease}
+.wish-form input::placeholder{color:rgba(255,244,222,.35)}
+.wish-form input:focus{border-color:rgba(247,215,116,.65);box-shadow:0 0 0 3px rgba(247,215,116,.12)}
+.wish-form button{flex:none;padding:12px 22px}
+.wishes{display:flex;flex-wrap:wrap;gap:10px;min-height:92px;align-content:flex-start}
+.wish-chip{position:relative;padding:9px 15px;max-width:100%;border-radius:12px;border:1px solid rgba(247,215,116,.26);background:linear-gradient(135deg,rgba(247,215,116,.12),rgba(239,90,69,.07));color:var(--cream);font-size:13px;letter-spacing:.03em;line-height:1.5;transform:rotate(var(--r,0deg));animation:chipIn .35s ease both;overflow-wrap:anywhere;cursor:pointer}
+.wish-chip::before{content:"";position:absolute;left:-4px;top:50%;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px rgba(247,215,116,.8);transform:translateY(-50%)}
+@keyframes chipIn{from{opacity:0;transform:translateY(8px) rotate(var(--r,0deg))}to{opacity:1;transform:rotate(var(--r,0deg))}}
+.fortune-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.fortune-card{width:100%;min-height:214px;border-radius:18px;border:1px solid rgba(247,215,116,.4);background:radial-gradient(300px 180px at 50% 0%,rgba(247,215,116,.18),transparent 70%),linear-gradient(160deg,rgba(247,215,116,.09),rgba(239,90,69,.05));display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;gap:12px;position:relative;overflow:hidden;transition:transform .25s ease,border-color .25s ease;cursor:pointer;user-select:none}
+.fortune-card::before{content:"福";position:absolute;right:18px;top:6px;font-family:"Songti SC","Noto Serif SC",serif;font-size:96px;color:rgba(247,215,116,.07);pointer-events:none}
+.fortune-card:hover{transform:translateY(-3px);border-color:rgba(247,215,116,.7)}
+.fortune-card.drawing{animation:shake .35s ease}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.6deg) scale(1.01)}75%{transform:rotate(1.6deg) scale(1.01)}}
+.fortune-card small{font-size:11px;letter-spacing:.24em;color:rgba(255,244,222,.5)}
+.fortune-card strong{font-family:"Songti SC","Noto Serif SC","STSong",serif;font-size:clamp(24px,3.6vw,36px);letter-spacing:.06em;color:var(--gold-2);text-shadow:0 0 26px rgba(247,215,116,.28);overflow-wrap:anywhere}
+.fortune-card p{margin:0;font-size:14px;line-height:1.8;color:var(--muted);letter-spacing:.03em;max-width:360px}
+.fortune-wrap .btn-ghost{width:100%}
+footer{width:min(1080px,100%);margin-top:28px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:11px;letter-spacing:.12em;color:rgba(255,244,222,.36);border-top:1px solid rgba(255,255,255,.06);padding-top:18px}
+footer a{color:rgba(247,215,116,.65);text-decoration:none;letter-spacing:.06em}
+footer a:hover{color:var(--gold-2)}
+.foot-links{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.foot-links i{opacity:.4;font-style:normal}
+.toast{position:fixed;left:50%;bottom:34px;z-index:10;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:11px 20px;border-radius:999px;background:rgba(18,13,30,.9);border:1px solid rgba(247,215,116,.35);color:var(--gold-2);font-size:13px;letter-spacing:.06em;backdrop-filter:blur(10px);transition:opacity .25s ease,transform .25s ease;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+html[dir="rtl"] h1,html[dir="rtl"] .sub,html[dir="rtl"] .status,html[dir="rtl"] .panel-head h2,html[dir="rtl"] .panel-head p,html[dir="rtl"] .fortune-card,.foot-links{letter-spacing:0;text-indent:0}
+@media (max-width:760px){
   .topbar{padding:14px 12px 0;gap:8px}
-  .brand{gap:8px;min-width:0;flex:0 1 auto}
-  .brand img{width:26px;height:26px}
-  .brand small{display:none}
-  .brand span{font-size:13px;white-space:nowrap}
+  .brand{gap:8px;flex:0 1 auto}.brand img{width:26px;height:26px}.brand small{display:none}.brand span{font-size:13px;white-space:nowrap}
   .top-actions{gap:6px;flex-wrap:nowrap;min-width:0;flex:0 1 auto}
   .top-link{padding:0 10px;font-size:12px;height:34px;white-space:nowrap}
   .lang-sel{width:112px;min-width:0;max-width:112px;font-size:11.5px;padding:0 6px;height:34px}
-  main{padding:20px 10px 34px;align-items:flex-start}
-  .ny-card{width:100%;max-width:100%;min-width:0;padding:26px 14px 22px;border-radius:24px}
-  .ny-kicker{font-size:9px;letter-spacing:.14em;margin-bottom:12px}
-  .ny-card h1{font-size:clamp(38px,12vw,54px)}
-  .ny-sub{font-size:13px;padding:0 2px}
-  .ny-divider{margin:20px 0 18px}
-  .ny-days{gap:6px;margin-bottom:14px}
-  .ny-days-prefix,.ny-days-unit{font-size:15px}
-  .ny-days-num{font-size:clamp(72px,22vw,104px)}
-  .ny-time{gap:4px;width:100%;max-width:100%}
-  .ny-tblock{min-width:0;flex:1 1 0;max-width:none}
-  .ny-tval{font-size:clamp(24px,8vw,38px);padding:11px 3px 9px;border-radius:14px}
-  .ny-tlabel{font-size:9px;letter-spacing:.08em}
-  .ny-colon{font-size:22px;padding-top:11px;flex:none}
-  .ny-chip{font-size:11px;padding:8px 10px;max-width:100%;white-space:normal;text-align:left}
-  .ny-actions{gap:9px}
-  .ny-btn{height:42px;font-size:13px;min-width:108px;padding:0 14px}
+  .page{padding:0 15px 30px}
+  .lantern{display:none}
+  header.hero{padding-top:28px}
+  h1{letter-spacing:.08em;text-indent:.08em}
+  .sub{letter-spacing:.1em}
+  main{grid-template-columns:1fr;gap:16px}
+  .panel{padding:20px;border-radius:20px}
+  .wish-form input{padding:11px 15px}.wish-form button{padding:11px 18px}
+  .unit{padding:11px 6px 9px;border-radius:13px}
+  footer{justify-content:center;text-align:center}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
 </style>
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
+<div class="lantern left" aria-hidden="true"><div class="string"></div><div class="body"></div><div class="tassel"></div></div>
+<div class="lantern right" aria-hidden="true"><div class="string"></div><div class="body"></div><div class="tassel"></div></div>
 
 <header class="topbar">
   <a class="brand" href="/">
@@ -151,237 +157,439 @@ main{position:relative;z-index:3;min-height:calc(100vh - 86px);display:flex;alig
   </div>
 </header>
 
-<main>
-  <section class="ny-card" id="nyCard">
-    <div class="ny-kicker">SNAKE ONLINE · NEW YEAR COUNTDOWN</div>
-    <h1 id="nyHeading">迎接 2027</h1>
-    <p class="ny-sub" id="nySubtitle">和 2026 说再见，向 2027 出发</p>
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow" id="eyebrow">SNAKE ONLINE · NEW YEAR</div>
+    <div class="year" id="yearEl" aria-label="2027"></div>
+    <h1 id="nyHeading">新年快乐</h1>
+    <p class="sub" id="nySubtitle">和 2026 说再见，向 2027 出发</p>
+    <div class="divider"></div>
 
-    <div class="ny-divider"></div>
-
-    <div class="ny-days" aria-live="polite">
-      <span class="ny-days-prefix" id="nyDaysPrefix" data-i18n="newyearDaysPrefix">还剩</span>
-      <span class="ny-days-num" id="nyDays">1</span>
-      <span class="ny-days-unit" id="nyDaysUnit" data-i18n="newyearDaysUnit">天</span>
+    <p class="status" id="status">还剩</p>
+    <div class="countdown" id="countdown" role="timer" aria-live="off">
+      <div class="unit"><span id="days">00</span><label data-i18n="newyearDaysUnit">天</label></div>
+      <div class="unit"><span id="hours">00</span><label data-i18n="newyearUnitHour">时</label></div>
+      <div class="unit"><span id="minutes">00</span><label data-i18n="newyearUnitMinute">分</label></div>
+      <div class="unit"><span id="seconds">00</span><label data-i18n="newyearUnitSecond">秒</label></div>
     </div>
-
-    <div class="ny-time" role="timer" aria-live="off">
-      <div class="ny-tblock"><div class="ny-tval" id="nyHour">00</div><div class="ny-tlabel" data-i18n="newyearUnitHour">时</div></div>
-      <div class="ny-colon" aria-hidden="true">:</div>
-      <div class="ny-tblock"><div class="ny-tval" id="nyMinute">00</div><div class="ny-tlabel" data-i18n="newyearUnitMinute">分</div></div>
-      <div class="ny-colon" aria-hidden="true">:</div>
-      <div class="ny-tblock"><div class="ny-tval" id="nySecond">00</div><div class="ny-tlabel" data-i18n="newyearUnitSecond">秒</div></div>
-    </div>
-
-    <div class="ny-ms-row"><span id="nyMilliLabel" data-i18n="newyearMilliUnit">毫秒</span><span class="ny-ms" id="nyMilli">.000</span></div>
 
     <div class="ny-meta">
-      <span class="ny-chip">🌍 <span id="nyZoneNote">按当前语言时区倒计时</span></span>
-      <span class="ny-chip">🕒 <span id="nyNow">—</span></span>
+      <span class="ny-chip">🌍 <span id="nyZoneNote"></span></span>
+      <span class="ny-chip">🕒 <span id="nyNow"></span></span>
     </div>
 
-    <div class="ny-actions">
-      <a class="ny-btn primary" href="/play/login" data-i18n="newyearPlayNow">进入游戏</a>
-      <a class="ny-btn ghost" href="/" data-i18n="newyearBackHome">返回首页</a>
+    <div class="actions">
+      <button class="btn-primary" id="fireBtn" type="button" data-i18n="nyFireBtn">放一束烟花</button>
+      <button class="btn-ghost" id="wishBtn" type="button" data-i18n="nyWishBtn">写下新年愿望</button>
     </div>
-    <div class="ny-foot">Snake Online · Countdown by language timezone</div>
-  </section>
-</main>
+  </header>
+
+  <main>
+    <section class="panel" id="wishPanel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="nyWishTitle">新年愿望墙</h2>
+          <p id="nyWishSub"></p>
+        </div>
+        <span class="count" id="wishCount"></span>
+      </div>
+      <form class="wish-form" id="wishForm">
+        <input id="wishInput" maxlength="40" placeholder="写一句新年愿望…" autocomplete="off">
+        <button class="btn-primary" type="submit" data-i18n="nyWishAdd">点亮</button>
+      </form>
+      <div class="wishes" id="wishCloud" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="nyFortuneTitle">新年上上签</h2>
+          <p id="nyFortuneSub"></p>
+        </div>
+      </div>
+      <div class="fortune-wrap">
+        <div class="fortune-card" id="fortuneCard" role="button" tabindex="0">
+          <small id="fortuneLabel"></small>
+          <strong id="fortuneTitle"></strong>
+          <p id="fortuneDesc"></p>
+        </div>
+        <button class="btn-ghost" id="fortuneBtn" type="button" data-i18n="nyFortuneBtn">抽一支新年签</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="nyFooter"></span>
+    <span class="foot-links"><a href="/" data-i18n="newyearBackHome">返回首页</a><i>·</i><a href="/play/login" data-i18n="newyearPlayNow">进入游戏</a></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script src="/i18n.js"></script>
 <script src="/world-time.js"></script>
 <script src="/lang-late.js"></script>
 <script>
-(function () {
+(function(){
   'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
   var FB = {
-    newyearPageTitle: '迎接 {year} 跨年倒计时',
-    newyearHeading: '迎接 {year}',
-    newyearSubtitle: '和 {prev} 说再见，向 {year} 出发',
-    newyearDaysPrefix: '还剩',
-    newyearDaysUnit: '天',
-    newyearUnitHour: '时', newyearUnitMinute: '分', newyearUnitSecond: '秒',
-    newyearMilliUnit: '毫秒',
-    newyearZoneNote: '按当前语言时区倒计时：{zone}',
-    newyearNowLabel: '当地时间：{time}',
-    newyearArrivedTitle: '🎉 {year} 新年快乐！',
-    newyearArrivedSub: '新的一年已经开始啦，继续吃满屏！'
+    newyearPageTitle: 'New Year {year} - Snake Online',
+    newyearSubtitle: 'Say goodbye to {prev} and hello to {year}',
+    newyearDaysPrefix: 'Time left:',
+    newyearDaysUnit: 'Days', newyearUnitHour: 'Hours', newyearUnitMinute: 'Minutes', newyearUnitSecond: 'Seconds',
+    newyearZoneNote: 'Countdown in your language timezone: {zone}',
+    newyearNowLabel: 'Local time: {time}',
+    newyearArrivedTitle: '🎉 Happy {year}!',
+    newyearArrivedSub: 'A new year has begun — keep eating the whole board!',
+    newyearBackHome: 'Home', newyearPlayNow: 'Play now',
+    nyHeroTitle: 'Happy New Year',
+    nyFireBtn: 'Set off fireworks',
+    nyWishBtn: 'Write a New Year wish',
+    nyWishTitle: 'New Year Wish Wall',
+    nyWishSub: 'Write a wish and let the New Year fireworks carry it to {year}',
+    nyWishPh: 'Write a New Year wish…',
+    nyWishAdd: 'Light it up',
+    nyWishCount: '{n} wishes',
+    nyWishEmpty: 'Write a wish first',
+    nyWishDup: 'That wish is already on the wall',
+    nyWishOk: 'Wish lit — {year} will hear it',
+    nyFireToast: 'Fireworks lit — Happy New Year',
+    nyFortuneToast: 'You drew: {title}',
+    nyCopied: 'Copied',
+    nyFortuneTitle: 'Lucky New Year Slip',
+    nyFortuneSub: 'Tap the card to draw your lucky slip for {year}',
+    nyFortuneLabel: '{year} · Lucky Slip',
+    nyFortuneBtn: 'Draw a New Year slip',
+    nyFooter: '{year} NEW YEAR · A fresh start, all the best',
+    nyDefWish1: 'Peace and joy', nyDefWish2: 'Everything goes your way', nyDefWish3: 'May all your wishes come true',
+    nyFortune0T: 'A Fresh Start', nyFortune0D: 'Let the old year rest and let flowers bloom. May your heart hold mountains and seas, calm and carefree.',
+    nyFortune1T: 'All the Best', nyFortune1D: 'May all you ask for be granted and every road be smooth. May everything answer you in the new year.',
+    nyFortune2T: 'Peace and Joy', nyFortune2D: 'Three meals, four seasons, gentle and fun. May you and those you love meet again and again.',
+    nyFortune3T: 'Wishes Fulfilled', nyFortune3D: 'Effort brings results and waiting gets an answer. May what you want be on its way.'
   };
-  function tr(key, vars) {
+  function tr(key, vars){
     var s = null;
-    try { if (typeof window.t === 'function') { var v = window.t(key, vars); if (v && v !== key) s = v; } } catch (e) {}
+    try { if (typeof window.t === 'function') { var v = window.t(key, vars); if (v && v !== key) s = v; } } catch(e){}
     if (s == null) s = FB[key] || key;
-    if (vars && typeof s === 'string') {
-      s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? String(vars[k]) : m; });
-    }
+    if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, function(m,k){ return vars[k] != null ? String(vars[k]) : m; });
     return s;
   }
-  function langNow() {
-    try { if (typeof window.getLang === 'function') return window.getLang(); } catch (e) {}
-    return document.documentElement.lang || 'zh-CN';
+  function langNow(){
+    try { if (typeof window.getLang === 'function') return window.getLang(); } catch(e){}
+    return document.documentElement.lang || 'en';
   }
-  function pad(n, len) { n = String(Math.max(0, Math.floor(n))); while (n.length < (len || 2)) n = '0' + n; return n; }
-
-  var $ = function (id) { return document.getElementById(id); };
-  var card = $('nyCard');
-  var els = {
-    heading: $('nyHeading'), subtitle: $('nySubtitle'),
-    days: $('nyDays'), hour: $('nyHour'), minute: $('nyMinute'), second: $('nySecond'), milli: $('nyMilli'),
-    zoneNote: $('nyZoneNote'), now: $('nyNow')
-  };
-
-  var info = null, infoAt = 0, staticSig = '', lastSecond = -1, lastNowAt = 0;
-
-  function computeInfo(now) {
-    if (!window.SnakeTime) return null;
-    return window.SnakeTime.newYearInfo(new Date(now), langNow());
+  /* ===== Toast ===== */
+  var toastEl = $('toast'), toastTimer = null;
+  function showToast(text){
+    if (!toastEl) return;
+    toastEl.textContent = text; toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
   }
 
-  function paintStatic(now, force) {
-    if (!info) return;
-    var sig = [langNow(), info.targetYear, info.arrived, info.tz, info.visible].join('|');
-    if (!force && sig === staticSig) return;
-    staticSig = sig;
-    var y = info.targetYear;
-    document.title = tr('newyearPageTitle', { year: y });
-    card.classList.toggle('is-arrived', !!info.arrived);
-    els.heading.textContent = info.arrived ? tr('newyearArrivedTitle', { year: y }) : tr('newyearHeading', { year: y });
-    els.subtitle.textContent = info.arrived ? tr('newyearArrivedSub') : tr('newyearSubtitle', { prev: y - 1, year: y });
-    var hasT = typeof window.t === 'function';
-    var prefix = hasT ? window.t('newyearDaysPrefix') : tr('newyearDaysPrefix');
-    var unit = hasT ? window.t('newyearDaysUnit') : tr('newyearDaysUnit');
-    if ($('nyDaysPrefix')) $('nyDaysPrefix').textContent = (prefix === 'newyearDaysPrefix') ? tr('newyearDaysPrefix') : prefix;
-    if ($('nyDaysUnit')) $('nyDaysUnit').textContent = (unit === 'newyearDaysUnit') ? tr('newyearDaysUnit') : unit;
-    els.zoneNote.textContent = tr('newyearZoneNote', { zone: window.SnakeTime.zoneLabel(info.tz, now) });
-    lastNowAt = 0;
-    // 语言切换时，让 i18n 把其余静态标签同步一遍
-    if (hasT && typeof window.applyI18n === 'function') {
-      try { window.applyI18n(); } catch (e) {}
-    }
-    if (hasT) {
-      // applyI18n 可能覆盖刚刚设置的动态字段，重新写一次
-      els.heading.textContent = info.arrived ? tr('newyearArrivedTitle', { year: y }) : tr('newyearHeading', { year: y });
-      els.subtitle.textContent = info.arrived ? tr('newyearArrivedSub') : tr('newyearSubtitle', { prev: y - 1, year: y });
-      els.zoneNote.textContent = tr('newyearZoneNote', { zone: window.SnakeTime.zoneLabel(info.tz, now) });
-    }
-  }
-
-  function tick() {
-    var now = Date.now();
-    if (!info || now - infoAt > 500 || (info && !info.arrived && now >= info.targetTs)) {
-      info = computeInfo(now);
-      infoAt = now;
-      paintStatic(now, false);
-    }
-    if (!info) { requestAnimationFrame(tick); return; }
-    var total = info.arrived ? 0 : Math.max(0, info.targetTs - now);
-    var days = Math.floor(total / 86400000);
-    var rem = total % 86400000;
-    var h = Math.floor(rem / 3600000); rem %= 3600000;
-    var m = Math.floor(rem / 60000); rem %= 60000;
-    var s = Math.floor(rem / 1000);
-    var ms = Math.floor(rem % 1000);
-    els.days.textContent = String(days);
-    els.hour.textContent = pad(h);
-    els.minute.textContent = pad(m);
-    els.second.textContent = pad(s);
-    els.milli.textContent = '.' + pad(ms, 3);
-    if (now - lastNowAt > 950) {
-      lastNowAt = now;
-      var y = info.targetYear;
-      // 每秒刷新动态文案：小语种自动翻译完成后也能及时换过来
-      var headingNow = info.arrived ? tr('newyearArrivedTitle', { year: y }) : tr('newyearHeading', { year: y });
-      if (els.heading.textContent !== headingNow) els.heading.textContent = headingNow;
-      var subNow = info.arrived ? tr('newyearArrivedSub') : tr('newyearSubtitle', { prev: y - 1, year: y });
-      if (els.subtitle.textContent !== subNow) els.subtitle.textContent = subNow;
-      var zoneNow = tr('newyearZoneNote', { zone: window.SnakeTime.zoneLabel(info.tz, now) });
-      if (els.zoneNote.textContent !== zoneNow) els.zoneNote.textContent = zoneNow;
-      var prefixNow = tr('newyearDaysPrefix');
-      if ($('nyDaysPrefix') && $('nyDaysPrefix').textContent !== prefixNow) $('nyDaysPrefix').textContent = prefixNow;
-      var unitNow = tr('newyearDaysUnit');
-      if ($('nyDaysUnit') && $('nyDaysUnit').textContent !== unitNow) $('nyDaysUnit').textContent = unitNow;
-      els.now.textContent = tr('newyearNowLabel', { time: window.SnakeTime.formatNow(now, langNow(), info.tz) });
-    }
-    requestAnimationFrame(tick);
-  }
-
-  // 语言切换：立刻重算（不同语言 / 不同时区）
-  try {
-    window.addEventListener('snakelangchange', function () {
-      infoAt = 0; info = computeInfo(Date.now()); paintStatic(Date.now(), true);
-    });
-  } catch (e) {}
-
-  /* 背景星光 + 跨年烟花 */
-  var cv = $('fx'), ctx = cv.getContext('2d');
-  var W = 0, H = 0, DPR = 1, particles = [], lastBurst = 0;
-  function resize() {
+  /* ===== Fireworks ===== */
+  var canvas = $('fx'), ctx = canvas.getContext('2d');
+  var W = window.innerWidth, H = window.innerHeight, DPR = 1;
+  var rockets = [], particles = [];
+  var PALETTES = [
+    ['#ffe9a8','#f7d774','#ffb347','#fff8ea'],
+    ['#ff9a8b','#ff6b57','#ffd36e','#fff2d6'],
+    ['#9fe3ff','#c9b8ff','#ffffff','#f7d774'],
+    ['#ffb7dd','#ff8ac4','#ffe9a8','#ffffff'],
+    ['#b8f2d0','#7ce0c3','#fff2c9','#ffffff']
+  ];
+  function resizeCanvas(){
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
-    cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
-  function seed() {
-    particles = [];
-    for (var i = 0; i < 46; i++) {
-      particles.push({
-        x: Math.random() * W, y: Math.random() * H,
-        vx: (Math.random() - .5) * .12, vy: -(0.05 + Math.random() * .14),
-        r: .6 + Math.random() * 1.7, a: .18 + Math.random() * .5,
-        c: Math.random() < .5 ? '110,168,255' : (Math.random() < .5 ? '157,123,255' : '49,215,245'),
-        life: 999999, fire: false
-      });
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  function rand(min, max){ return min + Math.random() * (max - min); }
+  function pick(arr){ return arr[(Math.random() * arr.length) | 0]; }
+  function addParticle(x, y, color, speed, angle, life, size){
+    particles.push({ x:x, y:y, px:x, py:y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed, color:color, life:life, decay:rand(0.007,0.015), size:size||rand(1.2,2.7), gravity:0.038 });
+  }
+  function burst(x, y, palette, count, power){
+    palette = palette || pick(PALETTES); count = count || 86; power = power || 1;
+    var baseSpeed = rand(2.2, 4.4) * power, i;
+    for (i = 0; i < count; i++){
+      var angle = (Math.PI * 2 * i) / count + rand(-0.08, 0.08);
+      var speed = baseSpeed * rand(0.35, 1.05);
+      addParticle(x, y, pick(palette), speed, angle, rand(0.72, 1.08), rand(1.1, 2.8));
+    }
+    for (i = 0; i < Math.floor(count * 0.28); i++){
+      addParticle(x, y, '#fff8ea', baseSpeed * rand(0.12, 0.38), Math.random() * Math.PI * 2, rand(0.5, 0.85), rand(1.4, 2.2));
+    }
+    for (i = 0; i < 14; i++){
+      addParticle(x, y, pick(palette), rand(0.4, 1.1), rand(0, Math.PI * 2), rand(0.9, 1.4), rand(1, 1.8));
     }
   }
-  function burst() {
-    var cx = W * (.2 + Math.random() * .6), cy = H * (.15 + Math.random() * .38);
-    var hue = Math.random();
-    var color = hue < .33 ? '255,209,102' : (hue < .66 ? '255,99,132' : '110,168,255');
-    for (var i = 0; i < 26; i++) {
-      var ang = Math.random() * Math.PI * 2, sp = .7 + Math.random() * 2.3;
-      particles.push({
-        x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-        r: 1 + Math.random() * 1.8, a: 1, c: color, life: 70 + Math.random() * 40, fire: true
-      });
-    }
+  function launch(x){
+    var startX = (typeof x === 'number') ? x : rand(W * 0.14, W * 0.86);
+    var startY = H + 8, targetY = rand(H * 0.16, H * 0.42), targetX = startX + rand(-W * 0.12, W * 0.12);
+    var frames = rand(32, 46);
+    rockets.push({ x:startX, y:startY, vx:(targetX-startX)/frames, vy:(targetY-startY)/frames, tx:targetX, ty:targetY, color:pick(pick(PALETTES)) });
   }
-  var canMotion = true;
-  try { canMotion = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  function draw(ts) {
-    if (!canMotion) return;
-    if (!W || !H) resize();
-    ctx.clearRect(0, 0, W, H);
-    var arrived = info && info.arrived;
-    if (arrived && ts - lastBurst > 750) { lastBurst = ts; burst(); }
-    for (var i = particles.length - 1; i >= 0; i--) {
+  function finale(){
+    var p = [PALETTES[0], PALETTES[1], PALETTES[2]];
+    burst(W * 0.5, H * 0.27, p[0], 140, 1.35);
+    setTimeout(function(){ burst(W * 0.3, H * 0.34, p[1], 100, 1.1); }, 180);
+    setTimeout(function(){ burst(W * 0.7, H * 0.32, p[2], 110, 1.15); }, 340);
+  }
+  var lastTime = performance.now(), rafId = null;
+  function frame(now){
+    var dt = Math.min(34, now - lastTime) / 16.667; lastTime = now;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    var i;
+    for (i = rockets.length - 1; i >= 0; i--){
+      var r = rockets[i];
+      r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 0.018 * dt;
+      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.vx * 4, r.y - r.vy * 4);
+      ctx.strokeStyle = r.color; ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+      if (r.y <= r.ty || r.vy >= -0.5){ burst(r.x, r.y, pick(PALETTES), 82, 1); rockets.splice(i, 1); }
+    }
+    for (i = particles.length - 1; i >= 0; i--){
       var p = particles[i];
-      p.x += p.vx; p.y += p.vy;
-      if (p.fire) {
-        p.vy += .018; p.vx *= .985; p.vy *= .985; p.life--; p.a = Math.max(0, p.life / 90);
-        if (p.life <= 0) { particles.splice(i, 1); continue; }
-      } else {
-        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
-        if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10;
-      }
-      ctx.beginPath();
-      ctx.fillStyle = 'rgba(' + p.c + ',' + p.a.toFixed(3) + ')';
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
+      p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gravity * dt;
+      p.vx *= Math.pow(0.992, dt); p.vy *= Math.pow(0.992, dt); p.life -= p.decay * dt;
+      if (p.life <= 0){ particles.splice(i, 1); continue; }
+      var alpha = Math.max(0, Math.min(1, p.life));
+      ctx.globalAlpha = alpha; ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
+      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.globalAlpha = alpha * 0.85; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2); ctx.fill();
     }
-    requestAnimationFrame(draw);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    rafId = requestAnimationFrame(frame);
+  }
+  if (!reduceMotion){
+    rafId = requestAnimationFrame(frame);
+    setTimeout(function(){ launch(); }, 300);
+    setTimeout(function(){ launch(); }, 900);
+    setInterval(function(){
+      if (document.hidden || rockets.length > 3) return;
+      launch();
+      if (Math.random() < 0.28) setTimeout(function(){ launch(); }, 280);
+    }, 1300);
+    setInterval(function(){
+      if (document.hidden || particles.length > 1300) return;
+      finale();
+    }, 9000);
+  } else {
+    burst(W * 0.5, H * 0.3, PALETTES[0], 80, 1);
+    ctx.globalCompositeOperation = 'lighter';
+    particles.forEach(function(p){
+      ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  window.addEventListener('pointerdown', function(e){
+    if (reduceMotion) return;
+    var t = e.target || {};
+    var tag = (t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'button' || tag === 'a' || tag === 'select') return;
+    if (t.closest && t.closest('.fortune-card,.wish-chip,.topbar')) return;
+    burst(e.clientX, e.clientY, pick(PALETTES), 74, 1);
+  }, { passive:true });
+
+  /* ===== Countdown / timezone ===== */
+  var info = null;
+  function computeInfo(){
+    var now = new Date(), l = langNow();
+    if (window.SnakeTime && typeof window.SnakeTime.newYearInfo === 'function'){
+      try { info = window.SnakeTime.newYearInfo(now, l); if (info && info.targetTs) return; } catch(e){}
+    }
+    var y = now.getFullYear(), thisTarget = new Date(y, 0, 1, 0, 0, 0).getTime();
+    var ny = now.getMonth() === 0 && now.getDate() === 1;
+    info = ny
+      ? { tz:Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', targetYear:y, targetTs:thisTarget, arrived:true }
+      : { tz:Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', targetYear:y+1, targetTs:new Date(y+1,0,1,0,0,0).getTime(), arrived:false };
+  }
+  function nowText(){
+    try {
+      if (window.SnakeTime && typeof window.SnakeTime.formatNow === 'function') return window.SnakeTime.formatNow(Date.now(), langNow(), info.tz);
+    } catch(e){}
+    try { return new Date().toLocaleString(langNow()); } catch(e2){ return new Date().toString(); }
+  }
+  function pad(n){ return n < 10 ? '0' + n : String(n); }
+  var daysEl = $('days'), hoursEl = $('hours'), minutesEl = $('minutes'), secondsEl = $('seconds'), statusEl = $('status');
+  var celebrated = false;
+  function tick(){
+    if (info && !info.arrived && Date.now() >= info.targetTs){ repaint(); }
+    var now = Date.now(), diff = info ? info.targetTs - now : 0;
+    if (info && info.arrived) diff = 0;
+    if (diff <= 0){
+      daysEl.textContent = '00'; hoursEl.textContent = '00'; minutesEl.textContent = '00'; secondsEl.textContent = '00';
+      if (info && info.arrived){ document.body.classList.add('arrived'); }
+      if (!celebrated && info && info.arrived){
+        celebrated = true;
+        if (!reduceMotion){ finale(); setTimeout(finale, 1200); }
+      }
+    } else {
+      var sec = Math.floor(diff / 1000);
+      daysEl.textContent = pad(Math.floor(sec / 86400));
+      hoursEl.textContent = pad(Math.floor((sec % 86400) / 3600));
+      minutesEl.textContent = pad(Math.floor((sec % 3600) / 60));
+      secondsEl.textContent = pad(sec % 60);
+    }
+    var zn = $('nyNow'); if (zn && info) zn.textContent = tr('newyearNowLabel', { time: nowText() });
   }
 
-  function init() {
-    resize(); seed();
-    info = computeInfo(Date.now()); infoAt = Date.now();
-    paintStatic(Date.now(), true);
-    requestAnimationFrame(tick);
-    requestAnimationFrame(draw);
-    window.addEventListener('resize', function () { resize(); seed(); });
+  /* ===== Wishes ===== */
+  var WISH_KEY = 'snake_newyear_wishes_v1';
+  var userWishes = [];
+  var wishCloud = $('wishCloud'), wishInput = $('wishInput'), wishCount = $('wishCount');
+  function loadWishes(){
+    var saved = [];
+    try { var raw = localStorage.getItem(WISH_KEY); if (raw) saved = JSON.parse(raw); } catch(e){ saved = []; }
+    if (!Array.isArray(saved)) saved = [];
+    var out = [];
+    saved.forEach(function(w){
+      if (typeof w !== 'string') return;
+      w = w.trim().replace(/\s+/g, ' ').slice(0, 40);
+      if (w && out.indexOf(w) < 0) out.push(w);
+    });
+    userWishes = out.slice(-30);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  function saveWishes(){
+    try { localStorage.setItem(WISH_KEY, JSON.stringify(userWishes.slice(-30))); } catch(e){}
+  }
+  function defaultWishes(){
+    return [tr('nyDefWish1'), tr('nyDefWish2'), tr('nyDefWish3')].filter(function(w){ return !!w; });
+  }
+  function allWishes(){
+    var out = userWishes.slice();
+    defaultWishes().forEach(function(w){ if (out.indexOf(w) < 0) out.push(w); });
+    return out;
+  }
+  function renderWishes(){
+    wishCloud.textContent = '';
+    var list = allWishes();
+    list.forEach(function(w, idx){
+      var chip = document.createElement('span');
+      chip.className = 'wish-chip'; chip.textContent = w; chip.title = w;
+      var rot = ((idx * 37) % 7 - 3) * 0.65;
+      chip.style.setProperty('--r', rot.toFixed(2) + 'deg');
+      wishCloud.appendChild(chip);
+    });
+    wishCount.textContent = tr('nyWishCount', { n:list.length });
+  }
+  function addWish(text){
+    var clean = String(text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!clean){ showToast(tr('nyWishEmpty')); wishInput.focus(); return false; }
+    if (allWishes().indexOf(clean) >= 0){ showToast(tr('nyWishDup')); return false; }
+    userWishes.push(clean);
+    if (userWishes.length > 30) userWishes = userWishes.slice(-30);
+    saveWishes(); renderWishes(); wishInput.value = '';
+    showToast(tr('nyWishOk', { year: info ? info.targetYear : '' }));
+    if (!reduceMotion){
+      var rect = wishCloud.getBoundingClientRect();
+      burst(rect.left + rect.width * 0.5, Math.max(120, rect.top), PALETTES[0], 60, 0.9);
+    }
+    return true;
+  }
+  $('wishForm').addEventListener('submit', function(e){ e.preventDefault(); addWish(wishInput.value); });
+  $('wishBtn').addEventListener('click', function(){
+    $('wishPanel').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block:'center' });
+    setTimeout(function(){ wishInput.focus(); }, reduceMotion ? 0 : 380);
+  });
+  wishCloud.addEventListener('click', function(e){
+    var chip = e.target && e.target.closest ? e.target.closest('.wish-chip') : null;
+    if (!chip) return;
+    var text = chip.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ showToast(tr('nyCopied')); }).catch(function(){});
+    }
+  });
+
+  /* ===== Fortune ===== */
+  var fortuneCard = $('fortuneCard'), fortuneTitle = $('fortuneTitle'), fortuneDesc = $('fortuneDesc'), fortuneLabel = $('fortuneLabel');
+  var fortuneIdx = 0, drawing = false;
+  function getFortunes(){
+    var out = [], i;
+    for (i = 0; i < 4; i++) out.push({ title:tr('nyFortune' + i + 'T'), desc:tr('nyFortune' + i + 'D') });
+    return out;
+  }
+  function renderFortune(){
+    var F = getFortunes();
+    if (fortuneIdx < 0 || fortuneIdx >= F.length) fortuneIdx = 0;
+    fortuneLabel.textContent = tr('nyFortuneLabel', { year: info ? info.targetYear : '' });
+    fortuneTitle.textContent = F[fortuneIdx].title;
+    fortuneDesc.textContent = F[fortuneIdx].desc;
+  }
+  function drawFortune(){
+    if (drawing) return;
+    drawing = true; fortuneCard.classList.add('drawing');
+    if (!reduceMotion) burst(window.innerWidth * 0.68, window.innerHeight * 0.55, PALETTES[2], 50, 0.8);
+    setTimeout(function(){
+      var F = getFortunes();
+      var next = (Math.random() * F.length) | 0;
+      if (next === fortuneIdx) next = (next + 1) % F.length;
+      fortuneIdx = next;
+      renderFortune();
+      fortuneCard.classList.remove('drawing');
+      drawing = false;
+      showToast(tr('nyFortuneToast', { title:F[next].title }));
+    }, reduceMotion ? 0 : 300);
+  }
+  fortuneCard.addEventListener('click', drawFortune);
+  fortuneCard.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); drawFortune(); }
+  });
+  $('fortuneBtn').addEventListener('click', drawFortune);
+
+  /* ===== Paint all translated text ===== */
+  var yearEl = $('yearEl');
+  function repaint(){
+    computeInfo();
+    var year = info.targetYear, got = !!info.arrived;
+    document.body.classList.toggle('arrived', got);
+    document.title = tr('newyearPageTitle', { year:year });
+    var ys = String(year);
+    yearEl.textContent = '';
+    for (var i = 0; i < ys.length; i++){
+      var sp = document.createElement('span'); sp.textContent = ys.charAt(i); yearEl.appendChild(sp);
+    }
+    yearEl.setAttribute('aria-label', ys);
+    $('nyHeading').textContent = got ? tr('newyearArrivedTitle', { year:year }) : tr('nyHeroTitle');
+    $('nySubtitle').textContent = tr('newyearSubtitle', { prev:year - 1, year:year });
+    statusEl.textContent = got ? tr('newyearArrivedSub') : tr('newyearDaysPrefix');
+    $('nyZoneNote').textContent = tr('newyearZoneNote', { zone:info.tz });
+    $('nyNow').textContent = tr('newyearNowLabel', { time:nowText() });
+    $('fireBtn').textContent = tr('nyFireBtn');
+    $('wishBtn').textContent = tr('nyWishBtn');
+    $('nyWishSub').textContent = tr('nyWishSub', { year:year });
+    wishInput.setAttribute('placeholder', tr('nyWishPh'));
+    wishInput.setAttribute('aria-label', tr('nyWishTitle'));
+    $('nyFortuneSub').textContent = tr('nyFortuneSub', { year:year });
+    $('fortuneBtn').textContent = tr('nyFortuneBtn');
+    $('nyFooter').textContent = tr('nyFooter', { year:year });
+    renderWishes();
+    renderFortune();
+    tick();
+  }
+
+  $('fireBtn').addEventListener('click', function(){
+    if (reduceMotion){ showToast(tr('nyFireToast')); return; }
+    launch(rand(W * 0.25, W * 0.75));
+    setTimeout(function(){ launch(rand(W * 0.15, W * 0.85)); }, 180);
+    setTimeout(function(){ launch(rand(W * 0.2, W * 0.8)); }, 380);
+    showToast(tr('nyFireToast'));
+  });
+
+  loadWishes();
+  repaint();
+  setInterval(tick, 250);
+  window.addEventListener('snakelangchange', function(){ repaint(); });
 })();
 </script>
 </body>
