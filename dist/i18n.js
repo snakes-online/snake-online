@@ -2018,6 +2018,87 @@
     if (!TRANSLATIONS[supC].supportTip) TRANSLATIONS[supC].supportTip = SUPPORT_TIP.en;
   }
 
+  // errUserPass 全语言补齐（登录 / 激活重发统一错误文案）
+  var ERR_USER_PASS_I18N = {
+  "en-GB": "Wrong username or password",
+  "uk": "Неправильне ім'я користувача або пароль",
+  "cs": "Nesprávné uživatelské jméno nebo heslo",
+  "hu": "Hibás felhasználónév vagy jelszó",
+  "es": "Nombre de usuario o contraseña incorrectos",
+  "fa": "نام کاربری یا رمز عبور اشتباه است",
+  "fr": "Nom d'utilisateur ou mot de passe incorrect",
+  "de": "Benutzername oder Passwort ist falsch",
+  "pl": "Nieprawidłowa nazwa użytkownika lub hasło",
+  "id": "Nama pengguna atau kata sandi salah",
+  "fi": "Väärä käyttäjätunnus tai salasana",
+  "ml": "ഉപയോക്തൃനാമം അല്ലെങ്കിൽ പാസ്‌വേഡ് തെറ്റാണ്",
+  "ja": "ユーザー名またはパスワードが正しくありません",
+  "nl": "Gebruikersnaam of wachtwoord is onjuist",
+  "it": "Nome utente o password non corretti",
+  "ru": "Неверное имя пользователя или пароль",
+  "pt-PT": "Nome de utilizador ou palavra-passe incorretos",
+  "pt-BR": "Nome de usuário ou senha incorretos",
+  "eo": "Malĝusta uzantnomo aŭ pasvorto",
+  "ko": "사용자 이름 또는 비밀번호가 올바르지 않습니다",
+  "ar": "اسم المستخدم أو كلمة المرور غير صحيحة",
+  "vi": "Tên người dùng hoặc mật khẩu không đúng",
+  "da": "Forkert brugernavn eller adgangskode",
+  "el": "Λανθασμένο όνομα χρήστη ή κωδικός πρόσβασης",
+  "tr": "Kullanıcı adı veya şifre yanlış",
+  "no": "Feil brukernavn eller passord",
+  "ro": "Nume de utilizator sau parolă incorecte",
+  "ka": "მომხმარებლის სახელი ან პაროლი არასწორია",
+  "af": "Verkeerde gebruikersnaam of wagwoord",
+  "sq": "Emri i përdoruesit ose fjalëkalimi është i gabuar",
+  "am": "የተጠቃሚ ስም ወይም የይለፍ ቃል የተሳሳተ ነው",
+  "az": "İstifadəçi adı və ya parol yanlışdır",
+  "be": "Няправільнае імя карыстальніка або пароль",
+  "bn": "ব্যবহারকারীর নাম বা পাসওয়ার্ড ভুল",
+  "bs": "Pogrešno korisničko ime ili lozinka",
+  "bg": "Грешно потребителско име или парола",
+  "ca": "Nom d'usuari o contrasenya incorrectes",
+  "cy": "Enw defnyddiwr neu gyfrinair anghywir",
+  "et": "Vale kasutajanimi või parool",
+  "eu": "Erabiltzaile-izena edo pasahitza okerra",
+  "ga": "Ainm úsáideora nó focal faire mícheart",
+  "gl": "Nome de usuario ou contrasinal incorrectos",
+  "hr": "Pogrešno korisničko ime ili lozinka",
+  "is": "Rangt notandanafn eða lykilorð",
+  "he": "שם המשתמש או הסיסמה שגויים",
+  "hi": "उपयोगकर्ता नाम या पासवर्ड गलत है",
+  "hy": "Սխալ օգտանուն կամ գաղտնաբառ",
+  "km": "ឈ្មោះអ្នកប្រើប្រាស់ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ",
+  "kk": "Пайдаланушы аты немесе құпиясөз қате",
+  "ky": "Колдонуучунун аты же сырсөз туура эмес",
+  "lo": "ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ",
+  "lt": "Neteisingas vartotojo vardas arba slaptažodis",
+  "lv": "Nepareizs lietotājvārds vai parole",
+  "mk": "Погрешно корисничко име или лозинка",
+  "mt": "Isem tal-utent jew password ħażin",
+  "mn": "Хэрэглэгчийн нэр эсвэл нууц үг буруу байна",
+  "my": "အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက် မှားနေသည်",
+  "ne": "प्रयोगकर्ता नाम वा पासवर्ड गलत छ",
+  "nb": "Feil brukernavn eller passord",
+  "nn": "Feil brukarnamn eller passord",
+  "uz": "Foydalanuvchi nomi yoki parol noto‘g‘ri",
+  "pa": "ਵਰਤੋਂਕਾਰ ਨਾਮ ਜਾਂ ਪਾਸਵਰਡ ਗਲਤ ਹੈ",
+  "sr": "Погрешно корисничко име или лозинка",
+  "si": "පරිශීලක නාමය හෝ මුරපදය වැරදිය",
+  "sk": "Nesprávne používateľské meno alebo heslo",
+  "sl": "Napačno uporabniško ime ali geslo",
+  "sv": "Fel användarnamn eller lösenord",
+  "sw": "Jina la mtumiaji au nenosiri si sahihi",
+  "ta": "பயனர் பெயர் அல்லது கடவுச்சொல் தவறானது",
+  "te": "వినియోగదారు పేరు లేదా పాస్‌వర్డ్ తప్పు",
+  "th": "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
+  "ur": "صارف نام یا پاس ورڈ غلط ہے"
+};
+  for (var eup in ERR_USER_PASS_I18N){
+    if (!Object.prototype.hasOwnProperty.call(ERR_USER_PASS_I18N, eup)) continue;
+    if (!TRANSLATIONS[eup]) TRANSLATIONS[eup] = {};
+    TRANSLATIONS[eup].errUserPass = ERR_USER_PASS_I18N[eup];
+  }
+
   global.LANG_LIST = LANG_LIST;
   global.TRANSLATIONS = TRANSLATIONS;
   global.setLang = setLang;
