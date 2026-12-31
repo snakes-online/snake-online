@@ -226,7 +226,7 @@ html[dir="rtl"] h1,html[dir="rtl"] .sub,html[dir="rtl"] .status,html[dir="rtl"] 
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/i18n.js"></script>
+<script src="/i18n.js?v=2027b"></script>
 <script src="/world-time.js"></script>
 <script src="/lang-late.js?v=2027"></script>
 <script>
@@ -590,6 +590,9 @@ html[dir="rtl"] h1,html[dir="rtl"] .sub,html[dir="rtl"] .status,html[dir="rtl"] 
   repaint();
   setInterval(tick, 250);
   window.addEventListener('snakelangchange', function(){ repaint(); });
+  window.addEventListener('snakeautotr', function(e){
+    if (!e || !e.detail || !e.detail.lang || e.detail.lang === langNow()) repaint();
+  });
 })();
 </script>
 </body>

@@ -809,6 +809,7 @@
         if (!got) return;
         autoSave();
         applyI18n(document);
+        try { window.dispatchEvent(new CustomEvent('snakeautotr', { detail:{ lang: CURRENT } })); } catch (e) {}
       }).catch(function(){});
     } catch (e) {}
     if (Object.keys(AUTO_TODO).length){
