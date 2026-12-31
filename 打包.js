@@ -168,7 +168,7 @@ function shrinkIco(file) {
 // 应用包版权（Info.plist 的 NSHumanReadableCopyright）
 function stampCopyright(plist) {
   if (!fs.existsSync(plist)) return
-  const v = '© 2026 Nie Qizhong'
+  const v = '© 2027 Nie Qizhong'
   const pb = '/usr/libexec/PlistBuddy'
   spawnSync(pb, ['-c', 'Set :NSHumanReadableCopyright ' + v, plist], { encoding: 'utf8' })
   const ok = spawnSync(pb, ['-c', 'Print :NSHumanReadableCopyright', plist], { encoding: 'utf8' })
