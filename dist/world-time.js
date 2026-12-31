@@ -185,10 +185,10 @@
     return zonedTimeToTs(year, 1, 1, 0, 0, 0, tz);
   }
 
-  function newYearInfo(now, lang) {
+  function newYearInfo(now, lang, tzOverride) {
     now = now ? new Date(now) : new Date();
     var usedLang = lang || currentLang();
-    var tz = tzForLang(usedLang);
+    var tz = (tzOverride && String(tzOverride).indexOf('/') >= 0) ? String(tzOverride) : tzForLang(usedLang);
     var p = partsInTz(now, tz);
     var y = p.year;
     var thisTarget = newYearTs(y, tz);

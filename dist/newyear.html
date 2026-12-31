@@ -227,7 +227,7 @@ html[dir="rtl"] h1,html[dir="rtl"] .sub,html[dir="rtl"] .status,html[dir="rtl"] 
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/i18n.js?v=2027b"></script>
-<script src="/world-time.js"></script>
+<script src="/world-time.js?v=2027tz"></script>
 <script src="/lang-late.js?v=2027"></script>
 <script>
 (function(){
@@ -240,7 +240,7 @@ html[dir="rtl"] h1,html[dir="rtl"] .sub,html[dir="rtl"] .status,html[dir="rtl"] 
     newyearSubtitle: 'Say goodbye to {prev} and hello to {year}',
     newyearDaysPrefix: 'Time left:',
     newyearDaysUnit: 'Days', newyearUnitHour: 'Hours', newyearUnitMinute: 'Minutes', newyearUnitSecond: 'Seconds',
-    newyearZoneNote: 'Countdown in your language timezone: {zone}',
+    newyearZoneNote: 'Countdown in your local timezone: {zone}',
     newyearNowLabel: 'Local time: {time}',
     newyearArrivedTitle: '🎉 Happy {year}!',
     newyearArrivedSub: 'A new year has begun — keep eating the whole board!',
@@ -405,14 +405,16 @@ html[dir="rtl"] h1,html[dir="rtl"] .sub,html[dir="rtl"] .status,html[dir="rtl"] 
   var info = null;
   function computeInfo(){
     var now = new Date(), l = langNow();
+    var localTz = 'UTC';
+    try { localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch(e){}
     if (window.SnakeTime && typeof window.SnakeTime.newYearInfo === 'function'){
-      try { info = window.SnakeTime.newYearInfo(now, l); if (info && info.targetTs) return; } catch(e){}
+      try { info = window.SnakeTime.newYearInfo(now, l, localTz); if (info && info.targetTs) return; } catch(e){}
     }
     var y = now.getFullYear(), thisTarget = new Date(y, 0, 1, 0, 0, 0).getTime();
     var ny = now.getMonth() === 0 && now.getDate() === 1;
     info = ny
-      ? { tz:Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', targetYear:y, targetTs:thisTarget, arrived:true }
-      : { tz:Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', targetYear:y+1, targetTs:new Date(y+1,0,1,0,0,0).getTime(), arrived:false };
+      ? { tz:localTz, targetYear:y, targetTs:thisTarget, arrived:true }
+      : { tz:localTz, targetYear:y+1, targetTs:new Date(y+1,0,1,0,0,0).getTime(), arrived:false };
   }
   function nowText(){
     try {
