@@ -473,12 +473,73 @@ html[dir="rtl"] h1,html[dir="rtl"] .sub,html[dir="rtl"] .status,html[dir="rtl"] 
     defaultWishes().forEach(function(w){ if (out.indexOf(w) < 0) out.push(w); });
     return out;
   }
+  /* 用户自己写的愿望按当前界面语言自动翻译展示（原文仍保存在 localStorage） */
+  var WISH_TR_KEY = 'snake_newyear_wish_tr_v1';
+  var wishTrCache = {};
+  var wishTrPending = {};
+  try { var wtRaw = localStorage.getItem(WISH_TR_KEY); if (wtRaw) wishTrCache = JSON.parse(wtRaw) || {}; } catch(e){ wishTrCache = {}; }
+  function saveWishTrCache(){
+    try {
+      var keys = Object.keys(wishTrCache);
+      if (keys.length > 120) keys.slice(0, keys.length - 120).forEach(function(k){ delete wishTrCache[k]; });
+      localStorage.setItem(WISH_TR_KEY, JSON.stringify(wishTrCache));
+    } catch(e){}
+  }
+  function wishSourceLang(raw){
+    var t = String(raw || '');
+    if (/[\u4e00-\u9fff]/.test(t)) return 'zh';
+    if (/[\u3040-\u30ff]/.test(t)) return 'ja';
+    if (/[\uac00-\ud7af]/.test(t)) return 'ko';
+    if (/[\u1000-\u109f]/.test(t)) return 'my';
+    if (/[\u0e00-\u0e7f]/.test(t)) return 'th';
+    if (/[\u0400-\u04ff]/.test(t)) return 'ru';
+    if (/[\u0600-\u06ff]/.test(t)) return 'ar';
+    return 'en';
+  }
+  function wishDisplay(raw, lang){
+    var prim = String(lang || 'en').toLowerCase().split('-')[0];
+    if (wishSourceLang(raw) === prim) return raw;
+    var ck = lang + '|' + raw;
+    if (wishTrCache[ck]) return wishTrCache[ck];
+    queueWishTr(raw, lang, ck);
+    return raw;
+  }
+  var wishTrQueue = [], wishTrBusy = false;
+  function queueWishTr(raw, lang, ck){
+    if (wishTrPending[ck]) return;
+    wishTrPending[ck] = true;
+    wishTrQueue.push({ raw:raw, lang:lang, ck:ck });
+    if (!wishTrBusy) drainWishTr();
+  }
+  function drainWishTr(){
+    var job = wishTrQueue.shift();
+    if (!job){ wishTrBusy = false; return; }
+    wishTrBusy = true;
+    if (job.lang !== langNow()){ delete wishTrPending[job.ck]; drainWishTr(); return; }
+    fetch('/api/translate/batch', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: job.lang, items: [{ k: 'wish', text: job.raw }] })
+    }).then(function(r){ return r.json(); }).then(function(j){
+      var v = j && j.ok && j.items && j.items.wish;
+      if (typeof v === 'string' && v.trim() && v.trim() !== job.raw){
+        wishTrCache[job.ck] = v.trim(); saveWishTrCache();
+        if (job.lang === langNow()) renderWishes();
+      }
+    }).catch(function(){}).then(function(){
+      delete wishTrPending[job.ck];
+      drainWishTr();
+    });
+  }
   function renderWishes(){
     wishCloud.textContent = '';
     var list = allWishes();
+    var lang = langNow();
     list.forEach(function(w, idx){
+      var isUser = userWishes.indexOf(w) >= 0;
+      var shown = isUser ? wishDisplay(w, lang) : w;
       var chip = document.createElement('span');
-      chip.className = 'wish-chip'; chip.textContent = w; chip.title = w;
+      chip.className = 'wish-chip'; chip.textContent = shown; chip.title = w;
+      chip.dataset.raw = w;
       var rot = ((idx * 37) % 7 - 3) * 0.65;
       chip.style.setProperty('--r', rot.toFixed(2) + 'deg');
       wishCloud.appendChild(chip);
