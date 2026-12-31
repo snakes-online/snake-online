@@ -1967,6 +1967,57 @@
     for (var actKey in ACT_STR.en) if (Object.prototype.hasOwnProperty.call(ACT_STR.en, actKey) && !TRANSLATIONS[actC][actKey]) TRANSLATIONS[actC][actKey] = ACT_STR.en[actKey];
   }
 
+  // —— 客服入口 ——
+  var SUPPORT_STR = {
+    'en': 'Customer support',
+    'zh-CN': '联系客服',
+    'zh-TW': '聯絡客服',
+    'ja': 'カスタマーサポート',
+    'ko': '고객센터',
+    'es': 'Atención al cliente',
+    'fr': 'Service client',
+    'de': 'Kundenservice',
+    'ru': 'Поддержка',
+    'pt-PT': 'Apoio ao cliente',
+    'pt-BR': 'Suporte ao cliente',
+    'it': 'Assistenza clienti',
+    'ar': 'الدعم الفني',
+    'vi': 'Hỗ trợ khách hàng',
+    'id': 'Layanan pelanggan',
+    'tr': 'Müşteri hizmetleri',
+    'nl': 'Klantenservice',
+    'pl': 'Kontakt z pomocą techniczną'
+  };
+  var SUPPORT_TIP = {
+    'en': 'For account, payment, ban or other issues, email us at:',
+    'zh-CN': '遇到账号、充值、封禁或其他问题，都可以发邮件联系我们：',
+    'zh-TW': '遇到帳號、儲值、封禁或其他問題，都可以寄信聯絡我們：',
+    'ja': 'アカウント、課金、禁止処分などの問題はメールでお問い合わせください：',
+    'ko': '계정, 결제, 제재 등 문제가 있으면 이메일로 문의해 주세요:',
+    'es': 'Para problemas de cuenta, pagos, bloqueos u otros, escríbenos por correo:',
+    'fr': 'Pour tout problème de compte, paiement, bannissement ou autre, écrivez-nous :',
+    'de': 'Bei Problemen mit Konto, Zahlung, Sperre oder anderem schreib uns eine E-Mail:',
+    'ru': 'По вопросам аккаунта, оплаты, блокировки и другим пишите нам на почту:',
+    'pt-BR': 'Para problemas de conta, pagamento, banimento ou outros, envie um e-mail para:',
+    'it': 'Per problemi di account, pagamenti, ban o altro, scrivici un’e-mail:',
+    'ar': 'لأي مشكلة في الحساب أو الدفع أو الحظر أو غيرها، راسلنا عبر البريد:',
+    'vi': 'Gặp vấn đề về tài khoản, nạp tiền, cấm tài khoản hoặc vấn đề khác, hãy gửi email cho chúng tôi:',
+    'id': 'Untuk masalah akun, pembayaran, larangan, atau lainnya, kirim email ke:',
+    'tr': 'Hesap, ödeme, yasaklama veya diğer sorunlar için bize e-posta gönderin:'
+  };
+  for (var supL in SUPPORT_STR) {
+    if (!Object.prototype.hasOwnProperty.call(SUPPORT_STR, supL)) continue;
+    if (!TRANSLATIONS[supL]) TRANSLATIONS[supL] = {};
+    TRANSLATIONS[supL].customerService = SUPPORT_STR[supL];
+    if (SUPPORT_TIP[supL]) TRANSLATIONS[supL].supportTip = SUPPORT_TIP[supL];
+  }
+  for (var supI = 0; supI < LANG_LIST.length; supI++) {
+    var supC = LANG_LIST[supI].code;
+    if (!TRANSLATIONS[supC]) continue;
+    if (!TRANSLATIONS[supC].customerService) TRANSLATIONS[supC].customerService = SUPPORT_STR.en;
+    if (!TRANSLATIONS[supC].supportTip) TRANSLATIONS[supC].supportTip = SUPPORT_TIP.en;
+  }
+
   global.LANG_LIST = LANG_LIST;
   global.TRANSLATIONS = TRANSLATIONS;
   global.setLang = setLang;

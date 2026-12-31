@@ -91,7 +91,11 @@ html[data-ui-pattern="none"] body::after { opacity:0; }
   text-shadow:0 0 26px rgba(91,140,255,.45);
 }
 .auth-sub { color:var(--muted); text-align:center; font-size:13px; margin-bottom:16px; line-height:1.6; }
+.support-links { margin:-8px 0 16px; }
+.support-links .feedback-line { margin:2px 0; }
 .feedback-line { text-align:center; font-size:12px; color:var(--muted); margin:-8px 0 16px; }
+.support-mail-link { color:var(--accent-2); word-break:break-all; text-decoration:none; border-bottom:1px dashed rgba(34,211,238,.5); }
+.support-mail-link:hover { color:#7ce7ff; border-bottom-color:#7ce7ff; }
 .feedback-line a { color:var(--accent-2); text-decoration:none; border-bottom:1px dashed rgba(34,211,238,.5); }
 .feedback-line a:hover { color:#7ce7ff; border-bottom-color:#7ce7ff; }
 
