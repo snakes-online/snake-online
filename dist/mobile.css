@@ -1,4 +1,4 @@
-@font-face{font-family:'SnakeEmoji';src:url('/fonts/SnakeEmoji.woff2') format('woff2');font-display:swap;unicode-range:U+1F40D,U+1F34E,U+1F3C6,U+1F480,U+1F525,U+1F451,U+26A1,U+1F339,U+1F3AE,U+2764;}
+@font-face{font-family:'SnakeEmoji';src:url('/fonts/SnakeEmoji.woff2') format('woff2');font-display:swap;unicode-range:U+1F40D,U+1F34E,U+1F3C6,U+1F480,U+1F525,U+1F451,U+26A1,U+1F339,U+1F3AE,U+2764,U+1F496,U+1F497;}
 * { margin:0; padding:0; box-sizing:border-box; }
 :root {
   --bg:#080b16; --panel:rgba(22,28,51,.86); --panel-solid:#161c33; --panel2:#1e2643; --line:rgba(122,142,224,.18);
