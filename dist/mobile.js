@@ -697,6 +697,7 @@ async function doAuth(){
       saveAuth(r);
     } else if (r.token) {
       saveAuth(r);
+      if (r.activationSent) showToast(tt('activationSent', '激活邮件已发送到你的邮箱，请查收'));
     } else {
       $('authErr').textContent = t('regNeedLogin');
     }

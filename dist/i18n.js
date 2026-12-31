@@ -1358,6 +1358,23 @@
     if (!TRANSLATIONS[nk]) TRANSLATIONS[nk] = {};
     for (var nkey in PATCH6[nk]) TRANSLATIONS[nk][nkey] = PATCH6[nk][nkey];
   }
+  // —— 第七批：注册后提示激活邮件已发送 ——
+  var PATCH7 = {
+    'en': { activationSent: 'Activation email sent, please check your inbox' },
+    'zh-CN': { activationSent: '激活邮件已发送到你的邮箱，请查收' },
+    'zh-TW': { activationSent: '啟用信已寄到你的信箱，請查收' },
+    'ja': { activationSent: '認証メールを送信しました。受信トレイをご確認ください' },
+    'ko': { activationSent: '활성화 이메일을 보냈습니다. 받은편지함을 확인해 주세요' }
+  };
+  for (var ak in PATCH7){
+    if (!Object.prototype.hasOwnProperty.call(PATCH7, ak)) continue;
+    if (!TRANSLATIONS[ak]) TRANSLATIONS[ak] = {};
+    for (var akey in PATCH7[ak]) TRANSLATIONS[ak][akey] = PATCH7[ak][akey];
+  }
+  for (var ai = 0; ai < LANG_LIST.length; ai++){
+    var ac = LANG_LIST[ai].code;
+    if (TRANSLATIONS[ac] && !TRANSLATIONS[ac].activationSent) TRANSLATIONS[ac].activationSent = PATCH7.en.activationSent;
+  }
   // 其余语言原本就没有键盘提示，直接沿用 respawn 的文案
   for (var mi = 0; mi < LANG_LIST.length; mi++){
     var mc = LANG_LIST[mi].code;

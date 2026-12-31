@@ -730,6 +730,7 @@ async function doAuthAction(){
       localStorage.setItem('snakeToken', authToken);
       localStorage.setItem('snakeUser', authUser);
       enterLobby();
+      if (r.activationSent) showToast(tt('activationSent', '激活邮件已发送到你的邮箱，请查收'));
     } else {
       // 服务端没回 token：这张票据已经被注册用掉了，不能再自动登录一次
       $('authErr').textContent = t('regNeedLogin');

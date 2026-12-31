@@ -86,7 +86,7 @@ function maintWsPayload(){
   return Object.assign({ t: 'maintenance' }, maintenanceInfo());
 }
 // 维护期间仍可访问的页面：状态页和后台管理页（管理员要能停止维护）
-const MAINT_EXEMPT_PAGES = new Set(['/status.html', '/admin.html']);
+const MAINT_EXEMPT_PAGES = new Set(['/status.html', '/admin.html', '/activate.html']);
 function maintenanceRetryAfter(info){
   const left = (info && info.endsAt ? info.endsAt : Date.now() + 60000) - Date.now();
   return Math.max(1, Math.ceil(left / 1000));
@@ -116,6 +116,8 @@ function sendMaintenanceJSON(res){
 function isMaintenanceApiAllowed(req, urlPath){
   // 后台接口保留，管理员才能登录后台并停止维护
   if (urlPath.startsWith('/api/admin/')) return true;
+  // 激活邮件里的链接任何时候都能用
+  if (req.method === 'GET' && urlPath === '/api/activate') return true;
   // 对局收尾和局内道具：已打开的客户端还能正常结算，但不能用来开始新对局
   if (req.method === 'POST' && (urlPath === '/api/use-item' || urlPath === '/api/solo/round')) return true;
   // 正在房间里的玩家保留必要读取接口，避免局内界面报错
@@ -479,7 +481,7 @@ function loadUsers(){
   try {
     // x = 累计经验（每局得分累加，用来算等级）；老数据没有就按 0 算
     const raw = JSON.parse(fs.readFileSync(USERS_FILE,'utf8'));
-    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te, uiTheme:(a.ut && typeof a.ut==='object') ? a.ut : null, ys:(a.ys && typeof a.ys==='object') ? a.ys : null }]));
+    accounts = new Map(raw.map(a => [a.u, { hash:a.h, salt:a.s, strikes:a.n||0, muteUntil:a.m||0, email:a.e||'', ip:a.i||'', coins:a.c||0, lastCheckin:a.l||'', streak:a.st||0, owned:Array.isArray(a.o)?a.o.slice():[], skin:a.k||'classic', av:typeof a.av==='string'&&a.av?a.av:(typeof a.avp==='string'?a.avp:''), avp:typeof a.avp==='string'?a.avp:'', avpts:a.at||0, fr:a.r||'none', fo:Array.isArray(a.fo)?a.fo.slice():[], xp:Math.max(0, Math.floor(Number(a.x)||0)), totpSecret:typeof a.tf==='string'?a.tf:'', totpEnabled:!!a.te, uiTheme:(a.ut && typeof a.ut==='object') ? a.ut : null, ys:(a.ys && typeof a.ys==='object') ? a.ys : null, activatedAt:Number(a.ac)||0, activationHash:typeof a.ah==='string'?a.ah:'', activationExp:Number(a.ax)||0 }]));
   } catch { accounts = new Map(); }
 }
 function loadScores(){
@@ -694,7 +696,7 @@ function cloudBackup(){
   }, 5000);
 }
 
-function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0, tf:a.totpSecret||'', te:a.totpEnabled?1:0, ut:a.uiTheme||null, ys:a.ys||null}))); cloudBackup(); }
+function saveUsers(){ atomicWrite(USERS_FILE, [...accounts.entries()].map(([u,a])=>({u, h:a.hash, s:a.salt, n:a.strikes||0, m:a.muteUntil||0, e:a.email||'', i:a.ip||'', c:a.coins||0, l:a.lastCheckin||'', st:a.streak||0, o:a.owned||[], k:a.skin||'classic', av:a.av||'', avp:a.avp||'', at:a.avpts||0, r:a.fr||'none', fo:a.fo||[], x:a.xp||0, tf:a.totpSecret||'', te:a.totpEnabled?1:0, ut:a.uiTheme||null, ys:a.ys||null, ac:a.activatedAt||0, ah:a.activationHash||'', ax:a.activationExp||0}))); cloudBackup(); }
 function saveScores(){ atomicWrite(SCORES_FILE, leaderboard); cloudBackup(); }
 
 // ============================================================
@@ -1349,6 +1351,7 @@ async function handleOauth(req, res, urlPath){
     const { hash, salt } = hashPass(crypto.randomBytes(12).toString('hex'));
     accounts.set(user, { hash, salt, email: prof.email || '', ip, oauth: p, oauthId: prof.oauthId || '' });
     saveUsers();
+    if (prof.email) sendActivationEmail(user, prof.email).catch(() => {});
   } else if (prof.oauthId){
     const a = accounts.get(user);
     if (a && (a.oauthId !== prof.oauthId || a.oauth !== p)){
@@ -2053,6 +2056,55 @@ setInterval(function(){
 }, 5000).unref();
 
 // ============================================================
+// ============================================================
+//  注册后的激活邮件
+// ============================================================
+const ACTIVATION_TTL = 48 * 60 * 60 * 1000;
+function activationBase(){
+  return String(process.env.PUBLIC_BASE_URL || 'https://snake-online.pc.ci').replace(/\/+$/, '');
+}
+function issueActivationToken(u){
+  const a = accounts.get(u);
+  if (!a) return '';
+  const raw = crypto.randomBytes(24).toString('hex');
+  a.activationHash = crypto.createHash('sha256').update(raw).digest('hex');
+  a.activationExp = Date.now() + ACTIVATION_TTL;
+  if (!a.activatedAt) a.activatedAt = 0;
+  saveUsers();
+  return raw;
+}
+function activationEmailHtml(u, link){
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  return '<div style="background:#0f1226;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#e9ecff">'
+    + '<div style="max-width:520px;margin:0 auto;background:#171b38;border:1px solid #2b3060;border-radius:16px;padding:28px 26px">'
+    + '<div style="font-size:13px;letter-spacing:2px;color:#8f97d6;margin-bottom:10px">2027 · SNAKE ONLINE</div>'
+    + '<h1 style="margin:0 0 14px;font-size:22px;color:#ffd36e">欢迎加入联机贪吃蛇 🐍</h1>'
+    + '<p style="margin:0 0 10px;font-size:15px;line-height:1.7;color:#d9ddff">你好，<b>' + esc(u) + '</b>：</p>'
+    + '<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#d9ddff">你的账号已经注册成功，点击下面的按钮激活账号（48 小时内有效）：</p>'
+    + '<a href="' + esc(link) + '" style="display:inline-block;background:#ffd36e;color:#1b1a33;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">激活我的账号</a>'
+    + '<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#8f97d6">如果按钮打不开，请复制链接到浏览器：<br><span style="word-break:break-all">' + esc(link) + '</span></p>'
+    + '<p style="margin:16px 0 0;font-size:12px;color:#8f97d6">如果不是你本人注册，忽略这封邮件即可。</p>'
+    + '</div></div>';
+}
+async function sendActivationEmail(u, email){
+  if (!email || !mailSendable()) return false;
+  const raw = issueActivationToken(u);
+  if (!raw) return false;
+  const link = activationBase() + '/activate?token=' + encodeURIComponent(raw);
+  try {
+    await mail.sendMail({
+      to: email,
+      subject: '联机贪吃蛇 · 激活你的账号',
+      text: '你好，' + u + '：\n\n欢迎注册联机贪吃蛇！你的账号已经注册成功，请打开下面的链接激活账号（48 小时内有效）：\n' + link + '\n\n如果不是你本人注册，忽略这封邮件即可。',
+      html: activationEmailHtml(u, link)
+    });
+    return true;
+  } catch (e) {
+    console.log('激活邮件发送失败（' + u + '）：' + e.message);
+    return false;
+  }
+}
+
 //  HTTP API（注册/登录/排行榜）
 // ============================================================
 // 按请求头 UA 判断设备，下载页用服务端的结果（跟 KukeChat 一样的思路）
@@ -2991,6 +3043,26 @@ async function handleApi(req, res, urlPath){
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
     return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token, req)});
   }
+  // 激活邮件里的链接：GET /api/activate?token=xxx
+  if (req.method === 'GET' && urlPath === '/api/activate'){
+    const token = String(new URL(req.url, 'http://x').searchParams.get('token') || '').trim();
+    if (!token || token.length > 120) return sendJSON(res, 400, {ok:false,msg:'激活链接无效', key:'activateBad'});
+    const hash = crypto.createHash('sha256').update(token).digest('hex');
+    let hit = null;
+    for (const [name, a] of accounts){
+      if (a.activationHash && a.activationHash === hash){ hit = { name, a }; break; }
+    }
+    if (!hit) return sendJSON(res, 400, {ok:false,msg:'激活链接无效或已经使用过了', key:'activateBad'});
+    if (!hit.a.activationExp || hit.a.activationExp < Date.now()){
+      hit.a.activationHash = ''; hit.a.activationExp = 0; saveUsers();
+      return sendJSON(res, 400, {ok:false,msg:'激活链接已过期，请让管理员重新发送', key:'activateExpired'});
+    }
+    hit.a.activatedAt = Date.now();
+    hit.a.activationHash = '';
+    hit.a.activationExp = 0;
+    saveUsers();
+    return sendJSON(res, 200, {ok:true, msg:'账号激活成功', user:hit.name}, {'Cache-Control':'no-store'});
+  }
   if (req.method === 'POST' && urlPath === '/api/register'){
     const body = await readBody(req);
     if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
@@ -3027,10 +3099,11 @@ async function handleApi(req, res, urlPath){
     const { hash, salt } = hashPass(p);
     accounts.set(u, { hash, salt, email, ip });
     saveUsers();
+    const activationSent = await sendActivationEmail(u, email);
     // 直接发 token，注册后不用再登一次（hCaptcha 票据是一次性的）
     const token = newToken(u, req);
     if (!token) return sendJSON(res, 403, { ok:false, msg:'官方账号只能在授权设备上登录', key:'officialGuard' });
-    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:0}, {'Set-Cookie': authCookie(token, req)});
+    return sendJSON(res, 200, {ok:true, token, user:u, muteLeft:0, activationSent}, {'Set-Cookie': authCookie(token, req)});
   }
   if (req.method === 'POST' && urlPath === '/api/login'){
     const body = await readBody(req);
@@ -4755,6 +4828,7 @@ const server = http.createServer(async (req, res) => {
     const sub = urlPath.slice(base.length + 2).replace(/\/+$/, '');
     return sub === '' || sub === 'home' || sub === 'login' || sub === 'signin' || sub === 'signup' || sub === 'register' || sub.indexOf('room/') === 0;
   };
+  if (urlPath === '/activate' || urlPath === '/activate/') urlPath = '/activate.html';
   if (urlPath === '/annual' || urlPath === '/annual/' || urlPath === '/report' || urlPath === '/report/') urlPath = '/annual.html';
   if (urlPath === '/newyear' || urlPath === '/newyear/' || urlPath === '/countdown' || urlPath === '/countdown/') urlPath = '/newyear.html';
   if (urlPath === '/ext' || urlPath === '/ext.html') urlPath = '/ext.html';
