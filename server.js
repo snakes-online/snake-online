@@ -1420,7 +1420,7 @@ function notifyFriendsPresence(u, online){
   for (const f of friendListOf(u)) pushToUser(f, { t:'presence', user:u, online });
 }
 
-// scrypt 密码哈希（零依赖）
+// scrypt 密码哈希（使用 Node 内置 crypto，不依赖第三方包）
 function hashPass(pass){
   const salt = crypto.randomBytes(16).toString('base64');
   const hash = crypto.scryptSync(pass, salt, 32, { cost: 16384, blockSize: 8, parallelization: 1 }).toString('base64');
@@ -1432,6 +1432,8 @@ function verifyPass(pass, salt, hash){
     return crypto.timingSafeEqual(Buffer.from(h), Buffer.from(hash));
   } catch { return false; }
 }
+// 账号不存在时也做一次同等开销的 scrypt，避免通过响应时间探测用户名是否存在
+const DUMMY_PASS = hashPass('snake-online-dummy-password');
 
 // —— TOTP 两步验证（RFC 6238，兼容 Google Authenticator / 1Password）——
 const TOTP_B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -2776,7 +2778,8 @@ const WS_MSG_LIMIT_SEC = Number(process.env.WS_MSG_LIMIT_SEC) || 50;       // �
 const AUTH_LIMIT_PATHS = new Set([
   '/api/login', '/api/guest', '/api/official/code',
   '/api/register', '/api/login-code', '/api/login-code/send',
-  '/api/send-code', '/api/totp/verify', '/api/reset_code', '/api/reset_pass'
+  '/api/send-code', '/api/totp/verify', '/api/reset_code', '/api/reset_pass',
+  '/api/activate/resend'
 ]);
 const CAPTCHA_LIMIT_PATHS = new Set(['/api/captcha']);
 
@@ -3118,16 +3121,19 @@ async function handleApi(req, res, urlPath){
     return sendJSON(res, 200, {ok:true, token, user:u, muteLeft: muteLeftOf(u)}, {'Set-Cookie': authCookie(token, req)});
   }
   // 重新发送激活邮件：POST /api/activate/resend { u, p, lang }
+  // IP 限流在请求入口的 checkApiRateLimit 里先做（见 AUTH_LIMIT_PATHS），
+  // 不存在、已激活、无邮箱、密码错统一返回同一状态码/文案，且都执行一次 scrypt，
+  // 避免被用来探测账号状态或暴力尝试未激活账号的密码。
   if (req.method === 'POST' && urlPath === '/api/activate/resend'){
     const body = await readBody(req, 4096);
     if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     const u = String(body.u || '').trim();
     const p = String(body.p || '');
     const a = accounts.get(u);
-    if (!a) return sendJSON(res, 404, {ok:false,msg:'用户名不存在', key:'activateNoAccount'});
-    if (accountActivated(a)) return sendJSON(res, 400, {ok:false,msg:'账号已经激活，请直接登录', key:'alreadyActivated'});
-    if (!a.email || !EMAIL_RE.test(a.email)) return sendJSON(res, 400, {ok:false,msg:'这个账号没有绑定邮箱', key:'activateNoEmail'});
-    if (!p || !verifyPass(p, a.salt, a.hash)) return sendJSON(res, 401, {ok:false,msg:'用户名或密码不对', key:'errUserPass'});
+    const passRecord = (a && a.salt && a.hash) ? a : DUMMY_PASS;
+    const passOk = verifyPass(p, passRecord.salt, passRecord.hash);
+    if (!a || !passOk || accountActivated(a) || !a.email || !EMAIL_RE.test(a.email))
+      return sendJSON(res, 401, {ok:false,msg:'用户名或密码不对', key:'errUserPass'});
     if (!mailSendable()) return sendJSON(res, 503, {ok:false,msg:'邮箱服务暂时不可用，请稍后再试', key:'mailDown'});
     const key = 'act:' + u;
     const last = codeCooldown.get(key) || 0;

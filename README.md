@@ -2,7 +2,7 @@
 
 **English** | [简体中文](#简体中文)
 
-Real-time multiplayer Snake with a **zero-dependency** Node.js server — the WebSocket protocol is implemented by hand. Clients cover web, mobile and desktop.
+Real-time multiplayer Snake with a **Node.js** server — the WebSocket protocol is implemented by hand. The core single-instance server uses only Node's standard library; the optional Redis multi-instance mode uses `ioredis`. Clients cover web, mobile and desktop.
 
 - 🌐 Web: open and play, nothing to install
 - 👥 Rooms: create or join a room, every room runs its own match
@@ -18,11 +18,14 @@ Live site: <https://snake-online.pc.ci>
 
 ## Quick start
 
-Node.js 14+ is required. **No `npm install`** — the project has no dependencies.
+Requires **Node.js 18+** (see `engines` in `package.json`) and the packages declared there. Install them first:
 
 ```bash
+npm install
 node server.js
 ```
+
+Without `REDIS_URL`, the server runs as a single instance using only Node's standard library. With `REDIS_URL` set, multi-instance mode uses `ioredis` to coordinate through Redis.
 
 Listens on port `8180` by default; open <http://localhost:8180>. Override with `PORT=8000 node server.js`.
 
@@ -98,7 +101,7 @@ snake-online/
 
 ## Server design
 
-Everything is built on Node's standard library — no frameworks:
+The core single-instance server is built on Node's standard library — no web frameworks (Redis multi-instance mode additionally uses `ioredis`):
 
 | Concern | Implementation |
 |---|---|
@@ -173,7 +176,7 @@ Packaging uses each platform's toolchain (Xcode / Android SDK / dpkg); artifacts
 
 # 简体中文
 
-实时多人贪吃蛇，后端是**零依赖**的 Node.js 服务（WebSocket 协议手写实现）。客户端覆盖网页、手机和桌面。
+实时多人贪吃蛇，后端是 Node.js 服务（WebSocket 协议手写实现）；单实例核心只使用 Node 标准库，设置 `REDIS_URL` 后的 Redis 多实例模式会用到 `ioredis`。客户端覆盖网页、手机和桌面。
 
 - 🌐 网页版：打开即玩，不用安装
 - 👥 房间：创建或加入房间，每个房间各打各的
@@ -189,11 +192,14 @@ Packaging uses each platform's toolchain (Xcode / Android SDK / dpkg); artifacts
 
 ## 快速开始
 
-需要 Node.js 14 以上，**不用 `npm install`**——项目没有任何依赖。
+需要 **Node.js 18 以上**（见 `package.json` 的 `engines`），并先安装 `package.json` 里声明的依赖：
 
 ```bash
+npm install
 node server.js
 ```
+
+不设置 `REDIS_URL` 时是单实例模式，核心只用 Node 标准库；设置后通过 Redis 和 `ioredis` 启用多实例模式。
 
 默认监听 `8180` 端口，浏览器打开 <http://localhost:8180>。想换端口：`PORT=8000 node server.js`。
 
@@ -248,7 +254,7 @@ snake-online/
 
 ## 服务端设计
 
-全部基于 Node 标准库，没有用任何框架：
+单实例核心全部基于 Node 标准库，没有用任何 Web 框架；Redis 多实例模式额外使用 `ioredis`：
 
 | 关注点 | 实现方式 |
 |---|---|
