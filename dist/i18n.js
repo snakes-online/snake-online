@@ -1252,7 +1252,7 @@
   // 没有路由模块时（论坛等单页）也把语言写回地址：/zh-CN/forum/t/xx
   function syncUrlLang(code){
     var p = location.pathname;
-    var m = p.match(/\/(play|mobile|forum)(?=\/|$)/);
+    var m = p.match(/\/(play|mobile|forum|newyear)(?=\/|$)/);
     if (!m) return;
     var before = p.slice(0, m.index).replace(/^\/+|\/+$/g, '');
     var after = p.slice(m.index);
