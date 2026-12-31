@@ -1074,7 +1074,7 @@ html[data-theme="light"] .room-row.public-room-row { background:linear-gradient(
 
 /* ============ 品牌字体：游蛇体 SnakeArcade ============ */
 @font-face {
-  font-family:'SnakeArcade';
+  font-family:'SnakeEmoji','SnakeArcade';
   src:url('/fonts/SnakeArcade-Bold.woff2') format('woff2');
   font-weight:700; font-style:normal; font-display:swap;
 }
@@ -1083,7 +1083,7 @@ html[data-theme="light"] .room-row.public-room-row { background:linear-gradient(
 .public-room-title, .public-room-badge, .public-room-enter,
 .create-room button, .brand, .hud-item, .panel h2, #enterBtn, #respawnBtn,
 .tut-title, .campaign-banner .cb-kicker, .campaign-banner .cb-title {
-  font-family:'SnakeArcade', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family:'SnakeEmoji','SnakeArcade', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-weight:700; font-style:normal; font-synthesis-weight:none;
 }
 .auth-card h1 { font-size:31px; line-height:1.25; letter-spacing:.03em; }
@@ -1092,7 +1092,7 @@ html[data-theme="light"] .room-row.public-room-row { background:linear-gradient(
 .lobby-brand { font-size:22px; letter-spacing:.03em; }
 .lobby-left h3, .lobby-right h3 { font-size:15px; letter-spacing:.03em; }
 .lobby-left h3 .ghost-btn, .lobby-right h3 .ghost-btn {
-  font-family:-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family:'SnakeEmoji',-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-weight:500; font-size:12px; letter-spacing:0;
 }
 .public-room-title { font-size:17px; letter-spacing:.02em; }

@@ -65,18 +65,18 @@ header.hero{width:min(1080px,100%);padding:clamp(26px,4.5vh,48px) 0 30px;text-al
 .eyebrow{display:inline-flex;align-items:center;gap:14px;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--gold-2);border:1px solid var(--line);border-radius:999px;padding:8px 18px;background:rgba(10,8,22,.35);backdrop-filter:blur(8px)}
 .eyebrow::before,.eyebrow::after{content:"";width:26px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
 .eyebrow::after{transform:scaleX(-1)}
-.year{margin:14px 0 0;direction:ltr;display:flex;justify-content:center;gap:clamp(2px,1.1vw,14px);font-family:"CountdownFZ","SnakeArcade","Songti SC","Noto Serif SC",serif;font-weight:900;font-size:clamp(76px,18vw,190px);line-height:.98;letter-spacing:-.04em;user-select:none}
+.year{margin:14px 0 0;direction:ltr;display:flex;justify-content:center;gap:clamp(2px,1.1vw,14px);font-family:'SnakeEmoji',"CountdownFZ","SnakeArcade","Songti SC","Noto Serif SC",serif;font-weight:900;font-size:clamp(76px,18vw,190px);line-height:.98;letter-spacing:-.04em;user-select:none}
 .year span{background:linear-gradient(180deg,#fff7dc 0%,#f7d774 38%,#c9923b 70%,#ffe7a3 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(247,215,116,.22));animation:floatUp 4.8s ease-in-out infinite alternate}
 .year span:nth-child(2){animation-delay:-1.2s}.year span:nth-child(3){animation-delay:-2.4s}.year span:nth-child(4){animation-delay:-3.6s}
 @keyframes floatUp{from{transform:translateY(4px)}to{transform:translateY(-6px)}}
-h1{margin:2px 0 10px;font-family:"Songti SC","Noto Serif SC","STSong",serif;font-weight:900;font-size:clamp(32px,6vw,64px);letter-spacing:.14em;text-indent:.14em;color:var(--cream);text-shadow:0 0 36px rgba(247,215,116,.3);word-break:break-word}
+h1{margin:2px 0 10px;font-family:'SnakeEmoji',"Songti SC","Noto Serif SC","STSong",serif;font-weight:900;font-size:clamp(32px,6vw,64px);letter-spacing:.14em;text-indent:.14em;color:var(--cream);text-shadow:0 0 36px rgba(247,215,116,.3);word-break:break-word}
 .sub{margin:0 auto;max-width:640px;font-size:clamp(14px,1.6vw,18px);letter-spacing:.2em;color:var(--muted);line-height:1.9;font-weight:300}
 .divider{width:min(320px,58vw);height:1px;margin:26px auto 22px;background:linear-gradient(90deg,transparent,rgba(247,215,116,.65),transparent);position:relative}
 .divider::after{content:"✦";position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);color:var(--gold);font-size:12px;background:#0b0a18;padding:0 10px}
 .status{margin:0 0 14px;font-size:12px;letter-spacing:.24em;color:rgba(255,244,222,.55)}
 .countdown{direction:ltr;display:flex;justify-content:center;gap:clamp(10px,2.2vw,22px);margin:0 auto 8px}
 .unit{min-width:clamp(66px,12vw,112px);padding:14px 8px 11px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));box-shadow:0 18px 50px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.09);backdrop-filter:blur(12px)}
-.unit span{display:block;font-family:"CountdownFZ","SnakeArcade","Songti SC",serif;font-size:clamp(28px,5.4vw,52px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--gold-2);text-shadow:0 0 22px rgba(247,215,116,.26)}
+.unit span{display:block;font-family:'SnakeEmoji',"CountdownFZ","SnakeArcade","Songti SC",serif;font-size:clamp(28px,5.4vw,52px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--gold-2);text-shadow:0 0 22px rgba(247,215,116,.26)}
 .unit label{display:block;margin-top:6px;font-size:11px;letter-spacing:.2em;color:rgba(255,244,222,.52)}
 body.arrived .unit{border-color:rgba(247,215,116,.5);background:linear-gradient(180deg,rgba(247,215,116,.16),rgba(239,90,69,.07))}
 body.arrived .status{color:var(--gold-2)}
@@ -92,7 +92,7 @@ main{width:min(1080px,100%);display:grid;grid-template-columns:1.08fr .92fr;gap:
 .panel{position:relative;padding:26px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.025));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(16px);overflow:hidden;min-width:0}
 .panel::before{content:"";position:absolute;right:-70px;top:-90px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(247,215,116,.2),transparent 68%);pointer-events:none}
 .panel-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
-.panel-head h2{margin:0;font-family:"Songti SC","Noto Serif SC","STSong",serif;font-size:24px;letter-spacing:.08em;color:var(--gold-2)}
+.panel-head h2{margin:0;font-family:'SnakeEmoji',"Songti SC","Noto Serif SC","STSong",serif;font-size:24px;letter-spacing:.08em;color:var(--gold-2)}
 .panel-head p{margin:5px 0 0;font-size:12px;color:var(--muted);letter-spacing:.04em;line-height:1.6}
 .panel-head .count{font-size:12px;color:rgba(255,244,222,.45);white-space:nowrap}
 .wish-form{display:flex;gap:10px;margin-bottom:18px}
@@ -106,12 +106,12 @@ main{width:min(1080px,100%);display:grid;grid-template-columns:1.08fr .92fr;gap:
 @keyframes chipIn{from{opacity:0;transform:translateY(8px) rotate(var(--r,0deg))}to{opacity:1;transform:rotate(var(--r,0deg))}}
 .fortune-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
 .fortune-card{width:100%;min-height:214px;border-radius:18px;border:1px solid rgba(247,215,116,.4);background:radial-gradient(300px 180px at 50% 0%,rgba(247,215,116,.18),transparent 70%),linear-gradient(160deg,rgba(247,215,116,.09),rgba(239,90,69,.05));display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;gap:12px;position:relative;overflow:hidden;transition:transform .25s ease,border-color .25s ease;cursor:pointer;user-select:none}
-.fortune-card::before{content:"福";position:absolute;right:18px;top:6px;font-family:"Songti SC","Noto Serif SC",serif;font-size:96px;color:rgba(247,215,116,.07);pointer-events:none}
+.fortune-card::before{content:"福";position:absolute;right:18px;top:6px;font-family:'SnakeEmoji',"Songti SC","Noto Serif SC",serif;font-size:96px;color:rgba(247,215,116,.07);pointer-events:none}
 .fortune-card:hover{transform:translateY(-3px);border-color:rgba(247,215,116,.7)}
 .fortune-card.drawing{animation:shake .35s ease}
 @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.6deg) scale(1.01)}75%{transform:rotate(1.6deg) scale(1.01)}}
 .fortune-card small{font-size:11px;letter-spacing:.24em;color:rgba(255,244,222,.5)}
-.fortune-card strong{font-family:"Songti SC","Noto Serif SC","STSong",serif;font-size:clamp(24px,3.6vw,36px);letter-spacing:.06em;color:var(--gold-2);text-shadow:0 0 26px rgba(247,215,116,.28);overflow-wrap:anywhere}
+.fortune-card strong{font-family:'SnakeEmoji',"Songti SC","Noto Serif SC","STSong",serif;font-size:clamp(24px,3.6vw,36px);letter-spacing:.06em;color:var(--gold-2);text-shadow:0 0 26px rgba(247,215,116,.28);overflow-wrap:anywhere}
 .fortune-card p{margin:0;font-size:14px;line-height:1.8;color:var(--muted);letter-spacing:.03em;max-width:360px}
 .fortune-wrap .btn-ghost{width:100%}
 footer{width:min(1080px,100%);margin-top:28px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:11px;letter-spacing:.12em;color:rgba(255,244,222,.36);border-top:1px solid rgba(255,255,255,.06);padding-top:18px}
