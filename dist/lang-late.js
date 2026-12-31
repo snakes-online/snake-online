@@ -3593,7 +3593,7 @@
     "dpCtaTitle": "Start playing now.",
     "dpCtaSub": "Free to play. Your account picks up seamlessly across desktop, mobile and the web.",
     "dpFootStatus": "Server status",
-    "dpFootCopy": "© 2027 Nie Qizhong"
+    "dpFootCopy": "© 2026-2027 Nie Qizhong"
   },
   "zh-CN": {
     "dpTitle": "联机贪吃蛇 - 多人在线对战 · 下载中心",
@@ -3675,7 +3675,7 @@
     "dpCtaTitle": "现在就开始玩吧。",
     "dpCtaSub": "免费畅玩，账号在电脑、手机和网页之间随时接着用。",
     "dpFootStatus": "服务器状态",
-    "dpFootCopy": "© 2027 Nie Qizhong"
+    "dpFootCopy": "© 2026-2027 Nie Qizhong"
   },
   "zh-TW": {
     "dpTitle": "聯機貪吃蛇 - 多人在線對戰 · 下載中心",
@@ -3757,7 +3757,7 @@
     "dpCtaTitle": "現在就開始玩吧。",
     "dpCtaSub": "免費暢玩，帳號在電腦、手機和網頁之間隨時接著用。",
     "dpFootStatus": "伺服器狀態",
-    "dpFootCopy": "© 2027 Nie Qizhong"
+    "dpFootCopy": "© 2026-2027 Nie Qizhong"
   }
 };
   var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});

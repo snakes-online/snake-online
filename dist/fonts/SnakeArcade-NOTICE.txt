@@ -1,5 +1,5 @@
 SnakeArcade / 游蛇体 Bold
-Copyright 2027 Snake Online project (new outline treatment, metrics, extended coverage).
+Copyright 2026-2027 Snake Online project (new outline treatment, metrics, extended coverage).
 Derived from:
 - ZCOOL QingKe HuangYou, Copyright 2018 The ZCOOL QingKe HuangYou Project Authors
 - Noto Sans SC, Copyright 2014-2021 Adobe (Reserved Font Name "Source" is not used)
