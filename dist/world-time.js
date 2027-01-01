@@ -200,8 +200,9 @@
     } else {
       targetYear = y + 1; targetTs = newYearTs(y + 1, tz);
     }
-    // 每年 12 月 25 日（当前语言时区）开始显示入口，到次年 1 月 1 日当天结束
-    var visible = (p.month === 12 && p.day >= 25) || (p.month === 1 && p.day === 1);
+    // 每年 12 月 25 日（当前语言时区）开始显示入口，新年到来 30 分钟后隐藏
+    var visible = (p.month === 12 && p.day >= 25) ||
+      (p.month === 1 && p.day === 1 && p.hour === 0 && p.minute < 30);
     return {
       lang: usedLang, tz: tz, now: now, parts: p,
       targetYear: targetYear, targetTs: targetTs,
