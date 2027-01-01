@@ -4,9 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>
-  if (location.hostname.toLowerCase() === 'snake-display-page.pc.ci') {
-    location.replace('https://snake-online.pc.ci/' + location.search + location.hash);
-  }
+  (function () {
+    var host = location.hostname.toLowerCase();
+    var icon = document.createElement('link');
+    icon.rel = 'icon';
+    if (host === 'snake-display-page.pc.ci') {
+      icon.type = 'image/png';
+      icon.href = 'https://snake-online.pc.ci/favicon-clean.png';
+      document.head.appendChild(icon);
+      location.replace('https://snake-online.pc.ci/' + location.search + location.hash);
+    } else {
+      icon.type = 'image/svg+xml';
+      icon.href = 'assets/favicon.svg';
+      document.head.appendChild(icon);
+    }
+  })();
 </script>
 <title>Snake Online — Real-time Multiplayer Snake, Play in Browser</title>
 <meta name="description" content="Snake Online: real-time multiplayer snake with private rooms, leaderboards, in-game chat, power-ups and four speed levels. Play on web, Windows, macOS, Linux, Android, iOS and Scratch — free.">
@@ -14,7 +26,6 @@
 <meta property="og:title" content="Snake Online — Real-time Multiplayer Snake">
 <meta property="og:description" content="Real-time multiplayer snake with private rooms, leaderboards and in-game chat. Play in your browser or download for every platform.">
 <meta property="og:type" content="website">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
   :root {
     --bg: #080c18;
