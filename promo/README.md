@@ -10,8 +10,10 @@ promo/
 ├── assets/
 │   ├── i18n.js             # 多语言文案（英/简中/繁中/日/韩/西/法/德）
 │   ├── favicon.svg         # 站点图标
-│   ├── promo.mp4           # 实机演示视频（约 19 秒）
-│   └── promo-poster.jpg    # 视频封面
+│   ├── promo.mp4           # 中文版实机演示视频（约 19 秒）
+│   ├── promo-poster.jpg    # 中文版视频封面
+│   ├── promo-en.mp4        # 英文版实机演示视频
+│   └── promo-poster-en.jpg # 英文版视频封面
 └── README.md
 ```
 
