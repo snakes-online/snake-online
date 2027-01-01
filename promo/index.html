@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  if (location.hostname.toLowerCase() === 'snake-display-page.pc.ci') {
+    location.replace('https://snake-online.pc.ci/' + location.search + location.hash);
+  }
+</script>
 <title>Snake Online — Real-time Multiplayer Snake, Play in Browser</title>
 <meta name="description" content="Snake Online: real-time multiplayer snake with private rooms, leaderboards, in-game chat, power-ups and four speed levels. Play on web, Windows, macOS, Linux, Android, iOS and Scratch — free.">
 <meta name="theme-color" content="#080c18">
