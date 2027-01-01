@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>联机贪吃蛇 Snake Online — 多人在线对战，打开即玩</title>
-<meta name="description" content="联机贪吃蛇 Snake Online：实时多人对战、独立房间、排行榜、局内聊天、道具与四档速度。支持网页、Windows、macOS、Linux、Android、iOS 与 Scratch，打开即玩。">
+<title>Snake Online — Real-time Multiplayer Snake, Play in Browser</title>
+<meta name="description" content="Snake Online: real-time multiplayer snake with private rooms, leaderboards, in-game chat, power-ups and four speed levels. Play on web, Windows, macOS, Linux, Android, iOS and Scratch — free.">
 <meta name="theme-color" content="#080c18">
-<meta property="og:title" content="联机贪吃蛇 Snake Online — 多人在线对战">
-<meta property="og:description" content="实时多人对战、房间系统、排行榜、局内聊天。网页打开即玩，全平台客户端免费下载。">
+<meta property="og:title" content="Snake Online — Real-time Multiplayer Snake">
+<meta property="og:description" content="Real-time multiplayer snake with private rooms, leaderboards and in-game chat. Play in your browser or download for every platform.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
@@ -56,22 +56,34 @@
   }
   .wrap { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; position: relative; z-index: 1; }
   a { color: inherit; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
   /* ---------- 导航 ---------- */
   .nav {
     position: sticky; top: 0; z-index: 50;
-    background: rgba(8, 12, 24, .72);
+    background: rgba(8, 12, 24, .76);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid rgba(124, 148, 214, .12);
   }
   .nav-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 18px; letter-spacing: -.02em; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 18px; letter-spacing: -.02em; flex: none; }
   .brand img { width: 34px; height: 34px; border-radius: 10px; display: block; }
-  .brand span small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; line-height: 1; }
-  .nav-links { display: flex; align-items: center; gap: 26px; }
-  .nav-links a { text-decoration: none; color: #b8c4e2; font-size: 14px; transition: color .18s; }
-  .nav-links a:hover { color: #fff; }
+  .brand span small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: .1em; line-height: 1.2; }
+  .nav-links { display: flex; align-items: center; gap: 20px; }
+  .nav-links > a:not(.nav-cta) { text-decoration: none; color: #b8c4e2; font-size: 14px; transition: color .18s; white-space: nowrap; }
+  .nav-links > a:not(.nav-cta):hover { color: #fff; }
+  .lang-select {
+    appearance: none; -webkit-appearance: none;
+    color: #cbd7f7; background-color: rgba(18, 25, 46, .85);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a3c4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center;
+    border: 1px solid rgba(124, 148, 214, .25); border-radius: 9px;
+    padding: 7px 27px 7px 10px; font: inherit; font-size: 12.5px; font-weight: 600;
+    max-width: 118px; cursor: pointer; outline: none;
+  }
+  .lang-select:hover, .lang-select:focus-visible { border-color: rgba(91, 140, 255, .62); color: #fff; }
+  .lang-select option { background: #12192e; color: #eef2ff; }
   .nav-cta {
     display: inline-flex; align-items: center; gap: 7px;
     padding: 9px 17px; border-radius: 10px; text-decoration: none;
@@ -104,9 +116,8 @@
     background: linear-gradient(100deg, #ffffff 6%, #a8c1ff 46%, #c7b3ff 78%, #8be9ff 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .hero-en { font-size: 13px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: #7e93c4; margin-bottom: 20px; }
+  .hero-en { font-size: 13px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #7e93c4; margin-bottom: 20px; }
   .lead { color: var(--muted); font-size: 18px; line-height: 1.8; max-width: 560px; margin-bottom: 30px; }
-  .lead strong { color: #dbe5ff; font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
@@ -227,7 +238,7 @@
   .dl-card h3 { font-size: 17px; font-weight: 750; }
   .dl-card p { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
   .dl-card.hot { border-color: rgba(91, 140, 255, .42); }
-  .dl-card.hot::before { content: "推荐"; position: absolute; top: 14px; right: 48px; font-size: 10.5px; font-weight: 700; color: #cfe0ff; padding: 2px 8px; border-radius: 999px; background: rgba(91, 140, 255, .2); border: 1px solid rgba(91, 140, 255, .34); }
+  .dl-card.hot::before { content: attr(data-hot); position: absolute; top: 14px; right: 48px; font-size: 10.5px; font-weight: 700; color: #cfe0ff; padding: 2px 8px; border-radius: 999px; background: rgba(91, 140, 255, .2); border: 1px solid rgba(91, 140, 255, .34); }
 
   /* ---------- CTA ---------- */
   .cta {
@@ -258,8 +269,13 @@
   }
   @media (max-width: 640px) {
     .wrap { width: min(var(--max), calc(100% - 28px)); }
-    .nav-links a:not(.nav-cta) { display: none; }
-    .nav-inner { height: 60px; }
+    .nav-links { gap: 8px; }
+    .nav-links > a:not(.nav-cta) { display: none; }
+    .nav-inner { height: 60px; gap: 8px; }
+    .brand { font-size: 16px; gap: 7px; }
+    .brand img { width: 30px; height: 30px; }
+    .lang-select { max-width: 96px; padding: 6px 23px 6px 8px; font-size: 11.5px; }
+    .nav-cta { padding: 8px 12px; font-size: 12.5px; }
     .hero { padding-top: 44px; padding-bottom: 22px; }
     .lead { font-size: 16px; }
     .actions .btn { flex: 1 1 auto; }
@@ -280,15 +296,16 @@
 
 <header class="nav">
   <div class="wrap nav-inner">
-    <a class="brand" href="#top" aria-label="Snake Online 首页">
+    <a class="brand" href="#top" aria-label="Snake Online">
       <img src="assets/favicon.svg" alt="">
-      <span>Snake Online<small>联机贪吃蛇</small></span>
+      <span>Snake Online<small data-i18n="brand.sub">Multiplayer Snake</small></span>
     </a>
-    <nav class="nav-links" aria-label="页面导航">
-      <a href="#showcase">实机画面</a>
-      <a href="#features">游戏特色</a>
-      <a href="#downloads">下载</a>
-      <a class="nav-cta" href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener">立即开玩 <span aria-hidden="true">↗</span></a>
+    <nav class="nav-links" aria-label="Navigation">
+      <a href="#showcase" data-i18n="nav.showcase">Gameplay</a>
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#downloads" data-i18n="nav.downloads">Download</a>
+      <select id="langSelect" class="lang-select" aria-label="Language"></select>
+      <a class="nav-cta" href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener"><span data-i18n="nav.play">Play Now</span> <span aria-hidden="true">↗</span></a>
     </nav>
   </div>
 </header>
@@ -298,21 +315,21 @@
     <div class="wrap">
       <div class="hero-grid">
         <div>
-          <div class="eyebrow"><i></i> 跨平台 · 实时多人 · 打开即玩</div>
-          <h1><span class="grad">联机贪吃蛇</span></h1>
-          <div class="hero-en">Snake Online · Multiplayer Snake</div>
-          <p class="lead">经典贪吃蛇，升级成<strong>实时多人对战</strong>。创建房间叫上朋友，或者直接加入战局——撞墙后的身体会化作食物，留给对手争抢。</p>
+          <div class="eyebrow"><i></i> <span data-i18n="hero.eyebrow">Cross-platform · Real-time multiplayer · Play instantly</span></div>
+          <h1><span class="grad" data-i18n="hero.title">Snake Online</span></h1>
+          <div class="hero-en" data-i18n="hero.sub">MULTIPLAYER SNAKE · REAL-TIME BATTLES</div>
+          <p class="lead" data-i18n="hero.lead">The classic snake game, upgraded to real-time multiplayer. Create a room and invite friends, or jump straight into a match — when a snake crashes, its body turns into food for everyone to fight over.</p>
           <div class="actions">
             <a class="btn btn-primary" href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
-              立即开玩
+              <span data-i18n="hero.play">Play Now</span>
             </a>
             <a class="btn btn-ghost" href="#downloads">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-              下载客户端
+              <span data-i18n="hero.download">Download App</span>
             </a>
           </div>
-          <div class="platforms" aria-label="支持平台">
+          <div class="platforms" aria-label="Supported platforms">
             <span class="chip">Web</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Linux</span><span class="chip">Android</span><span class="chip">iOS</span><span class="chip">Scratch</span>
           </div>
         </div>
@@ -320,15 +337,15 @@
         <div class="hero-visual" aria-hidden="true">
           <div class="glow"></div>
           <div class="game-window">
-            <div class="window-bar"><i></i><i></i><i></i><span>snake-online · 房间对战</span></div>
+            <div class="window-bar"><i></i><i></i><i></i><span data-i18n="board.title">snake-online · Room battle</span></div>
             <div class="board">
               <div class="snake s1"><b></b><b></b><b></b><b></b><b></b><b class="head"></b></div>
               <div class="snake s2"><b></b><b></b><b></b><b class="head"></b></div>
               <div class="food f1"></div><div class="food f2"></div><div class="food f3"></div>
               <div class="hud">
-                <div>存活玩家<b>4</b></div>
-                <div>当前分数<b>128</b></div>
-                <div>速度档位<b>标准</b></div>
+                <div><span data-i18n="board.alive">Alive</span><b>4</b></div>
+                <div><span data-i18n="board.score">Score</span><b>128</b></div>
+                <div><span data-i18n="board.speed">Speed</span><b data-i18n="board.normal">Normal</b></div>
               </div>
             </div>
           </div>
@@ -336,10 +353,10 @@
       </div>
 
       <div class="stats">
-        <div class="stat"><b>实时对战</b><span>多人同房竞技</span></div>
-        <div class="stat"><b>7 端覆盖</b><span>网页 / 桌面 / 手机 / Scratch</span></div>
-        <div class="stat"><b>免费畅玩</b><span>无需安装即可开局</span></div>
-        <div class="stat"><b>自研协议</b><span>手写 WebSocket 低延迟同步</span></div>
+        <div class="stat"><b data-i18n="stats.1t">Real-time</b><span data-i18n="stats.1d">Multiplayer rooms</span></div>
+        <div class="stat"><b data-i18n="stats.2t">7 Platforms</b><span data-i18n="stats.2d">Web, desktop, mobile &amp; Scratch</span></div>
+        <div class="stat"><b data-i18n="stats.3t">Free to Play</b><span data-i18n="stats.3d">No install needed to start</span></div>
+        <div class="stat"><b data-i18n="stats.4t">Custom Protocol</b><span data-i18n="stats.4d">Hand-written WebSocket sync</span></div>
       </div>
     </div>
   </section>
@@ -347,19 +364,19 @@
   <section class="block" id="showcase">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">Gameplay</div>
-        <h2>真实游戏画面</h2>
-        <p>多人房间、道具背包、四档速度，实机录屏一看便知。</p>
+        <div class="kicker" data-i18n="show.kicker">Gameplay</div>
+        <h2 data-i18n="show.title">See it in action</h2>
+        <p data-i18n="show.desc">Multiplayer rooms, power-up bag and four speed levels — check out the real gameplay capture.</p>
       </div>
       <div class="video-frame">
-        <video controls muted autoplay loop playsinline preload="metadata" poster="assets/promo-poster.jpg" aria-label="Snake Online 实机画面演示">
+        <video id="promoVideo" controls muted autoplay loop playsinline preload="metadata" poster="assets/promo-poster.jpg" aria-label="Snake Online gameplay demo">
           <source src="assets/promo.mp4" type="video/mp4">
-          你的浏览器不支持视频播放，可以直接打开线上站点游玩。
+          <span data-i18n="show.fallback">Your browser cannot play this video. Open the live site to play instead.</span>
         </video>
       </div>
       <div class="video-caption">
-        <span><i class="dot"></i> 实机录屏 · 道具背包与房间侧栏</span>
-        <span>视频约 19 秒，可随时暂停</span>
+        <span><i class="dot"></i> <span data-i18n="show.cap1">Real gameplay · power-up bag &amp; room sidebar</span></span>
+        <span data-i18n="show.cap2">About 19 seconds · pause anytime</span>
       </div>
     </div>
   </section>
@@ -367,50 +384,50 @@
   <section class="block" id="features">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">Features</div>
-        <h2>不只是贪吃蛇</h2>
-        <p>从操作手感、房间系统到 AI 复盘，每一处都为多人对战而做。</p>
+        <div class="kicker" data-i18n="feat.kicker">Features</div>
+        <h2 data-i18n="feat.title">More than Snake</h2>
+        <p data-i18n="feat.desc">From controls and rooms to AI review, everything is built for multiplayer battles.</p>
       </div>
       <div class="features">
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12h4l2-5 4 10 2-5h4"/></svg></div>
-          <h3>实时多人对战</h3>
-          <p>手写 WebSocket 协议与位置预测，多人同房对局依然跟手顺滑。</p>
+          <h3 data-i18n="f1.t">Real-time Multiplayer</h3>
+          <p data-i18n="f1.d">Hand-written WebSocket protocol and movement prediction keep multiplayer rooms responsive and smooth.</p>
         </article>
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 4v16M16 4v16"/></svg></div>
-          <h3>独立房间</h3>
-          <p>创建或加入房间，每个房间拥有独立地图、食物与玩家，互不干扰。</p>
+          <h3 data-i18n="f2.t">Private Rooms</h3>
+          <p data-i18n="f2.d">Create or join a room. Each room has its own map, food and players, fully isolated.</p>
         </article>
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3c3 3 4.5 6 4.5 9a4.5 4.5 0 0 1-9 0c0-3 1.5-6 4.5-9Z"/><path d="M12 17v4"/></svg></div>
-          <h3>死亡掉落</h3>
-          <p>撞墙后蛇身会一点点化为食物，成为全房间争抢的翻盘机会。</p>
+          <h3 data-i18n="f3.t">Death Drops</h3>
+          <p data-i18n="f3.d">When a snake crashes, its body turns into food bit by bit — a comeback chance for the whole room.</p>
         </article>
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></div>
-          <h3>账号与排行榜</h3>
-          <p>注册登录保存战绩，查看全服历史最高分，向榜首发起挑战。</p>
+          <h3 data-i18n="f4.t">Accounts &amp; Leaderboard</h3>
+          <p data-i18n="f4.d">Sign up and save your results, check the all-time high scores and challenge the top of the board.</p>
         </article>
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 1 1 18 0Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></div>
-          <h3>局内聊天</h3>
-          <p>边玩边聊，房间动态实时同步，和队友商量战术也更方便。</p>
+          <h3 data-i18n="f5.t">In-game Chat</h3>
+          <p data-i18n="f5.d">Chat while you play and keep up with room activity in real time.</p>
         </article>
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></div>
-          <h3>道具与四档速度</h3>
-          <p>复活卡、加速卡、穿墙卡与卡密兑换，四档速度随心调整。</p>
+          <h3 data-i18n="f6.t">Power-ups &amp; Four Speeds</h3>
+          <p data-i18n="f6.d">Revive, speed boost, wall-pass cards and redemption codes, plus four speed levels to switch anytime.</p>
         </article>
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 1 4 4v1a4 4 0 0 1 0 8v1a4 4 0 0 1-8 0v-1a4 4 0 0 1 0-8V7a4 4 0 0 1 4-4Z"/><path d="M12 3v18"/></svg></div>
-          <h3>AI 教练</h3>
-          <p>记录对局历史与数据，帮你复盘失误，找到下一步的提升方向。</p>
+          <h3 data-i18n="f7.t">AI Coach</h3>
+          <p data-i18n="f7.d">Records your match history and stats, helping you review mistakes and find what to improve next.</p>
         </article>
         <article class="feature">
           <div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></div>
-          <h3>Scratch 扩展</h3>
-          <p>用积木驱动多人联机 API，支持 Scratch 3 与 TurboWarp 创作。</p>
+          <h3 data-i18n="f8.t">Scratch Extension</h3>
+          <p data-i18n="f8.d">Drive the multiplayer API with blocks. Works with Scratch 3 and TurboWarp.</p>
         </article>
       </div>
     </div>
@@ -419,62 +436,62 @@
   <section class="block" id="downloads">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">Download</div>
-        <h2>选一个你喜欢的方式开玩</h2>
-        <p>网页版打开即玩，也有原生客户端和 Scratch 扩展包可选。</p>
+        <div class="kicker" data-i18n="dl.kicker">Download</div>
+        <h2 data-i18n="dl.title">Pick your way to play</h2>
+        <p data-i18n="dl.desc">Play instantly in the browser, or grab a native client or the Scratch extension.</p>
       </div>
       <div class="downloads">
-        <a class="dl-card hot" href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener">
+        <a class="dl-card hot" data-hot="Recommended" href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">Web</span><span class="dl-arrow">↗</span></div>
-          <h3>网页版</h3>
-          <p>无需安装，打开浏览器就能玩。</p>
+          <h3 data-i18n="d1.n">Web Version</h3>
+          <p data-i18n="d1.d">No install needed — play right in your browser.</p>
         </a>
         <a class="dl-card" href="https://snake-online.us.ci/SnakeOnline-win64.zip" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">Windows</span><span class="dl-arrow">↓</span></div>
-          <h3>Windows 客户端</h3>
-          <p>解压即用，Windows 11 自带运行环境。</p>
+          <h3 data-i18n="d2.n">Windows Client</h3>
+          <p data-i18n="d2.d">Unzip and run. Windows 11 includes the runtime.</p>
         </a>
         <a class="dl-card" href="https://snake-online.us.ci/SnakeOnline.dmg" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">macOS</span><span class="dl-arrow">↓</span></div>
-          <h3>macOS 客户端</h3>
-          <p>原生窗口，双击安装使用。</p>
+          <h3 data-i18n="d3.n">macOS Client</h3>
+          <p data-i18n="d3.d">Native window, double-click to install.</p>
         </a>
         <a class="dl-card" href="https://snake-online.us.ci/SnakeOnline.deb" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">Linux</span><span class="dl-arrow">↓</span></div>
-          <h3>Linux 客户端</h3>
-          <p>适用于 Debian / Ubuntu / Deepin。</p>
+          <h3 data-i18n="d4.n">Linux Client</h3>
+          <p data-i18n="d4.d">For Debian, Ubuntu and Deepin.</p>
         </a>
         <a class="dl-card" href="https://snake-online.us.ci/SnakeOnline.apk" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">Android</span><span class="dl-arrow">↓</span></div>
-          <h3>Android 客户端</h3>
-          <p>支持 Android 5.0 及以上版本。</p>
+          <h3 data-i18n="d5.n">Android Client</h3>
+          <p data-i18n="d5.d">Supports Android 5.0 and above.</p>
         </a>
         <a class="dl-card" href="https://snake-online.us.ci/SnakeOnline-unsigned.ipa" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">iOS</span><span class="dl-arrow">↓</span></div>
-          <h3>iOS 客户端</h3>
-          <p>未签名包，需用 Sideloadly / AltStore 自签。</p>
+          <h3 data-i18n="d6.n">iOS Client</h3>
+          <p data-i18n="d6.d">Unsigned package; sign it yourself with Sideloadly / AltStore.</p>
         </a>
         <a class="dl-card" href="https://snake-online.us.ci/SnakeOnline.sb3" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">Scratch</span><span class="dl-arrow">↓</span></div>
-          <h3>Scratch 项目</h3>
-          <p>导入 TurboWarp / Scratch 即可运行。</p>
+          <h3 data-i18n="d7.n">Scratch Project</h3>
+          <p data-i18n="d7.d">Import into TurboWarp or Scratch and run.</p>
         </a>
         <a class="dl-card" href="https://snake-online.us.ci/" target="_blank" rel="noopener">
           <div class="dl-top"><span class="os">All</span><span class="dl-arrow">↗</span></div>
-          <h3>下载中心</h3>
-          <p>查看全部平台版本与最新更新。</p>
+          <h3 data-i18n="d8.n">Download Center</h3>
+          <p data-i18n="d8.d">See every platform and the latest updates.</p>
         </a>
       </div>
     </div>
   </section>
 
-  <section class="wrap" aria-label="开始游戏">
+  <section class="wrap" aria-label="Start playing">
     <div class="cta">
-      <h2>准备好了吗？现在就开一局</h2>
-      <p>不用注册也能先体验，叫上朋友一起加入房间吧。</p>
+      <h2 data-i18n="cta.title">Ready? Jump into a game</h2>
+      <p data-i18n="cta.desc">Try it without signing up, then invite friends to your room.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener">立即开玩 <span aria-hidden="true">↗</span></a>
-        <a class="btn btn-ghost" href="#downloads">查看全部下载</a>
+        <a class="btn btn-primary" href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener"><span data-i18n="cta.play">Play Now</span> <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-ghost" href="#downloads" data-i18n="cta.more">See all downloads</a>
       </div>
     </div>
   </section>
@@ -482,15 +499,71 @@
 
 <footer>
   <div class="wrap">
-    <div class="foot-brand">Snake Online · 联机贪吃蛇</div>
+    <div class="foot-brand">Snake Online · Multiplayer Snake</div>
     <div class="foot-links">
-      <a href="https://snake-online.us.ci/" target="_blank" rel="noopener">官方网站</a>
+      <a href="https://snake-online.us.ci/" target="_blank" rel="noopener" data-i18n="footer.website">Official Site</a>
       <a href="https://github.com/snakes-online/snake-online" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener">立即开玩</a>
+      <a href="https://snake-online.us.ci/play.html" target="_blank" rel="noopener" data-i18n="nav.play">Play Now</a>
     </div>
     <div class="copy">© 2026-2027 Nie Qizhong</div>
   </div>
 </footer>
 
+<script src="assets/i18n.js"></script>
+<script>
+(function () {
+  var I18N = window.PROMO_I18N || {};
+  var LANGS = window.PROMO_LANGS || [{ code: 'en', label: 'English' }];
+  var select = document.getElementById('langSelect');
+  var STORAGE_KEY = 'snake-online-promo-lang';
+
+  function hasLang(code) { return code && Object.prototype.hasOwnProperty.call(I18N, code); }
+
+  function detectLang() {
+    var params = new URLSearchParams(window.location.search);
+    var fromQuery = params.get('lang');
+    if (hasLang(fromQuery)) return fromQuery;
+    try {
+      var saved = window.localStorage.getItem(STORAGE_KEY);
+      if (hasLang(saved)) return saved;
+    } catch (e) {}
+    // Default to English for the public promo page; visitors can switch and the choice is remembered.
+    return 'en';
+  }
+
+  function applyLang(code) {
+    if (!hasLang(code)) code = 'en';
+    var dict = I18N[code];
+    var fallback = I18N.en || {};
+    document.documentElement.lang = code;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      var val = dict[key] || fallback[key];
+      if (typeof val === 'string') el.textContent = val;
+    });
+    var title = dict['meta.title'] || fallback['meta.title'];
+    if (title) document.title = title;
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', dict['meta.desc'] || fallback['meta.desc'] || '');
+    var video = document.getElementById('promoVideo');
+    if (video) video.setAttribute('aria-label', dict['show.aria'] || fallback['show.aria'] || '');
+    document.querySelectorAll('.dl-card.hot').forEach(function (el) {
+      el.setAttribute('data-hot', dict['dl.hot'] || fallback['dl.hot'] || '');
+    });
+    select.value = code;
+    try { window.localStorage.setItem(STORAGE_KEY, code); } catch (e) {}
+  }
+
+  select.innerHTML = '';
+  LANGS.forEach(function (lang) {
+    var option = document.createElement('option');
+    option.value = lang.code;
+    option.textContent = lang.label;
+    select.appendChild(option);
+  });
+  select.addEventListener('change', function () { applyLang(select.value); });
+  applyLang(detectLang());
+})();
+</script>
 </body>
 </html>
