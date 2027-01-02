@@ -517,6 +517,7 @@ function atomicWrite(file, data){
 // GH_TOKEN_WRITE 优先：原来的 GH_TOKEN 是只读的细粒度令牌，推备份一直 403
 const GH_TOKEN = process.env.GH_TOKEN_WRITE || process.env.GH_TOKEN || '';
 const BACKUP_KEY = process.env.BACKUP_KEY || '';
+const AI_MEMORY_FILE = path.join(DATA_DIR, 'ai_memory.json');
 const GH_REPO = process.env.GH_REPO || 's2ys9jgn4d-star/snake-online';
 const BACKUP_BRANCH = 'save-data';
 const BACKUP_FILE = 'save-data.enc.json';
@@ -559,6 +560,9 @@ async function cloudRestore(){
     if (plain.forum && typeof forum.load === 'function'){ forum.load(plain.forum, force); }
     if (plain.bugs && typeof bugs.load === 'function'){ bugs.load(plain.bugs, force); }
     if (plain.groups && (!fs.existsSync(GROUPS_FILE) || force)){ fs.writeFileSync(GROUPS_FILE, plain.groups); loadGroups(); }
+    if (plain.ai_memory && (!fs.existsSync(AI_MEMORY_FILE) || fs.statSync(AI_MEMORY_FILE).size < 3 || force)){
+      try { fs.writeFileSync(AI_MEMORY_FILE, plain.ai_memory); if (aiCoach && typeof aiCoach.reload === 'function') aiCoach.reload(); } catch (e) { console.warn('[ai] 云端恢复失败', e && e.message); }
+    }
     if (plain.tokens && (tokens.size === 0 || force)){
       try {
         const list = JSON.parse(plain.tokens);
@@ -570,6 +574,17 @@ async function cloudRestore(){
             if (t && u && (accounts.has(u) || u === OFFICIAL_NAME)){ tokens.set(t,u); tokenTs.set(t, ts || Date.now()); }
           }
           saveTokens();
+        }
+      } catch {}
+    }
+    // 聊天记录（ai_memory.json）的明文备份也放在数据仓库；本地缺失时从 GitHub 补回
+    if (!fs.existsSync(AI_MEMORY_FILE) || fs.statSync(AI_MEMORY_FILE).size < 3){
+      try {
+        const ar = await fetch(`https://api.github.com/repos/${SEED_REPO}/contents/ai_memory.json`, { headers: ghHeaders() });
+        if (ar.ok){
+          const aj = await ar.json();
+          const text = Buffer.from(String(aj.content || ''), 'base64').toString('utf8');
+          if (text && text.trim().startsWith('{')){ fs.writeFileSync(AI_MEMORY_FILE, text); if (aiCoach && typeof aiCoach.reload === 'function') aiCoach.reload(); console.log('已从 GitHub 恢复聊天记录'); }
         }
       } catch {}
     }
@@ -678,6 +693,7 @@ function cloudBackup(){
         forum: (typeof forum !== 'undefined' && forum.dump) ? forum.dump() : null,
         bugs: (typeof bugs !== 'undefined' && bugs.dump) ? bugs.dump() : null,
         groups: fs.existsSync(GROUPS_FILE) ? fs.readFileSync(GROUPS_FILE, 'utf8') : null,
+        ai_memory: fs.existsSync(AI_MEMORY_FILE) ? fs.readFileSync(AI_MEMORY_FILE, 'utf8') : null,
         tokens: JSON.stringify([...tokens.entries()].filter(([,u])=>accounts.has(u)||u===OFFICIAL_NAME).map(([t,u])=>[t,u,tokenTs.get(t)||0]))
       }, null, 0);
       const content = Buffer.from(JSON.stringify({ v: 1, data: encryptBackup(plain) })).toString('base64');
@@ -862,7 +878,8 @@ function jsonSnapFiles(){
     ['groups.json', GROUPS_FILE],
     ['forum.json', path.join(DATA_DIR, 'forum.json')],
     ['bugs.json', path.join(DATA_DIR, 'bugs.json')],
-    ['newyear.json', path.join(DATA_DIR, 'newyear.json')]
+    ['newyear.json', path.join(DATA_DIR, 'newyear.json')],
+    ['ai_memory.json', AI_MEMORY_FILE]
   ];
 }
 
@@ -2408,6 +2425,7 @@ const NSFW_FAIL_CLOSED = String(process.env.NSFW_FAIL_CLOSED || '') === '1';
 const AI_CHAT_MODEL = process.env.AI_CHAT_MODEL || '';
 const aiCoach = createAiCoach({
   dataDir: DATA_DIR, sendJSON, readBody, authFromReq, isGuest, atomicWrite,
+  onSave: () => { try { cloudBackup(); } catch {} },
   ai: { key: AI_KEY, base: AI_BASE || (AI_PRESETS[AI_PROVIDER] || AI_PRESETS.zhipu).base, chatModel: AI_CHAT_MODEL }
 });
 // AI 自定义界面主题（同样复用 AI_KEY；只允许固定字段，不执行模型给的 CSS/HTML）

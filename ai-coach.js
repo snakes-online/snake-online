@@ -24,19 +24,32 @@ const MAX_CHATS = 80;       // 对话也留这么多条（user+assistant 合计�
 const CHAT_KEEP_CONTEXT = 10; // 每次喂给模型的历史条数
 
 module.exports = function createAiCoach(ctx) {
-  const { dataDir, sendJSON, readBody, authFromReq, isGuest, atomicWrite } = ctx;
+  const { dataDir, sendJSON, readBody, authFromReq, isGuest, atomicWrite, onSave } = ctx;
   const ai = ctx.ai || {};
   const FILE = path.join(dataDir, 'ai_memory.json');
 
   let mem = {};
-  try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch { mem = {}; }
+  function loadMem() {
+    try {
+      const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+      mem = (j && typeof j === 'object' && !Array.isArray(j)) ? j : {};
+    } catch { mem = {}; }
+  }
+  loadMem();
+  function reload() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    loadMem();
+  }
 
   let saveTimer = null;
   function saveSoon() {
     if (saveTimer) return;
     saveTimer = setTimeout(() => {
       saveTimer = null;
-      try { atomicWrite(FILE, mem); } catch (e) { console.warn('[ai] 存历史失败', e && e.message); }
+      try {
+        atomicWrite(FILE, mem);
+        if (typeof onSave === 'function') { try { onSave(); } catch {} }
+      } catch (e) { console.warn('[ai] 存历史失败', e && e.message); }
     }, 400);
   }
 
@@ -112,6 +125,16 @@ module.exports = function createAiCoach(ctx) {
     const s = stats(user);
     const b = bucket(user);
     const notes = Array.isArray(b.prefs.notes) ? b.prefs.notes.slice(-8) : [];
+    const eggLog = Array.isArray(b.prefs.eggLog) ? b.prefs.eggLog.slice(-3) : [];
+    const eggMemory = eggLog.length
+      ? '彩蛋记忆（真实发生过，必须保留，玩家问起要如实承认，不能装作什么都没发生）：'
+        + eggLog.map(e => {
+          const t = new Date(e.ts || Date.now());
+          const when = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+          return when + ' 玩家输入彩蛋口令，你进入报警复读状态，连续回复了 ' + (e.turns || 1) + ' 轮、每轮 100 遍「' + (e.line || '严重违反贪吃蛇法则，即将报警。') + '」'
+            + (e.offAt ? '，后来玩家输入恢复口令，你回复「' + (e.offLine || '已恢复正常。') + '」并恢复正常' : '，目前仍在彩蛋状态') + '。';
+        }).join(' ')
+      : '';
     return [
       '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫小蛇，说话简短、口语化，全程只用' + R.say + '。',
       '硬性要求：一整段回复只能用一种语言，不要中英夹杂、不要出现变量名或代码符号；方向一律用「' + R.dir + '」。',
@@ -136,6 +159,7 @@ module.exports = function createAiCoach(ctx) {
       '最高分：简单 ' + s.best.easy + ' / 普通 ' + s.best.normal + ' / 困难 ' + s.best.hard + ' / 噩梦 ' + s.best.nightmare + ' / 联机 ' + s.best.online + '；',
       '最常见的死因：' + (s.topDeath || '暂无'),
       '玩家自己说过的偏好（当作事实记住）：' + (notes.length ? notes.join('；') : '（暂无）'),
+      ...(eggMemory ? ['', eggMemory] : []),
       '',
       '最近对局：',
       gamesBrief(user, 8)
@@ -183,6 +207,25 @@ module.exports = function createAiCoach(ctx) {
     while (b.chats.length > MAX_CHATS) b.chats.shift();
     b.updated = Date.now();
     saveSoon();
+  }
+
+  // 彩蛋事件单独长期留存，不随最近聊天窗口被挤掉
+  function noteEgg(user, evt, line, offLine) {
+    const b = bucket(user);
+    if (!Array.isArray(b.prefs.eggLog)) b.prefs.eggLog = [];
+    const log = b.prefs.eggLog;
+    const last = log[log.length - 1];
+    if (evt === 'on') {
+      log.push({ evt: 'on', ts: Date.now(), line: line || '', turns: 1 });
+    } else if (evt === 'again' && last && last.evt === 'on' && !last.offAt) {
+      last.turns = (last.turns || 1) + 1;
+      last.line = line || last.line;
+    } else if (evt === 'off' && last && last.evt === 'on' && !last.offAt) {
+      last.offAt = Date.now();
+      last.offLine = offLine || '';
+    }
+    while (log.length > 10) log.shift();
+    b.updated = Date.now();
   }
 
   // —— 限流：每个账号一分钟 8 次、一天 200 次，免费额度别被刷爆 ——
@@ -246,18 +289,30 @@ module.exports = function createAiCoach(ctx) {
     const b = bucket(user);
     const loc = locale || lang;
     // 彩蛋：说中正串进入“报警复读”状态，之后说什么都回 100 遍；说中倒序串恢复正常。
+    // 彩蛋期间的对话和事件也会写进聊天记录/长期记忆，恢复后小蛇仍然记得发生过什么。
     if (egg.isOn(raw)) {
+      const reply = egg.warn(loc);
       b.prefs.egg = true;
-      b.updated = Date.now();
-      saveSoon();
-      return { ok: true, reply: egg.warn(loc), egg: true, stats: stats(user) };
+      noteEgg(user, 'on', reply.split('\n')[0]);
+      pushChat(user, 'user', raw);
+      pushChat(user, 'assistant', reply);
+      return { ok: true, reply, egg: true, stats: stats(user) };
     }
-    if (egg.isOff(raw)) {
-      if (b.prefs.egg) { delete b.prefs.egg; b.updated = Date.now(); saveSoon(); }
-      return { ok: true, reply: egg.restored(loc), egg: false, stats: stats(user) };
+    if (egg.isOff(raw) && b.prefs.egg) {
+      const reply = egg.restored(loc);
+      delete b.prefs.egg;
+      noteEgg(user, 'off', '', reply);
+      pushChat(user, 'user', raw);
+      pushChat(user, 'assistant', reply);
+      saveSoon();
+      return { ok: true, reply, egg: false, stats: stats(user) };
     }
     if (b.prefs.egg) {
-      return { ok: true, reply: egg.warn(loc), egg: true, stats: stats(user) };
+      const reply = egg.warn(loc);
+      noteEgg(user, 'again', reply.split('\n')[0]);
+      pushChat(user, 'user', raw);
+      pushChat(user, 'assistant', reply);
+      return { ok: true, reply, egg: true, stats: stats(user) };
     }
     const ask = raw.slice(0, 500);
     const history = b.chats.slice(-CHAT_KEEP_CONTEXT).map(c => ({ role: c.role, content: c.content }));
@@ -332,7 +387,7 @@ module.exports = function createAiCoach(ctx) {
       const body = await readBody(req);
       if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
       const probe = String(body.text || '').trim();
-      const eggTraffic = egg.isOn(probe) || egg.isOff(probe) || !!bucket(user).prefs.egg;
+      const eggTraffic = egg.isOn(probe) || !!bucket(user).prefs.egg;
       if (!eggTraffic) {
         const gate = allow(user);
         if (!gate.ok) return sendJSON(res, 429, gate);
@@ -364,5 +419,5 @@ module.exports = function createAiCoach(ctx) {
     return sendJSON(res, 404, { ok: false, msg: '接口不存在', key: 'notFound' });
   }
 
-  return { handle, stats, bucket, systemPrompt, ready: () => !!ai.key };
+  return { handle, stats, bucket, systemPrompt, reload, ready: () => !!ai.key };
 };
