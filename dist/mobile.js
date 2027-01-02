@@ -1011,9 +1011,18 @@ function handleWs(msg){
 
 function sendWS(obj){ if (ws && ws.readyState===1) ws.send(JSON.stringify(obj)); }
 
+function renderLobbyUserName(){
+  if (!authUser) return;
+  const el = $('lobbyUserName');
+  if (!el) return;
+  el.removeAttribute('data-i18n');
+  el.textContent = isGuestUser ? authUser + ' · ' + t('guestTag') : authUser;
+}
+window.addEventListener('snakelangchange', renderLobbyUserName);
+
 function onAuthOk(user){
   authUser = user;
-  $('lobbyUserName').textContent = isGuestUser ? user + ' · ' + t('guestTag') : user;
+  renderLobbyUserName();
   applyGuestUI();
   refreshMe(); refreshScores();
   refreshFriends(); refreshPlayers();

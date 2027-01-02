@@ -1353,9 +1353,18 @@ function handleWs(msg){
   }
 }
 
+function renderLobbyUserName(){
+  if (!authUser) return;
+  const el = $('lobbyUserName');
+  if (!el) return;
+  el.removeAttribute('data-i18n');
+  el.textContent = isGuestUser ? authUser + ' · ' + t('guestTag') : authUser;
+}
+window.addEventListener('snakelangchange', renderLobbyUserName);
+
 function onAuthOk(user){
   authUser = user;
-  $('lobbyUserName').textContent = isGuestUser ? user + ' · ' + t('guestTag') : user;
+  renderLobbyUserName();
   applyGuestUI();
   $('lobbyChat').innerHTML = '';   // 每次进入大厅先清空，避免补发历史时重复
   refreshMe(); refreshScores();
