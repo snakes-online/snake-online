@@ -417,6 +417,24 @@ function say(el, text, isErr){
   el.textContent = text;
   el.className = 'msg ' + (isErr ? 'err' : 'ok');
 }
+function adminExpired(){
+  adminToken = '';
+  sessionStorage.removeItem('adminToken');
+  $('adWrap').classList.add('hidden');
+  $('lockPanel').classList.remove('hidden');
+  $('pwd').value = '';
+  say($('lockMsg'), L === 'zh' ? '登录已过期，请重新输入密码' : 'Session expired, please log in again', true);
+  $('pwd').focus();
+}
+function adminFetch(url, opts){
+  return fetch(url, opts).then(r => {
+    if (r.status === 401 && url.indexOf('/api/admin/login') < 0){
+      adminExpired();
+      return Promise.reject(new Error(L === 'zh' ? '登录已过期，请重新登录' : 'Session expired, please log in again'));
+    }
+    return r;
+  });
+}
 
 // —— 语言 ——
 function applyLang(){
@@ -463,7 +481,7 @@ async function unlock(){
   if (!p) return say($('lockMsg'), t('noPass'), true);
   $('unlockBtn').disabled = true;
   try {
-    const r = await fetch(API + '/api/admin/login', {
+    const r = await adminFetch(API + '/api/admin/login', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ p })
     });
@@ -517,7 +535,7 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&
 // —— 头像审核 ——
 async function loadAvatars(){
   try {
-    const r = await fetch(API + '/api/admin/avatars', { headers:{'X-Admin-Token': adminToken} });
+    const r = await adminFetch(API + '/api/admin/avatars', { headers:{'X-Admin-Token': adminToken} });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '加载失败');
     $('avLead').textContent = d.ai
@@ -542,7 +560,7 @@ async function loadAvatars(){
 }
 async function reviewAvatar(id, action){
   try {
-    const r = await fetch(API + '/api/admin/avatar/review', {
+    const r = await adminFetch(API + '/api/admin/avatar/review', {
       method:'POST',
       headers:{'X-Admin-Token': adminToken, 'content-type':'application/json'},
       body: JSON.stringify({ id, action })
@@ -570,7 +588,7 @@ async function loadMailbox(){
   list.innerHTML = '<li class="code-row"><span>加载中…</span></li>';
   msg.textContent = '';
   try {
-    const r = await fetch(API + '/api/admin/mail/list', { headers:{'X-Admin-Token': adminToken} });
+    const r = await adminFetch(API + '/api/admin/mail/list', { headers:{'X-Admin-Token': adminToken} });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '读取失败');
     const items = d.items || [];
@@ -599,7 +617,7 @@ async function openMail(id){
   $('mailReplyMsg').textContent = '';
   $('mailReplyText').value = '';
   try {
-    const r = await fetch(API + '/api/admin/mail/get?id=' + encodeURIComponent(id), { headers:{'X-Admin-Token': adminToken} });
+    const r = await adminFetch(API + '/api/admin/mail/get?id=' + encodeURIComponent(id), { headers:{'X-Admin-Token': adminToken} });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '读取失败');
     currentMail = d.mail;
@@ -623,7 +641,7 @@ if ($('mailReplyBtn')) $('mailReplyBtn').onclick = async () => {
   const subject = /^re:/i.test(currentMail.subject || '') ? currentMail.subject : ('Re: ' + (currentMail.subject || ''));
   $('mailReplyBtn').disabled = true;
   try {
-    const r = await fetch(API + '/api/admin/send-mail', {
+    const r = await adminFetch(API + '/api/admin/send-mail', {
       method:'POST',
       headers:{'X-Admin-Token': adminToken, 'content-type':'application/json'},
       body: JSON.stringify({ to, subject, text, inReplyTo: currentMail.message_id || '' })
@@ -642,7 +660,7 @@ if ($('mailSendBtn')) $('mailSendBtn').onclick = async () => {
   if (!text) return say(msg, '正文不能为空', true);
   $('mailSendBtn').disabled = true;
   try {
-    const r = await fetch(API + '/api/admin/send-mail', {
+    const r = await adminFetch(API + '/api/admin/send-mail', {
       method:'POST',
       headers:{'X-Admin-Token': adminToken, 'content-type':'application/json'},
       body: JSON.stringify({ to, subject: subject || '来自联机贪吃蛇官方的消息', text })
@@ -658,7 +676,7 @@ if ($('mailSendBtn')) $('mailSendBtn').onclick = async () => {
 // —— 账号 ——
 async function loadAccounts(){
   try {
-    const r = await fetch(API + '/api/admin/accounts', { headers:{'X-Admin-Token': adminToken} });
+    const r = await adminFetch(API + '/api/admin/accounts', { headers:{'X-Admin-Token': adminToken} });
     const d = await r.json();
     if (r.status === 401) return logout();
     if (!d.ok) return say($('adMsg'), d.msg || t('delFail'), true);
@@ -706,7 +724,7 @@ function render(){
 async function deleteAccount(u){
   if (!confirm(t('delConfirm', { u }))) return;
   try {
-    const r = await fetch(API + '/api/admin/delete', {
+    const r = await adminFetch(API + '/api/admin/delete', {
       method:'POST',
       headers:{'Content-Type':'application/json','X-Admin-Token': adminToken},
       body: JSON.stringify({ u })
@@ -724,7 +742,7 @@ async function deleteAccount(u){
 // —— 卡密 ——
 async function loadCodes(){
   try {
-    const r = await fetch(API + '/api/admin/codes', { headers:{'X-Admin-Token': adminToken} });
+    const r = await adminFetch(API + '/api/admin/codes', { headers:{'X-Admin-Token': adminToken} });
     const d = await r.json();
     if (r.status === 401) return logout();
     if (!d.ok) return say($('codeMsg'), d.msg || t('genFail'), true);
@@ -823,7 +841,7 @@ async function generate(){
   if (count < 1 || count > 200) return say($('codeMsg'), t('countRange'), true);
   $('genBtn').disabled = true;
   try {
-    const r = await fetch(API + '/api/admin/codes', {
+    const r = await adminFetch(API + '/api/admin/codes', {
       method:'POST',
       headers:{'Content-Type':'application/json','X-Admin-Token': adminToken},
       body: JSON.stringify({ sku, qty, count, price, note })
@@ -850,7 +868,7 @@ async function generate(){
 async function voidCode(code){
   if (!confirm(t('voidConfirm', { c: code }))) return;
   try {
-    const r = await fetch(API + '/api/admin/code/void', {
+    const r = await adminFetch(API + '/api/admin/code/void', {
       method:'POST',
       headers:{'Content-Type':'application/json','X-Admin-Token': adminToken},
       body: JSON.stringify({ code })
@@ -926,7 +944,7 @@ async function startMaintenance(){
   maintBusy = true;
   renderMaintenance();
   try {
-    const r = await fetch(API + '/api/admin/maintenance', {
+    const r = await adminFetch(API + '/api/admin/maintenance', {
       method:'POST',
       headers:{'Content-Type':'application/json','X-Admin-Token':adminToken},
       body: JSON.stringify({ minutes:10 })
@@ -949,7 +967,7 @@ async function stopMaintenance(){
   maintBusy = true;
   renderMaintenance();
   try {
-    const r = await fetch(API + '/api/admin/maintenance/stop', {
+    const r = await adminFetch(API + '/api/admin/maintenance/stop', {
       method:'POST',
       headers:{'X-Admin-Token':adminToken}
     });
@@ -979,7 +997,7 @@ let currentSupport = null;
 async function loadSupportChats(){
   if (!adminToken) return;
   try {
-    const r = await fetch(API + '/api/admin/support/chats', { headers:{ 'X-Admin-Token': adminToken } });
+    const r = await adminFetch(API + '/api/admin/support/chats', { headers:{ 'X-Admin-Token': adminToken } });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '加载失败');
     const items = d.items || [];
@@ -1000,7 +1018,7 @@ async function loadSupportChats(){
 }
 async function openSupportChat(id){
   try {
-    const r = await fetch(API + '/api/admin/support/chat?id=' + encodeURIComponent(id), { headers:{ 'X-Admin-Token': adminToken } });
+    const r = await adminFetch(API + '/api/admin/support/chat?id=' + encodeURIComponent(id), { headers:{ 'X-Admin-Token': adminToken } });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '加载失败');
     currentSupport = d.chat;
@@ -1031,7 +1049,7 @@ async function sendSupportReply(){
   if (!text) return say($('supMsg'), '回复不能为空', true);
   $('supSendBtn').disabled = true;
   try {
-    const r = await fetch(API + '/api/admin/support/reply', {
+    const r = await adminFetch(API + '/api/admin/support/reply', {
       method:'POST',
       headers:{ 'X-Admin-Token': adminToken, 'content-type':'application/json' },
       body: JSON.stringify({ id: currentSupport.id, text })

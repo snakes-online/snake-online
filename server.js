@@ -2958,16 +2958,25 @@ function applyCleanupList(){
 // 管理员密码只从环境变量读；没配就彻底禁掉后台登录（原来默认 '0326' 等于没设密码）
 const ADMIN_PASS = String(process.env.ADMIN_PASS || '');
 if (!ADMIN_PASS) console.warn('[安全] 没有配置 ADMIN_PASS，后台登录接口已禁用');
-const adminSessions = new Map();   // 登录成功后发的临时令牌 -> 签发时间
 const ADMIN_SESSION_TTL = 2 * 3600 * 1000;
-
+function makeAdminToken(now){
+  const issued = String(now || Date.now());
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const sig = crypto.createHmac('sha256', ADMIN_PASS).update(issued + '.' + nonce).digest('hex');
+  return issued + '.' + nonce + '.' + sig;
+}
 function isAdmin(req){
+  if (!ADMIN_PASS) return false;
   const t = String(req.headers['x-admin-token'] || '').trim();
   if (!t) return false;
-  const ts = adminSessions.get(t);
-  if (!ts) return false;
-  if (Date.now() - ts > ADMIN_SESSION_TTL){ adminSessions.delete(t); return false; }
-  return true;
+  const parts = t.split('.');
+  if (parts.length !== 3) return false;
+  const issued = parts[0], nonce = parts[1], sig = parts[2];
+  if (!/^\d{13}$/.test(issued) || !/^[a-f0-9]{16}$/.test(nonce) || !/^[a-f0-9]{64}$/.test(sig)) return false;
+  const ts = Number(issued);
+  if (!(ts > 0) || Date.now() - ts > ADMIN_SESSION_TTL || ts > Date.now() + 60000) return false;
+  const expected = crypto.createHmac('sha256', ADMIN_PASS).update(issued + '.' + nonce).digest('hex');
+  return safeEq(sig, expected);
 }
 
 // 全局限流：每个 IP 每分钟最多 240 次 API 请求，防脚本刷接口烧资源
@@ -4482,8 +4491,7 @@ async function handleApi(req, res, urlPath){
     const body = await readBody(req);
     if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
     if (!ADMIN_PASS || !safeEq(body.p, ADMIN_PASS)) return sendJSON(res,401,{ok:false,msg:'密码不对', key:'badPassword'});
-    const t = crypto.randomBytes(16).toString('hex');
-    adminSessions.set(t, Date.now());
+    const t = makeAdminToken();
     return sendJSON(res, 200, {ok:true, token:t});
   }
   // —— 后台：手动开启一次维护（默认 10 分钟） ——
