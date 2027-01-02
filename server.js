@@ -736,6 +736,95 @@ const REQUIRE_EMAIL_CODE = process.env.REQUIRE_EMAIL_CODE;
 // 能不能真的发信（官方验证码不看 REQUIRE_EMAIL_CODE，永远要发）
 function mailSendable(){ return !!(mail.apiConfig() || mail.isConfigured()); }
 
+// —— 官方邮箱（Resend 收件箱）自动转发 / 迁移到 126 邮箱 ——
+// Resend 的收件箱没有 POP/IMAP，126 的「迁移其他邮箱」填不了；
+// 这里定时把官方邮箱收到的信（含历史邮件）用官方地址转发到目标邮箱，达到同样的迁移效果。
+const MAIL_FORWARD_FILE = path.join(DATA_DIR, 'mail_forward.json');
+const MAIL_FORWARD_TO = normalizeEmail(process.env.MAIL_FORWARD_TO || 'nqzyy_1@126.com');
+let mailForwardState = null;
+let mailForwardRunning = false;
+function loadMailForward(){
+  if (mailForwardState) return mailForwardState;
+  try {
+    const raw = JSON.parse(fs.readFileSync(MAIL_FORWARD_FILE, 'utf8')) || {};
+    mailForwardState = { forwarded: (raw.forwarded && typeof raw.forwarded === 'object') ? raw.forwarded : {} };
+  } catch { mailForwardState = { forwarded: {} }; }
+  return mailForwardState;
+}
+function saveMailForward(){
+  try { atomicWrite(MAIL_FORWARD_FILE, loadMailForward()); } catch (e) { console.log('[mail-forward] 保存进度失败：' + e.message); }
+}
+async function resendReceivingListAll(){
+  const key = process.env.MAIL_RECEIVE_KEY || '';
+  if (!key) throw new Error('没配置 MAIL_RECEIVE_KEY');
+  const out = [];
+  let after = '';
+  for (let page = 0; page < 20; page++){
+    const url = new URL('https://api.resend.com/emails/receiving');
+    url.searchParams.set('limit', '100');
+    if (after) url.searchParams.set('after', after);
+    const r = await fetch(url, { headers: { authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !Array.isArray(j.data)) throw new Error('读取收件箱失败：' + ((j && j.message) || ('HTTP ' + r.status)));
+    out.push(...j.data);
+    if (!j.has_more || !j.data.length) break;
+    after = j.data[j.data.length - 1].id;
+  }
+  return out;
+}
+function mailForwardHtml(d, html){
+  const head = '<div style="font:13px/1.6 -apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;color:#555;background:#f6f7f9;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin:0 0 14px">'
+    + '<b>📮 转发自官方邮箱</b><br>发件人：' + String(d.from || '').replace(/[<>&]/g, '') + '<br>'
+    + '时间：' + String(d.created_at || '') + '<br>主题：' + String(d.subject || '(无主题)').replace(/[<>&]/g, '') + '</div>';
+  return head + html;
+}
+function mailForwardText(d, text){
+  return '📮 转发自官方邮箱\n发件人：' + (d.from || '') + '\n时间：' + (d.created_at || '') + '\n主题：' + (d.subject || '(无主题)') + '\n\n' + text;
+}
+async function forwardIncomingMail(){
+  if (mailForwardRunning) return { ok: true, skipped: true };
+  const key = process.env.MAIL_RECEIVE_KEY || '';
+  if (!key || !MAIL_FORWARD_TO || !mailSendable()) return { ok: false, msg: '邮箱服务未配置' };
+  mailForwardRunning = true;
+  let sent = 0, failed = 0;
+  try {
+    const st = loadMailForward();
+    const list = await resendReceivingListAll();
+    const pending = list.filter(x => x && x.id && !st.forwarded[x.id]).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    for (const item of pending){
+      try {
+        const r = await fetch('https://api.resend.com/emails/receiving/' + encodeURIComponent(item.id), { headers: { authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000) });
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d || !d.id) throw new Error('读取邮件失败：' + ((d && d.message) || ('HTTP ' + r.status)));
+        const text = String(d.text || '').trim() || String(d.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || '（无正文）';
+        const subject = String(d.subject || '(无主题)').slice(0, 180);
+        const extra = {};
+        if (d.from) extra['Reply-To'] = d.from;
+        await mail.sendMail({ to: MAIL_FORWARD_TO, subject, text: mailForwardText(d, text), html: d.html ? mailForwardHtml(d, d.html) : undefined, headers: extra });
+        st.forwarded[d.id] = new Date().toISOString();
+        saveMailForward();
+        sent++;
+      } catch (e) {
+        failed++;
+        console.log('[mail-forward] 转发失败 ' + item.id + '：' + e.message);
+      }
+    }
+    if (sent) console.log('[mail-forward] 已转发 ' + sent + ' 封邮件 → ' + MAIL_FORWARD_TO);
+    return { ok: true, sent, failed, total: list.length, pending: pending.length, to: MAIL_FORWARD_TO };
+  } catch (e) {
+    console.log('[mail-forward] ' + e.message);
+    return { ok: false, msg: e.message };
+  } finally { mailForwardRunning = false; }
+}
+function startMailForwardLoop(){
+  const run = () => {
+    if (CLUSTER && !CLUSTER.isLeader()) return;
+    forwardIncomingMail().catch(() => {});
+  };
+  setTimeout(run, 5000).unref();
+  setInterval(run, 60 * 1000).unref();
+}
+
 function mailUsable(){
   if (REQUIRE_EMAIL_CODE === '0') return false;
   if (Date.now() < mailBrokenUntil) return false;
@@ -4240,6 +4329,16 @@ async function handleApi(req, res, urlPath){
       return sendJSON(res, 200, {ok:false, msg:'读取邮件失败：' + e.message});
     }
   }
+  if (req.method === 'POST' && urlPath === '/api/admin/mail/forward'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const result = await forwardIncomingMail();
+    return sendJSON(res, result.ok ? 200 : 500, result);
+  }
+  if (req.method === 'GET' && urlPath === '/api/admin/mail/forward'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const st = loadMailForward();
+    return sendJSON(res, 200, {ok:true, to:MAIL_FORWARD_TO, forwarded:Object.keys(st.forwarded).length});
+  }
   // —— 后台：用官方邮箱发信（支持回复 / 线程头）——
   if (req.method === 'POST' && urlPath === '/api/admin/send-mail'){
     if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
@@ -5199,6 +5298,7 @@ cloudRestore().then(seedFromRepo).then(syncJsonSnapshot).then(function(){
     }
   }
   ensurePublicRoom();     // 永久公共大房间：启动即存在
+  startMailForwardLoop();
   server.listen(PORT, () => {
     console.log('');
     console.log('  🐍 多人联机贪吃蛇（完整版：账号+房间+排行榜+聊天）');
