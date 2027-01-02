@@ -32,7 +32,7 @@
       rowSolo: '单人·{d}', rowOnline: '联机', rowPts: '{n} 分',
       dEasy: '简单', dNormal: '普通', dHard: '困难', dNightmare: '噩梦',
       deadWall: '撞墙了', deadSelf: '咬到自己了', deadOther: '撞到对手了',
-      name: '小蛇', noSoloEntry: '页面没提供单人入口', noSoloEngine: '这一页没有本地单人引擎',
+      name: '小蛇', like: '赞', liked: '已赞', noSoloEntry: '页面没提供单人入口', noSoloEngine: '这一页没有本地单人引擎',
       notInGame: '现在不在对局里', notInRoom: '现在没在房间里', unknownAct: '不认识这个动作：{m}', noCampaignAssist: '闯关模式不能用副驾，经典单人局里才有效。', langSwitched: '界面语言已切换为 {name}。', actMusicOn: '🎵 音乐已开。', actMusicOff: '🔇 音乐已关。', noMusic: '这一页没有背景音乐。'
     },
     'zh-TW': {
@@ -52,7 +52,7 @@
       rowSolo: '單人·{d}', rowOnline: '聯機', rowPts: '{n} 分',
       dEasy: '簡單', dNormal: '普通', dHard: '困難', dNightmare: '噩夢',
       deadWall: '撞牆了', deadSelf: '咬到自己了', deadOther: '撞到對手了',
-      name: '小蛇', noSoloEntry: '頁面沒提供單人入口', noSoloEngine: '這一頁沒有本地單人引擎',
+      name: '小蛇', like: '讚', liked: '已讚', noSoloEntry: '頁面沒提供單人入口', noSoloEngine: '這一頁沒有本地單人引擎',
       notInGame: '現在不在對局裡', notInRoom: '現在沒在房間裡', unknownAct: '不認識這個動作：{m}', noCampaignAssist: '闖關模式不能用副駕，經典單人局裡才有效。', langSwitched: '介面語言已切換為 {name}。', actMusicOn: '🎵 音樂已開。', actMusicOff: '🔇 音樂已關。', noMusic: '這一頁沒有背景音樂。'
     },
     en: {
@@ -72,7 +72,7 @@
       rowSolo: 'Solo · {d}', rowOnline: 'Online', rowPts: '{n} pts',
       dEasy: 'Easy', dNormal: 'Normal', dHard: 'Hard', dNightmare: 'Nightmare',
       deadWall: 'hit the wall', deadSelf: 'bit itself', deadOther: 'crashed into a snake',
-      name: 'Little Snake', noSoloEntry: 'this page has no solo entry', noSoloEngine: 'no local solo engine on this page',
+      name: 'Little Snake', like: 'Like', liked: 'Liked', noSoloEntry: 'this page has no solo entry', noSoloEngine: 'no local solo engine on this page',
       notInGame: 'not in a game right now', notInRoom: 'not in a room right now', unknownAct: 'unknown action: {m}', noCampaignAssist: 'Co-pilot is not available in Campaign — it only works in classic Solo.', langSwitched: 'Interface language switched to {name}.', actMusicOn: '🎵 Music on.', actMusicOff: '🔇 Music off.', noMusic: 'There is no background music on this page.'
     },
     ja: {
@@ -89,7 +89,7 @@
       rowSolo: 'ソロ・{d}', rowOnline: 'オンライン', rowPts: '{n} 点',
       dEasy: '易しい', dNormal: '普通', dHard: '難しい', dNightmare: '悪夢',
       deadWall: '壁に衝突', deadSelf: '自分を噛んだ', deadOther: '相手に衝突',
-      name: '小蛇', noSoloEntry: 'このページにソロ入口がありません', noSoloEngine: 'このページにローカルソロがありません',
+      name: '小蛇', like: 'いいね', liked: 'いいね済み', noSoloEntry: 'このページにソロ入口がありません', noSoloEngine: 'このページにローカルソロがありません',
       notInGame: 'いま対戦中ではありません', notInRoom: 'いま部屋にいません', unknownAct: '不明な動作：{m}', noCampaignAssist: 'キャンペーンでは副操縦は使えません（クラシックソロのみ）。', langSwitched: '表示言語を {name} に切り替えました。', actMusicOn: '🎵 音楽をオンにしました。', actMusicOff: '🔇 音楽をオフにしました。', noMusic: 'このページに BGM はありません。'
     },
     ko: {
@@ -106,7 +106,7 @@
       rowSolo: '솔로 · {d}', rowOnline: '온라인', rowPts: '{n}점',
       dEasy: '쉬움', dNormal: '보통', dHard: '어려움', dNightmare: '악몽',
       deadWall: '벽에 충돌', deadSelf: '자신을 물었음', deadOther: '상대와 충돌',
-      name: '小蛇', noSoloEntry: '이 페이지에는 솔로 입구가 없습니다', noSoloEngine: '이 페이지에는 로컬 솔로 엔진이 없습니다',
+      name: '小蛇', like: '좋아요', liked: '좋아요 완료', noSoloEntry: '이 페이지에는 솔로 입구가 없습니다', noSoloEngine: '이 페이지에는 로컬 솔로 엔진이 없습니다',
       notInGame: '지금 대전 중이 아닙니다', notInRoom: '지금 방에 없습니다', unknownAct: '알 수 없는 동작: {m}', noCampaignAssist: '캠페인에서는 부조종을 사용할 수 없습니다. 클래식 솔로에서만 동작합니다.', langSwitched: '인터페이스 언어를 {name}(으)로 전환했습니다.', actMusicOn: '🎵 음악을 켰습니다.', actMusicOff: '🔇 음악을 껐습니다.', noMusic: '이 페이지에는 배경 음악이 없습니다.'
     }
   };
@@ -364,9 +364,39 @@
     const text = String(reply || '').replace(re, '').replace(/\n{3,}/g, '\n\n').trim();
     return { text, marks };
   }
+  function attachLike(msgEl) {
+    if (!msgEl) return;
+    const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const bar = document.createElement('div');
+    bar.className = 'ai-actions';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ai-like';
+    btn.textContent = '👍 ' + S('like');
+    btn.title = S('like');
+    btn.addEventListener('click', async () => {
+      if (btn.classList.contains('on') || btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const r = await api('/api/ai/like', { method: 'POST', body: JSON.stringify({ id }) });
+        if (r && r.ok) {
+          btn.classList.add('on');
+          btn.dataset.likes = r.likes ? String(r.likes) : '';
+          btn.textContent = '👍 ' + S('liked') + (r.likes ? ' ' + r.likes : '');
+          btn.title = S('liked');
+        } else {
+          btn.disabled = false;
+        }
+      } catch (e) {
+        btn.disabled = false;
+      }
+    });
+    bar.appendChild(btn);
+    msgEl.appendChild(bar);
+  }
   function runMarks(reply) {
     const r = splitMarks(reply);
-    if (r.text) log('', r.text);
+    if (r.text) attachLike(log('', r.text));
     for (const mk of r.marks) log('ai-sys', doAct(mk.name, mk.arg).msg);
     return r.text;
   }
@@ -449,6 +479,10 @@
 #aiPanel{position:fixed;right:18px;bottom:160px;width:352px;max-height:min(70vh,560px);z-index:121;display:flex;flex-direction:column;
   background:rgba(16,20,32,.97);border:1px solid #2b3350;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden}
 #aiPanel.hidden{display:none}
+#aiLog .ai-actions{display:flex;justify-content:flex-end;margin-top:6px}
+#aiLog .ai-like{border:1px solid rgba(124,140,180,.35);background:rgba(12,17,34,.55);color:#aab6d8;border-radius:99px;padding:2px 8px;font-size:11px;cursor:pointer;line-height:1.5}
+#aiLog .ai-like:hover{border-color:#7dd3fc;color:#e0f2fe}
+#aiLog .ai-like.on{border-color:#f472b6;color:#f9a8d4;cursor:default}
 .ai-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid #232a42;font-size:14px;color:#e7ecff}
 .ai-head span{cursor:pointer;color:#8b96b8}
 #aiLog{padding:10px 12px;overflow-y:auto;flex:1;font-size:13px;line-height:1.65;color:#cdd6f0}
@@ -514,6 +548,10 @@
       let args = null;
       try { args = el.dataset.aiArgs ? JSON.parse(el.dataset.aiArgs) : null; } catch (e) {}
       el.textContent = SA(el.dataset.aiKey, args);
+    });
+    document.querySelectorAll('#aiLog .ai-like').forEach((el) => {
+      const on = el.classList.contains('on');
+      el.textContent = '👍 ' + S(on ? 'liked' : 'like') + (el.dataset.likes ? ' ' + el.dataset.likes : '');
     });
   }
   applyLabels();

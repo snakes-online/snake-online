@@ -784,12 +784,12 @@ function checkCaptcha(id, text){
 //  msgs['a|b'] = [{from, text, ts}]  —— 两个人的私聊记录（最多 100 条）
 // ============================================================
 const FRIENDS_FILE = path.join(DATA_DIR, 'friends.json');
-let social = { friends:{}, reqs:{}, msgs:{} };
+let social = { friends:{}, reqs:{}, msgs:{}, likes:{}, likedBy:{} };
 function loadSocial(){
   try {
     const raw = JSON.parse(fs.readFileSync(FRIENDS_FILE, 'utf8'));
-    social = { friends: raw.friends || {}, reqs: raw.reqs || {}, msgs: raw.msgs || {} };
-  } catch { social = { friends:{}, reqs:{}, msgs:{} }; }
+    social = { friends: raw.friends || {}, reqs: raw.reqs || {}, msgs: raw.msgs || {}, likes: raw.likes || {}, likedBy: raw.likedBy || {} };
+  } catch { social = { friends:{}, reqs:{}, msgs:{}, likes:{}, likedBy:{} }; }
 }
 loadSocial();
 function saveSocial(){ atomicWrite(FRIENDS_FILE, social); cloudBackup(); }
@@ -849,6 +849,11 @@ function cleanupSocial(u){
     if (!social.reqs[k].length) delete social.reqs[k];
   }
   for (const k of Object.keys(social.msgs)) if (k.split('|').includes(u)) delete social.msgs[k];
+  if (social.likes) delete social.likes[u];
+  if (social.likedBy){
+    delete social.likedBy[u];
+    for (const k of Object.keys(social.likedBy)) social.likedBy[k] = (social.likedBy[k] || []).filter(x => x !== u);
+  }
   saveSocial();
 }
 
@@ -3834,9 +3839,29 @@ async function handleApi(req, res, urlPath){
     const me = authFromReq(req);
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     const items = [...accounts.keys()].map(u => ({
-      u, lv: lvOf(u), av: avatarFor(me, u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: u === me ? 'self' : relationOf(me, u), off: isOfficial(u)
+      u, lv: lvOf(u), av: avatarFor(me, u), fr: frameIdOf(u), best: bestOf(u), online: isOnline(u), relation: u === me ? 'self' : relationOf(me, u), off: isOfficial(u),
+      likes: Number((social.likes || {})[u] || 0), liked: ((social.likedBy || {})[u] || []).includes(me)
     })).sort((a,b) => ((b.u===me) - (a.u===me)) || (b.online - a.online) || a.u.localeCompare(b.u, 'zh'));
     return sendJSON(res, 200, {ok:true, items});
+  }
+  // 给其他玩家点个赞（每人每个玩家只能赞一次）
+  if (req.method === 'POST' && urlPath === '/api/player/like'){
+    const me = authFromReq(req);
+    if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});
+    const to = String(body.u || '').trim();
+    if (to === me) return sendJSON(res, 400, {ok:false,msg:'不能给自己点赞', key:'cannotSelf'});
+    if (!accounts.has(to)) return sendJSON(res, 404, {ok:false,msg:'没有这个玩家', key:'noSuchPlayer'});
+    if (!social.likes) social.likes = {};
+    if (!social.likedBy) social.likedBy = {};
+    const arr = social.likedBy[to] || (social.likedBy[to] = []);
+    if (!arr.includes(me)){
+      arr.push(me);
+      social.likes[to] = Number(social.likes[to] || 0) + 1;
+      saveSocial();
+    }
+    return sendJSON(res, 200, {ok:true, likes: Number(social.likes[to] || 0), liked: true, already: arr.includes(me) && arr.length > 0});
   }
   // 我的好友 + 待处理的好友申请
   if (req.method === 'GET' && urlPath === '/api/friends'){
@@ -3844,7 +3869,8 @@ async function handleApi(req, res, urlPath){
     if (!me) return sendJSON(res, 401, {ok:false,msg:'未登录', key:'notLoggedIn'});
     // 游客没有好友：不加官方、不读写 friends.json
     if (isGuest(me)) return sendJSON(res, 200, {ok:true, friends:[], requests:[]});
-    const friends = friendListOf(me).map(u => ({ u, lv: lvOf(u), av:avatarOf(u), fr:frameIdOf(u), online:isOnline(u), best:bestOf(u), off:isOfficial(u) }));
+    const friends = friendListOf(me).map(u => ({ u, lv: lvOf(u), av:avatarOf(u), fr:frameIdOf(u), online:isOnline(u), best:bestOf(u), off:isOfficial(u),
+      likes: Number((social.likes || {})[u] || 0), liked: ((social.likedBy || {})[u] || []).includes(me) }));
     const requests = (social.reqs[me] || []).map(r => ({ from:r.from, ts:r.ts }));
     return sendJSON(res, 200, {ok:true, friends, requests});
   }
@@ -4095,6 +4121,11 @@ async function handleApi(req, res, urlPath){
     for (const k in social.friends) social.friends[k] = social.friends[k].map(x => x === me ? nu : x);
     if (social.reqs[me]){ social.reqs[nu] = social.reqs[me]; delete social.reqs[me]; }
     for (const k in social.reqs) for (const r of social.reqs[k]) if (r.from === me) r.from = nu;
+    if (social.likes && social.likes[me] != null){ social.likes[nu] = social.likes[me]; delete social.likes[me]; }
+    if (social.likedBy){
+      if (social.likedBy[me]){ social.likedBy[nu] = social.likedBy[me]; delete social.likedBy[me]; }
+      for (const k in social.likedBy) social.likedBy[k] = (social.likedBy[k] || []).map(x => x === me ? nu : x);
+    }
     // 5) 私聊：会话键由两个名字排序拼接，改名后要重建
     const nmsgs = {};
     for (const k in social.msgs){

@@ -407,6 +407,9 @@ html[data-ui-pattern="none"] body::after { opacity:0; }
 .mini-btn:hover { filter:brightness(1.08); transform:translateY(-1px); }
 .mini-btn.ghost { background:rgba(12,17,34,.7); color:var(--muted); border:1px solid var(--line); }
 .mini-btn.ghost:hover { color:#fff; border-color:var(--accent); transform:none; }
+.mini-btn.like-btn{padding:4px 8px;font-size:11px;background:rgba(12,17,34,.55);color:#f9a8d4;border:1px solid rgba(244,114,182,.35)}
+.mini-btn.like-btn:hover{filter:brightness(1.12)}
+.mini-btn.like-btn.liked:disabled{opacity:1;color:#f472b6;border-color:rgba(244,114,182,.55)}
 .mini-btn:disabled { opacity:.5; cursor:default; transform:none; }
 .req-row {
   display:flex; align-items:center; gap:6px; font-size:13px; margin-bottom:6px;

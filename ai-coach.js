@@ -397,6 +397,28 @@ module.exports = function createAiCoach(ctx) {
       return sendJSON(res, 200, r);
     }
 
+    if (req.method === 'POST' && urlPath === '/api/ai/like') {
+      const body = await readBody(req) || {};
+      const id = String(body.id || '').slice(0, 80) || ('t' + Date.now());
+      const b = bucket(user);
+      if (!Array.isArray(b.prefs.liked)) b.prefs.liked = [];
+      let added = false;
+      if (!b.prefs.liked.includes(id)) {
+        b.prefs.liked.push(id);
+        while (b.prefs.liked.length > 300) b.prefs.liked.shift();
+        b.prefs.likes = Number(b.prefs.likes || 0) + 1;
+        b.updated = Date.now();
+        saveSoon();
+        added = true;
+      }
+      let total = 0;
+      for (const k in mem) {
+        const p = mem[k] && mem[k].prefs;
+        if (p && typeof p === 'object') total += Number(p.likes || 0) || 0;
+      }
+      return sendJSON(res, 200, { ok: true, liked: true, added, likes: total, mine: Number(b.prefs.likes || 0) });
+    }
+
     if (urlPath === '/api/ai/best') {
       if (req.method === 'GET') return sendJSON(res, 200, { ok: true, best: bestOf(user) });
       if (req.method === 'POST') {

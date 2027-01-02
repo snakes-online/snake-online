@@ -3593,7 +3593,7 @@
     "dpCtaTitle": "Start playing now.",
     "dpCtaSub": "Free to play. Your account picks up seamlessly across desktop, mobile and the web.",
     "dpFootStatus": "Server status",
-    "dpFootCopy": "© 2026-2027 Nie Qizhong"
+    "dpFootCopy": "© 2027 Nie Qizhong"
   },
   "zh-CN": {
     "dpTitle": "联机贪吃蛇 - 多人在线对战 · 下载中心",
@@ -3675,7 +3675,7 @@
     "dpCtaTitle": "现在就开始玩吧。",
     "dpCtaSub": "免费畅玩，账号在电脑、手机和网页之间随时接着用。",
     "dpFootStatus": "服务器状态",
-    "dpFootCopy": "© 2026-2027 Nie Qizhong"
+    "dpFootCopy": "© 2027 Nie Qizhong"
   },
   "zh-TW": {
     "dpTitle": "聯機貪吃蛇 - 多人在線對戰 · 下載中心",
@@ -3757,7 +3757,7 @@
     "dpCtaTitle": "現在就開始玩吧。",
     "dpCtaSub": "免費暢玩，帳號在電腦、手機和網頁之間隨時接著用。",
     "dpFootStatus": "伺服器狀態",
-    "dpFootCopy": "© 2026-2027 Nie Qizhong"
+    "dpFootCopy": "© 2027 Nie Qizhong"
   }
 };
   var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
@@ -5600,4 +5600,20 @@
     for (var k in L[code]) d[k] = L[code][k];
   }
   if (window.applyI18n && document.readyState !== 'loading') { try { window.applyI18n(document); } catch (e) {} }
+})();
+/* 玩家点赞按钮文案 */
+(function(){
+  var P = {
+    likePlayer: { 'zh-CN':'给玩家点赞', 'zh-TW':'給玩家點讚', 'en':'Like player', 'ja':'プレイヤーにいいね', 'ko':'플레이어 좋아요', 'hi':'प्लेयर को लाइक करें' },
+    likedPlayer: { 'zh-CN':'已赞', 'zh-TW':'已讚', 'en':'Liked', 'ja':'いいね済み', 'ko':'좋아요 완료', 'hi':'लाइक किया' },
+    likeFail: { 'zh-CN':'点赞失败', 'zh-TW':'點讚失敗', 'en':'Like failed', 'ja':'いいねに失敗しました', 'ko':'좋아요 실패', 'hi':'लाइक विफल' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var k in P){
+    if (!Object.prototype.hasOwnProperty.call(P, k)) continue;
+    for (var code in T){
+      if (!Object.prototype.hasOwnProperty.call(T, code)) continue;
+      T[code][k] = P[k][code] || P[k].en;
+    }
+  }
 })();

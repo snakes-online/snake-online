@@ -1093,6 +1093,38 @@ function escHtml(s){
 function nameHtml(u, off){
   return '<span class="nm-t">' + escHtml(dispName(u)) + '</span>' + (off ? '<span class="off-badge">' + escHtml(t('offBadge')) + '</span>' : '');
 }
+// —— 玩家点赞 ——
+function likeBtn(u, count, liked){
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mini-btn like-btn' + (liked ? ' liked' : '');
+  btn.textContent = '👍 ' + (Number(count) || 0);
+  btn.title = liked ? t('likedPlayer') : t('likePlayer');
+  if (liked) btn.disabled = true;
+  btn.onclick = async (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const r = await api('/api/player/like', { method:'POST', body: JSON.stringify({ u }) });
+      if (r && r.ok){
+        btn.classList.add('liked');
+        btn.textContent = '👍 ' + (Number(r.likes) || 0);
+        btn.title = t('likedPlayer');
+        for (const p of playerCache) if (p.u === u){ p.likes = r.likes; p.liked = true; }
+        for (const f of friendCache.friends) if (f.u === u){ f.likes = r.likes; f.liked = true; }
+      } else {
+        btn.disabled = false;
+        showToast(errMsg(r, t('likeFail')));
+      }
+    } catch (err) {
+      btn.disabled = false;
+      showToast(t('likeFail'));
+    }
+  };
+  return btn;
+}
+
 // —— 头像 ——
 // 服务器只给「设过头像的人」发 av（小尺寸 data URL）；没设就用名字生成一个彩色首字母
 const avCache = new Map();
@@ -1171,6 +1203,7 @@ function renderFriends(){
     const row = document.createElement('div');
     row.className = 'people-row';
     row.innerHTML = `${avHtml(f.u)}<span class="dot${f.online ? ' on' : ''}"></span><span class="pn">${nameHtml(f.u, f.off)}</span><span class="pb">${t('best', { n: fmtNum(f.best) })}</span>`;
+    row.appendChild(likeBtn(f.u, f.likes, f.liked));
     const chatBtn = document.createElement('button');
     chatBtn.className = 'mini-btn'; chatBtn.textContent = t('chat');
     chatBtn.onclick = () => openDm(f.u);
@@ -1192,6 +1225,13 @@ function renderPlayers(){
     const row = document.createElement('div');
     row.className = 'people-row';
     row.innerHTML = `${avHtml(p.u)}<span class="dot${p.online ? ' on' : ''}"></span><span class="pn">${nameHtml(p.u, p.off)}</span><span class="pb">${t('best', { n: fmtNum(p.best) })}</span>`;
+    if (p.relation === 'self'){
+      const tag = document.createElement('span');
+      tag.className = 'mini-btn ghost'; tag.style.cursor = 'default';
+      tag.textContent = t('selfTag');
+      row.appendChild(tag); list.appendChild(row); continue;
+    }
+    row.appendChild(likeBtn(p.u, p.likes, p.liked));
     const btn = document.createElement('button');
     btn.className = 'mini-btn';
     if (p.relation === 'friend'){
