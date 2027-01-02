@@ -110,6 +110,9 @@
       notInGame: '지금 대전 중이 아닙니다', notInRoom: '지금 방에 없습니다', unknownAct: '알 수 없는 동작: {m}', noCampaignAssist: '캠페인에서는 부조종을 사용할 수 없습니다. 클래식 솔로에서만 동작합니다.', langSwitched: '인터페이스 언어를 {name}(으)로 전환했습니다.', actMusicOn: '🎵 음악을 켰습니다.', actMusicOff: '🔇 음악을 껐습니다.', noMusic: '이 페이지에는 배경 음악이 없습니다.'
     }
   };
+  function rawLang() {
+    try { return String((window.getLang && window.getLang()) || 'zh-CN'); } catch (e) { return 'zh-CN'; }
+  }
   function uiLang() {
     let l = 'zh';
     try { l = String((window.getLang && window.getLang()) || 'zh-CN'); } catch (e) {}
@@ -526,11 +529,16 @@
     $('aiLog').scrollTop = $('aiLog').scrollHeight;
     return d;
   }
+  let eggOn = false;
+  async function syncEgg() {
+    try { const r = await api('/api/ai/state'); if (r && r.ok) eggOn = !!r.egg; } catch (e) {}
+  }
   function openPanel() {
     panel.classList.remove('hidden');
     if (!$('aiLog').children.length) log('ai-sys', S('empty'), 'empty');
     syncCp();
     syncBest();          // 面板一开就对一次最高分
+    syncEgg();           // 彩蛋状态跟着账号走
   }
   fab.addEventListener('click', () => {
     if (panel.classList.contains('hidden')) openPanel();
@@ -568,28 +576,33 @@
     if (!text || busy) return;
     busy = true;
     if (!quiet) log('ai-me', text);
-    const wantLang = langSwitchCode(text);
-    if (wantLang) {
-      const sw = switchUiLang(wantLang);
-      if (sw) {
-        const msg = S('langSwitched', { name: sw.name });
-        log('ai-sys', msg, 'langSwitched', { name: sw.name });
+    if (!eggOn) {
+      const wantLang = langSwitchCode(text);
+      if (wantLang) {
+        const sw = switchUiLang(wantLang);
+        if (sw) {
+          const msg = S('langSwitched', { name: sw.name });
+          log('ai-sys', msg, 'langSwitched', { name: sw.name });
+          busy = false;
+          return;
+        }
+      }
+      const act = localAct(text);          // 明显的动作请求：本地直接做，不等模型
+      if (act) {
+        const r = doAct(act.name, act.arg);
+        log('ai-sys', r.msg);
         busy = false;
         return;
       }
     }
-    const act = localAct(text);          // 明显的动作请求：本地直接做，不等模型
-    if (act) {
-      const r = doAct(act.name, act.arg);
-      log('ai-sys', r.msg);
-      busy = false;
-      return;
-    }
     const wait = log('ai-sys', S('thinking'));
     try {
-      const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ text: text, lang: uiLang() }) });
+      const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ text: text, lang: uiLang(), locale: rawLang() }) });
       wait.remove();
-      if (r && r.ok) runMarks(r.reply);
+      if (r && r.ok) {
+        if (typeof r.egg === 'boolean') eggOn = r.egg;
+        runMarks(r.reply);
+      }
       else if (r && r.key === 'aiNoKey') log('ai-sys', S('noKey'));
       else if (r && r.key === 'notLoggedIn') log('ai-sys', S('needLogin'));
       else log('ai-sys', S('err', { m: (r && (r.msg || r.key)) || 'network' }));

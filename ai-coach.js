@@ -17,6 +17,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const egg = require('./snake-egg.js');
 
 const MAX_GAMES = 300;      // 每个账号最多留这么多局
 const MAX_CHATS = 80;       // 对话也留这么多条（user+assistant 合计）
@@ -234,14 +235,31 @@ module.exports = function createAiCoach(ctx) {
       games: b.games.slice(-20).reverse(),
       chats: b.chats.slice(-20),
       prefs: { notes: (b.prefs.notes || []).slice(-8) },
+      egg: !!b.prefs.egg,
       guest: isGuest(user)
     };
   }
 
-  async function chat(user, text, lang) {
-    const ask = String(text || '').trim().slice(0, 500);
-    if (!ask) return { ok: false, key: 'badRequest', msg: '说点什么' };
+  async function chat(user, text, lang, locale) {
+    const raw = String(text || '').trim();
+    if (!raw) return { ok: false, key: 'badRequest', msg: '说点什么' };
     const b = bucket(user);
+    const loc = locale || lang;
+    // 彩蛋：说中正串进入“报警复读”状态，之后说什么都回 100 遍；说中倒序串恢复正常。
+    if (egg.isOn(raw)) {
+      b.prefs.egg = true;
+      b.updated = Date.now();
+      saveSoon();
+      return { ok: true, reply: egg.warn(loc), egg: true, stats: stats(user) };
+    }
+    if (egg.isOff(raw)) {
+      if (b.prefs.egg) { delete b.prefs.egg; b.updated = Date.now(); saveSoon(); }
+      return { ok: true, reply: egg.restored(loc), egg: false, stats: stats(user) };
+    }
+    if (b.prefs.egg) {
+      return { ok: true, reply: egg.warn(loc), egg: true, stats: stats(user) };
+    }
+    const ask = raw.slice(0, 500);
     const history = b.chats.slice(-CHAT_KEEP_CONTEXT).map(c => ({ role: c.role, content: c.content }));
     const messages = [{ role: 'system', content: systemPrompt(user, lang) }]
       .concat(history)
@@ -313,9 +331,13 @@ module.exports = function createAiCoach(ctx) {
     if (req.method === 'POST' && urlPath === '/api/ai/chat') {
       const body = await readBody(req);
       if (!body) return sendJSON(res, 400, { ok: false, msg: '请求格式错误', key: 'badRequest' });
-      const gate = allow(user);
-      if (!gate.ok) return sendJSON(res, 429, gate);
-      const r = await chat(user, body.text, body.lang);
+      const probe = String(body.text || '').trim();
+      const eggTraffic = egg.isOn(probe) || egg.isOff(probe) || !!bucket(user).prefs.egg;
+      if (!eggTraffic) {
+        const gate = allow(user);
+        if (!gate.ok) return sendJSON(res, 429, gate);
+      }
+      const r = await chat(user, body.text, body.lang, body.locale);
       if (!r.ok) return sendJSON(res, 502, r);
       return sendJSON(res, 200, r);
     }
