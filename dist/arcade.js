@@ -376,64 +376,100 @@
   const GAMES = [];
   function add(g){ GAMES.push(g); }
 
-  // 1. 贪吃蛇
+  // 1. 打气球
   add({
-    id:'snake', name:'贪吃蛇', icon:'🐍', desc:'吃果子变长，别撞墙，也别咬到自己。',
-    hint:'方向键 / WASD / 在画面上滑动来控制方向', pad:'dpad', unit:'分',
+    id:'balloon', name:'打气球', icon:'🎈', desc:'点击或触摸飘上来的气球，看你能打破多少。',
+    hint:'点击 / 触摸气球，限时 30 秒', unit:'个', scoreLabel:'打破',
     start(api){
-      const N = 20, CELL = 24;
-      let snake = [{x:9,y:10}], dir = {x:1,y:0}, nextDir = {x:1,y:0};
-      let food = null, score = 0, acc = 0, step = 0.16;
-      function placeFood(){
-        do { food = {x:rnd(N), y:rnd(N)}; } while (snake.some(s => s.x === food.x && s.y === food.y));
+      let t = 0, score = 0, spawn = 0, balloons = [], pops = [];
+      const COLORS = ['#f87171','#fbbf24','#34d399','#60a5fa','#a78bfa','#f472b6'];
+      function spawnBalloon(){
+        const r = 16 + rnd(9);
+        balloons.push({
+          x: r + 16 + Math.random() * (W - 2*r - 32),
+          y: H + r + 10,
+          r, vy: -(55 + Math.random() * 45),
+          c: COLORS[rnd(COLORS.length)],
+          ph: Math.random() * 6.28
+        });
       }
-      placeFood();
-      api.setScore(0);
-      function turn(d){
-        if (!d || (d.x === -dir.x && d.y === -dir.y)) return;
-        nextDir = d;
-      }
-      const KEYMAP = {
-        ArrowUp:{x:0,y:-1}, KeyW:{x:0,y:-1}, ArrowDown:{x:0,y:1}, KeyS:{x:0,y:1},
-        ArrowLeft:{x:-1,y:0}, KeyA:{x:-1,y:0}, ArrowRight:{x:1,y:0}, KeyD:{x:1,y:0}
-      };
-      api.onKey((code, down) => { if (down && KEYMAP[code]) turn(KEYMAP[code]); });
-      api.onSwipe(d => turn({up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[d]));
-      api.loop((dt) => {
-        acc += dt;
-        while (acc >= step){
-          acc -= step;
-          dir = nextDir;
-          const h = {x:snake[0].x + dir.x, y:snake[0].y + dir.y};
-          if (h.x < 0 || h.x >= N || h.y < 0 || h.y >= N || snake.some((s,i) => i < snake.length - 1 && s.x === h.x && s.y === h.y)){
-            api.finish('游戏结束', '蛇撞到了！', score);
-            return;
+      api.onPointer({
+        down(x, y){
+          for (let i = balloons.length - 1; i >= 0; i--){
+            const b = balloons[i];
+            if (dist(x, y, b.x, b.y) < b.r + 10){
+              balloons.splice(i, 1);
+              score++;
+              api.setScore(score);
+              pops.push({ x:b.x, y:b.y, t:0, r:b.r });
+              return;
+            }
           }
-          snake.unshift(h);
-          if (h.x === food.x && h.y === food.y){
-            score += 10; api.setScore(score);
-            if (step > 0.075) step -= 0.004;
-            placeFood();
-          } else snake.pop();
         }
-        bg();
-        ctx.strokeStyle = 'rgba(255,255,255,.035)';
-        ctx.lineWidth = 1;
-        for (let i = 0; i <= N; i++){
-          ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,H); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0,i*CELL); ctx.lineTo(W,i*CELL); ctx.stroke();
+      });
+      api.loop((dt) => {
+        t += dt;
+        spawn -= dt;
+        if (spawn <= 0){
+          spawn = Math.max(0.3, 0.72 - t * 0.012);
+          spawnBalloon();
         }
-        emoji('🍎', food.x*CELL + CELL/2, food.y*CELL + CELL/2 + 1, 22);
-        for (let i = snake.length - 1; i >= 0; i--){
-          const s = snake[i];
-          const t = i / Math.max(1, snake.length - 1);
-          fillRR(s.x*CELL + 2, s.y*CELL + 2, CELL - 4, CELL - 4, i === 0 ? 8 : 6,
-            i === 0 ? '#34d399' : 'rgb(' + (34 + 50*t|0) + ',' + (211 - 70*t|0) + ',' + (153 - 40*t|0) + ')');
+        ctx.fillStyle = '#0d1324';
+        ctx.fillRect(0, 0, W, H);
+        // 云朵装饰
+        for (let i = 0; i < 4; i++){
+          const cx = ((i * 137 + t * 8) % (W + 120)) - 60;
+          ctx.fillStyle = 'rgba(148,163,184,.08)';
+          ctx.beginPath();
+          ctx.arc(cx, 50 + i * 105, 30, 0, 7);
+          ctx.arc(cx + 28, 42 + i * 105, 22, 0, 7);
+          ctx.arc(cx - 26, 44 + i * 105, 20, 0, 7);
+          ctx.fill();
         }
-        const hd = snake[0];
-        ctx.fillStyle = '#064e3b';
-        ctx.beginPath(); ctx.arc(hd.x*CELL + 8, hd.y*CELL + 9, 2.4, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.arc(hd.x*CELL + 16, hd.y*CELL + 9, 2.4, 0, 7); ctx.fill();
+        for (let i = balloons.length - 1; i >= 0; i--){
+          const b = balloons[i];
+          b.y += b.vy * dt;
+          b.x += Math.sin(t * 2.2 + b.ph) * 18 * dt;
+          if (b.y < -b.r - 30){ balloons.splice(i, 1); continue; }
+          // 气球线
+          ctx.strokeStyle = 'rgba(226,232,240,.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y + b.r);
+          ctx.quadraticCurveTo(b.x + Math.sin(t * 4 + b.ph) * 8, b.y + b.r + 12, b.x, b.y + b.r + 24);
+          ctx.stroke();
+          // 气球
+          ctx.fillStyle = b.c;
+          ctx.beginPath();
+          ctx.ellipse(b.x, b.y, b.r * 0.82, b.r, 0, 0, 7);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.32)';
+          ctx.beginPath();
+          ctx.ellipse(b.x - b.r * 0.28, b.y - b.r * 0.32, b.r * 0.16, b.r * 0.26, -0.5, 0, 7);
+          ctx.fill();
+          // 小三角
+          ctx.fillStyle = b.c;
+          ctx.beginPath();
+          ctx.moveTo(b.x - 4, b.y + b.r);
+          ctx.lineTo(b.x + 4, b.y + b.r);
+          ctx.lineTo(b.x, b.y + b.r + 7);
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (let i = pops.length - 1; i >= 0; i--){
+          const p = pops[i];
+          p.t += dt;
+          if (p.t > 0.35){ pops.splice(i, 1); continue; }
+          const k = p.t / 0.35;
+          ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r + k * 26, 0, 7);
+          ctx.stroke();
+        }
+        txt('时间 ' + Math.max(0, Math.ceil(30 - t)), 64, 24, 16, COL.muted);
+        txt('气球 ' + score, W - 64, 24, 16, COL.muted);
+        if (t >= 30) api.finish('时间到', '你打破了 ' + score + ' 个气球！', score);
       });
     }
   });
