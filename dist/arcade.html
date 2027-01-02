@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>小游戏乐园 · 20 款小游戏</title>
+<meta name="description" content="Snake Online 小游戏乐园：20 款离线小游戏，即点即玩，支持电脑和手机。">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261219g">
+<link rel="stylesheet" href="/arcade.css?v=20270102b">
+<script>
+try {
+  var _s = JSON.parse(localStorage.getItem('snakeSettings') || '{}');
+  if (_s.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+} catch (e) {}
+</script>
+</head>
+<body>
+<header class="arc-head">
+  <a class="arc-back" href="/play/home">← 返回贪吃蛇</a>
+  <div class="arc-brand"><span class="arc-logo">🕹️</span> 小游戏乐园 <em>20 款</em></div>
+  <div class="arc-progress" id="arcProgress">已玩 0/20</div>
+</header>
+
+<main>
+  <section id="arcHub">
+    <div class="arc-hero">
+      <div>
+        <h1>🎮 小游戏乐园</h1>
+        <p>20 款离线小游戏，点开就能玩 · 支持键盘、鼠标和手机触屏</p>
+      </div>
+      <span class="arc-hero-badge">无需联网</span>
+    </div>
+    <div class="arc-grid" id="arcGrid"></div>
+  </section>
+
+  <section id="arcStage" class="hidden">
+    <div class="stage-top">
+      <button class="stage-btn" id="arcHubBtn">← 全部游戏</button>
+      <div class="stage-title"><b id="stageName"></b><span id="stageBest"></span></div>
+      <div class="stage-right"><span class="stage-score" id="stageScore">得分 0</span><button class="stage-btn" id="arcRestartBtn">🔄 重来</button></div>
+    </div>
+    <div class="stage-hint" id="stageHint"></div>
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" width="480" height="480"></canvas>
+      <div class="stage-overlay" id="stageOverlay">
+        <div class="ov-card">
+          <div class="ov-emoji" id="ovEmoji"></div>
+          <h2 id="ovTitle"></h2>
+          <p id="ovText"></p>
+          <button class="ov-btn" id="ovBtn">开始游戏</button>
+        </div>
+      </div>
+    </div>
+    <div class="stage-pad" id="stagePad"></div>
+    <div class="stage-actions" id="stageActions"></div>
+  </section>
+</main>
+
+<script src="/arcade.js?v=20270102b"></script>
+</body>
+</html>

@@ -5090,6 +5090,7 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === '/activate' || urlPath === '/activate/') urlPath = '/activate.html';
   if (urlPath === '/annual' || urlPath === '/annual/' || urlPath === '/report' || urlPath === '/report/') urlPath = '/annual.html';
   if (urlPath === '/newyear' || urlPath === '/newyear/' || urlPath === '/countdown' || urlPath === '/countdown/') urlPath = '/newyear.html';
+  if (urlPath === '/arcade' || urlPath === '/arcade/' || urlPath === '/minigames' || urlPath === '/minigames/' || urlPath === '/games' || urlPath === '/games/') urlPath = '/arcade.html';
   if (urlPath === '/ext' || urlPath === '/ext.html') urlPath = '/ext.html';
   else if (urlPath === '/cli-auth' || urlPath === '/cli-auth/') urlPath = '/cli-auth.html';
   else if (isPageRoute('play')) urlPath = '/play.html';
