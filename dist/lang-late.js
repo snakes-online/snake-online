@@ -5617,3 +5617,23 @@
     }
   }
 })();
+/* 玩家名片文案 */
+(function(){
+  var P = {
+    playerCard: { 'zh-CN':'玩家名片', 'zh-TW':'玩家名片', 'en':'Player card', 'ja':'プレイヤーカード', 'ko':'플레이어 카드', 'hi':'प्लेयर कार्ड' },
+    pcLevel: { 'zh-CN':'等级', 'zh-TW':'等級', 'en':'Level', 'ja':'レベル', 'ko':'레벨', 'hi':'स्तर' },
+    pcBest: { 'zh-CN':'最高分', 'zh-TW':'最高分', 'en':'Best score', 'ja':'最高スコア', 'ko':'최고점', 'hi':'सर्वश्रेष्ठ स्कोर' },
+    pcLikes: { 'zh-CN':'获赞', 'zh-TW':'獲讚', 'en':'Likes', 'ja':'いいね', 'ko':'좋아요', 'hi':'लाइक्स' },
+    pcOnline: { 'zh-CN':'在线', 'zh-TW':'線上', 'en':'Online', 'ja':'オンライン', 'ko':'온라인', 'hi':'ऑनलाइन' },
+    pcOffline: { 'zh-CN':'离线', 'zh-TW':'離線', 'en':'Offline', 'ja':'オフライン', 'ko':'오프라인', 'hi':'ऑफ़लाइन' },
+    pcSelf: { 'zh-CN':'这是你自己', 'zh-TW':'這是你自己', 'en':'This is you', 'ja':'これはあなたです', 'ko':'본인입니다', 'hi':'यह आप हैं' }
+  };
+  var T = window.TRANSLATIONS || (window.TRANSLATIONS = {});
+  for (var k in P){
+    if (!Object.prototype.hasOwnProperty.call(P, k)) continue;
+    for (var code in T){
+      if (!Object.prototype.hasOwnProperty.call(T, code)) continue;
+      T[code][k] = P[k][code] || P[k].en;
+    }
+  }
+})();

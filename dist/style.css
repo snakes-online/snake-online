@@ -1163,3 +1163,18 @@ html[data-theme="light"] .room-row.public-room-row { background:linear-gradient(
 html[data-theme="light"] .custom-ui-export-btn { background:rgba(255,255,255,.72); }
 html[data-theme="light"] .custom-ui-input { background:rgba(255,255,255,.78); }
 html[data-theme="light"] .custom-ui-actions button:not(#customUiSave) { background:rgba(255,255,255,.72); }
+
+/* 玩家名片 */
+.pcard{width:min(380px,100%)}
+.pcard-hero{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.pcard-av{flex:none;display:inline-flex}
+.pcard-id{min-width:0;flex:1}
+.pcard-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:18px;font-weight:800;color:var(--text)}
+.pcard-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.pcard-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.pcard-stat{background:rgba(91,140,255,.08);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.pcard-stat b{display:block;font-size:18px;color:var(--text)}
+.pcard-stat span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.pcard-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.pcard-self{color:var(--muted);font-size:12px}
+html[data-theme="light"] .pcard-stat{background:#fff}

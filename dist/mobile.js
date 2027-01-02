@@ -1125,6 +1125,111 @@ function likeBtn(u, count, liked){
   return btn;
 }
 
+
+// —— 玩家名片 ——
+let playerCardEl = null;
+function ensurePlayerCard(){
+  if (playerCardEl) return playerCardEl;
+  const mask = document.createElement('div');
+  mask.id = 'playerCardModal';
+  mask.className = 'modal-mask hidden';
+  mask.innerHTML = '<div class="modal-card pcard">'
+    + '<div class="modal-head"><span class="pcard-title"></span><button type="button" class="ghost-btn pcard-close">✕</button></div>'
+    + '<div class="pcard-hero"><div class="pcard-av"></div><div class="pcard-id"><div class="pcard-name"></div><div class="pcard-sub"></div></div></div>'
+    + '<div class="pcard-stats"></div>'
+    + '<div class="pcard-actions"></div>'
+    + '</div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click', (e) => { if (e.target === mask) mask.classList.add('hidden'); });
+  mask.querySelector('.pcard-close').addEventListener('click', () => mask.classList.add('hidden'));
+  playerCardEl = mask;
+  return mask;
+}
+function openPlayerCard(u){
+  if (!u) return;
+  const p = playerCache.find(x => x.u === u) || friendCache.friends.find(x => x.u === u) || { u };
+  const isFriend = friendCache.friends.some(x => x.u === u);
+  const rel = p.relation || (isFriend ? 'friend' : 'none');
+  const isSelf = rel === 'self' || (authUser && String(u) === String(authUser));
+  const mask = ensurePlayerCard();
+  mask.querySelector('.pcard-title').textContent = '🪪 ' + t('playerCard');
+  mask.querySelector('.pcard-av').innerHTML = avHtml(p.u, 'av-lg');
+  mask.querySelector('.pcard-name').innerHTML = nameHtml(p.u, p.off);
+  mask.querySelector('.pcard-sub').textContent = p.online ? '🟢 ' + t('pcOnline') : '⚪ ' + t('pcOffline');
+  const lv = lvCache.get(p.u) || p.lv || 0;
+  const likes = Number(p.likes) || 0;
+  const stats = mask.querySelector('.pcard-stats');
+  stats.innerHTML = '<div class="pcard-stat"><b>' + lv + '</b><span>' + escHtml(t('pcLevel')) + '</span></div>'
+    + '<div class="pcard-stat"><b>' + fmtNum(p.best || 0) + '</b><span>' + escHtml(t('pcBest')) + '</span></div>'
+    + '<div class="pcard-stat"><b>' + fmtNum(likes) + '</b><span>' + escHtml(t('pcLikes')) + '</span></div>';
+  const acts = mask.querySelector('.pcard-actions');
+  acts.innerHTML = '';
+  if (isSelf){
+    const tip = document.createElement('span');
+    tip.className = 'pcard-self'; tip.textContent = t('pcSelf');
+    acts.appendChild(tip);
+  } else {
+    const like = document.createElement('button');
+    like.type = 'button';
+    like.className = 'mini-btn like-btn pcard-btn' + (p.liked ? ' liked' : '');
+    like.textContent = '👍 ' + (p.liked ? t('likedPlayer') : t('likePlayer'));
+    like.title = p.liked ? t('likedPlayer') : t('likePlayer');
+    if (p.liked) like.disabled = true;
+    like.onclick = async () => {
+      if (like.disabled) return;
+      like.disabled = true;
+      try {
+        const r = await api('/api/player/like', { method:'POST', body: JSON.stringify({ u: p.u }) });
+        if (r && r.ok){
+          p.likes = r.likes; p.liked = true;
+          like.classList.add('liked');
+          like.textContent = '👍 ' + t('likedPlayer');
+          like.title = t('likedPlayer');
+          const nums = stats.querySelectorAll('.pcard-stat b');
+          if (nums[2]) nums[2].textContent = fmtNum(r.likes);
+          for (const x of playerCache) if (x.u === p.u){ x.likes = r.likes; x.liked = true; }
+          for (const x of friendCache.friends) if (x.u === p.u){ x.likes = r.likes; x.liked = true; }
+        } else {
+          like.disabled = false;
+          showToast(errMsg(r, t('likeFail')));
+        }
+      } catch (err) {
+        like.disabled = false;
+        showToast(t('likeFail'));
+      }
+    };
+    acts.appendChild(like);
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'mini-btn pcard-btn';
+    if (rel === 'friend'){
+      act.textContent = t('chat');
+      act.onclick = () => { mask.classList.add('hidden'); openDm(p.u); };
+    } else if (rel === 'incoming'){
+      act.textContent = t('accept');
+      act.onclick = async () => {
+        act.disabled = true;
+        const r = await api('/api/friend/accept', { method:'POST', body: JSON.stringify({ from: p.u }) });
+        if (r && r.ok){ mask.classList.add('hidden'); refreshFriends(); refreshPlayers(); }
+        else { act.disabled = false; showToast(errMsg(r, t('reqFail'))); }
+      };
+    } else if (rel === 'outgoing'){
+      act.textContent = t('requested'); act.disabled = true;
+    } else {
+      act.textContent = t('addFriend');
+      act.onclick = async () => {
+        act.disabled = true;
+        const r = await api('/api/friend/request', { method:'POST', body: JSON.stringify({ to: p.u }) });
+        showToast(errMsg(r, r.ok ? t('reqSent') : t('reqFail')));
+        if (r && r.ok){ act.textContent = t('requested'); refreshPlayers(); refreshFriends(); }
+        else act.disabled = false;
+      };
+    }
+    acts.appendChild(act);
+  }
+  mask.classList.remove('hidden');
+}
+
 // —— 头像 ——
 // 服务器只给「设过头像的人」发 av（小尺寸 data URL）；没设就用名字生成一个彩色首字母
 const avCache = new Map();
@@ -1203,6 +1308,8 @@ function renderFriends(){
     const row = document.createElement('div');
     row.className = 'people-row';
     row.innerHTML = `${avHtml(f.u)}<span class="dot${f.online ? ' on' : ''}"></span><span class="pn">${nameHtml(f.u, f.off)}</span><span class="pb">${t('best', { n: fmtNum(f.best) })}</span>`;
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', (e) => { if (!e.target.closest('button')) openPlayerCard(f.u); });
     row.appendChild(likeBtn(f.u, f.likes, f.liked));
     const chatBtn = document.createElement('button');
     chatBtn.className = 'mini-btn'; chatBtn.textContent = t('chat');
@@ -1225,6 +1332,8 @@ function renderPlayers(){
     const row = document.createElement('div');
     row.className = 'people-row';
     row.innerHTML = `${avHtml(p.u)}<span class="dot${p.online ? ' on' : ''}"></span><span class="pn">${nameHtml(p.u, p.off)}</span><span class="pb">${t('best', { n: fmtNum(p.best) })}</span>`;
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', (e) => { if (!e.target.closest('button')) openPlayerCard(p.u); });
     if (p.relation === 'self'){
       const tag = document.createElement('span');
       tag.className = 'mini-btn ghost'; tag.style.cursor = 'default';
