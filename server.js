@@ -825,6 +825,54 @@ function startMailForwardLoop(){
   setInterval(run, 60 * 1000).unref();
 }
 
+// ============================================================
+//  在线客服：玩家网页留言 → 管理员后台回复（存 data/support_chats.json）
+// ============================================================
+const SUPPORT_FILE = path.join(DATA_DIR, 'support_chats.json');
+let supportChats = { chats: {} };
+function loadSupportChats(){
+  try {
+    const raw = JSON.parse(fs.readFileSync(SUPPORT_FILE, 'utf8'));
+    supportChats = (raw && raw.chats && typeof raw.chats === 'object') ? { chats: raw.chats } : { chats: {} };
+  } catch { supportChats = { chats: {} }; }
+}
+loadSupportChats();
+function saveSupportChats(){
+  try { atomicWrite(SUPPORT_FILE, supportChats); } catch (e) { console.log('[support] 保存失败：' + e.message); }
+}
+function newSupportChatId(){
+  return 's' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+}
+function findSupportByVisitor(visitorId){
+  for (const c of Object.values(supportChats.chats)) if (c.visitorId === visitorId) return c;
+  return null;
+}
+function supportChatView(c, forAdmin){
+  if (!c) return null;
+  const msgs = (c.messages || []).slice(-200).map(m => ({
+    id: m.id, from: m.from, text: m.text, ts: m.ts
+  }));
+  return {
+    id: c.id, name: c.name || '访客',
+    page: c.page || '',
+    createdAt: c.createdAt, updatedAt: c.updatedAt,
+    unreadUser: forAdmin ? 0 : (c.unreadUser || 0),
+    unreadAdmin: forAdmin ? (c.unreadAdmin || 0) : 0,
+    messages: msgs
+  };
+}
+const supportLast = new Map();
+function supportRateOk(visitorId){
+  const now = Date.now();
+  const last = supportLast.get(visitorId) || 0;
+  if (now - last < 700) return false;
+  supportLast.set(visitorId, now);
+  if (supportLast.size > 2000){
+    for (const [k, v] of supportLast) if (now - v > 10 * 60 * 1000) supportLast.delete(k);
+  }
+  return true;
+}
+
 function mailUsable(){
   if (REQUIRE_EMAIL_CODE === '0') return false;
   if (Date.now() < mailBrokenUntil) return false;
@@ -4237,7 +4285,80 @@ async function handleApi(req, res, urlPath){
     saveUsers(); saveScores(); saveSocial();
     return sendJSON(res, 200, {ok:true, user:nu, msg:'改名成功'});
   }
+  // —— 在线客服：玩家端轮询 / 发消息 ——
+  if (req.method === 'GET' && urlPath === '/api/support/poll'){
+    const visitorId = String(new URL(req.url, 'http://x').searchParams.get('visitorId') || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(visitorId)) return sendJSON(res, 400, {ok:false, msg:'访客标识不对'});
+    const c = findSupportByVisitor(visitorId);
+    if (!c) return sendJSON(res, 200, {ok:true, chat:null, messages:[]}, {'Cache-Control':'no-store'});
+    if (c.unreadUser){ c.unreadUser = 0; saveSupportChats(); }
+    return sendJSON(res, 200, {ok:true, chat:supportChatView(c, false)}, {'Cache-Control':'no-store'});
+  }
+  if (req.method === 'POST' && urlPath === '/api/support/send'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false, msg:'请求格式错误'});
+    const visitorId = String(body.visitorId || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(visitorId)) return sendJSON(res, 400, {ok:false, msg:'访客标识不对'});
+    const text = String(body.text || '').trim().slice(0, 1000);
+    if (!text) return sendJSON(res, 400, {ok:false, msg:'消息不能为空'});
+    if (!supportRateOk(visitorId)) return sendJSON(res, 429, {ok:false, msg:'发得太快了，请稍等一下'});
+    let c = findSupportByVisitor(visitorId);
+    if (!c){
+      if (Object.keys(supportChats.chats).length >= 1000){
+        const old = Object.values(supportChats.chats).sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))[0];
+        if (old) delete supportChats.chats[old.id];
+      }
+      const now = Date.now();
+      c = { id: newSupportChatId(), visitorId, name: String(body.name || '访客').trim().slice(0, 24) || '访客',
+            page: String(body.page || '').trim().slice(0, 160), createdAt: now, updatedAt: now,
+            unreadAdmin: 0, unreadUser: 0, messages: [] };
+      supportChats.chats[c.id] = c;
+    }
+    if (body.name) c.name = String(body.name).trim().slice(0, 24) || c.name;
+    const now = Date.now();
+    c.messages.push({ id: crypto.randomBytes(6).toString('hex'), from: 'user', text, ts: now });
+    if (c.messages.length > 200) c.messages.splice(0, c.messages.length - 200);
+    c.updatedAt = now;
+    c.unreadAdmin = (c.unreadAdmin || 0) + 1;
+    saveSupportChats();
+    return sendJSON(res, 200, {ok:true, chat:supportChatView(c, false)});
+  }
   // —— 管理员接口 ——
+  if (req.method === 'GET' && urlPath === '/api/admin/support/chats'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const items = Object.values(supportChats.chats).map(c => {
+      const last = (c.messages || [])[(c.messages || []).length - 1];
+      return { id:c.id, name:c.name || '访客', page:c.page || '', updatedAt:c.updatedAt || 0,
+               createdAt:c.createdAt || 0, unread:c.unreadAdmin || 0,
+               count:(c.messages || []).length, last: last ? { from:last.from, text:last.text, ts:last.ts } : null };
+    }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    return sendJSON(res, 200, {ok:true, items, unread:items.reduce((s, x) => s + x.unread, 0)});
+  }
+  if (req.method === 'GET' && urlPath === '/api/admin/support/chat'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const id = String(new URL(req.url, 'http://x').searchParams.get('id') || '').trim();
+    const c = supportChats.chats[id];
+    if (!c) return sendJSON(res, 404, {ok:false, msg:'会话不存在'});
+    if (c.unreadAdmin){ c.unreadAdmin = 0; saveSupportChats(); }
+    return sendJSON(res, 200, {ok:true, chat:supportChatView(c, true)});
+  }
+  if (req.method === 'POST' && urlPath === '/api/admin/support/reply'){
+    if (!isAdmin(req)) return sendJSON(res, 401, {ok:false,msg:'未授权', key:'unauthorized'});
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误'});
+    const c = supportChats.chats[String(body.id || '').trim()];
+    if (!c) return sendJSON(res, 404, {ok:false, msg:'会话不存在'});
+    const text = String(body.text || '').trim().slice(0, 1000);
+    if (!text) return sendJSON(res, 400, {ok:false, msg:'回复不能为空'});
+    const now = Date.now();
+    c.messages.push({ id: crypto.randomBytes(6).toString('hex'), from: 'admin', text, ts: now });
+    if (c.messages.length > 200) c.messages.splice(0, c.messages.length - 200);
+    c.updatedAt = now;
+    c.unreadUser = (c.unreadUser || 0) + 1;
+    c.unreadAdmin = 0;
+    saveSupportChats();
+    return sendJSON(res, 200, {ok:true, chat:supportChatView(c, true)});
+  }
   if (req.method === 'POST' && urlPath === '/api/admin/login'){
     const body = await readBody(req);
     if (!body) return sendJSON(res, 400, {ok:false,msg:'请求格式错误', key:'badRequest'});

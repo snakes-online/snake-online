@@ -78,6 +78,20 @@ footer { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
 }
 .pwd-wrap{position:relative;display:block;width:100%;flex:1;min-width:160px}.pwd-wrap input{width:100%;box-sizing:border-box;padding-right:40px!important}button.pwd-eye{position:absolute!important;right:8px!important;top:50%!important;transform:translateY(-50%)!important;width:22px!important;height:22px!important;min-width:0!important;margin:0!important;padding:2px!important;border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;filter:none!important;color:#8b93b5;cursor:pointer;line-height:0;opacity:.7;display:flex;align-items:center;justify-content:center}.pwd-eye svg{width:16px;height:16px;display:block}button.pwd-eye:hover{transform:translateY(-50%)!important;box-shadow:none!important;filter:none!important}.pwd-eye.on{opacity:.9}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-text-fill-color:#e9eeff!important;-webkit-box-shadow:0 0 0 1000px #11162a inset!important;box-shadow:0 0 0 1000px #11162a inset!important;transition:background-color 9999s ease-in-out 0s}
+.sup-item{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid #232a45;cursor:pointer}
+.sup-item:hover{background:rgba(91,140,255,.07)}
+.sup-item.active{background:rgba(91,140,255,.13)}
+.sup-item-main{flex:1;min-width:0}
+.sup-item-name{font-size:14px;color:#e2e8f0;display:flex;align-items:center;gap:7px}
+.sup-item-last{font-size:12px;color:#8b98b8;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup-item-meta{font-size:11px;color:#64748b;white-space:nowrap}
+.sup-badge{background:#f87171;color:#fff;font-size:11px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center}
+.sup-msgs{height:300px;overflow-y:auto;padding:12px;background:#0b0f1c;display:flex;flex-direction:column;gap:8px}
+.sup-msg{max-width:84%;padding:8px 10px;border-radius:11px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.sup-msg.user{align-self:flex-start;background:#1c2842;color:#dfe8ff;border:1px solid #2a3760}
+.sup-msg.admin{align-self:flex-end;background:#3459c9;color:#fff}
+.sup-msg-time{display:block;font-size:10px;opacity:.65;margin-top:3px}
+.sup-title-sub{color:#8b98b8;font-size:12px;font-weight:400;margin-left:6px}
 </style>
 </head>
 <body>
@@ -101,6 +115,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       <button class="tab" data-tab="code">卡密 / 发码</button>
       <button class="tab" data-tab="av">头像审核</button>
       <button class="tab" data-tab="mail">发邮件</button>
+      <button class="tab" data-tab="support">客服</button>
       <button class="tab" data-tab="maint">维护</button>
       <button class="tab" data-tab="help">说明</button>
       <button class="ghost small" id="langBtn" style="margin-left:auto;align-self:center">EN</button>
@@ -173,6 +188,27 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         <button id="mailSendBtn">发送</button>
       </div>
       <div id="mailMsg" class="msg"></div>
+    </div>
+
+    <!-- 在线客服 -->
+    <div id="tab-support" class="panel hidden">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b>💬 在线客服</b>
+        <button class="ghost small" id="supRefresh">刷新</button>
+      </div>
+      <p class="sub" style="margin-bottom:8px">玩家在网页右下角发来的消息会出现在这里，点开会话即可回复。</p>
+      <ul id="supList" class="codes-list"></ul>
+      <div id="supEmpty" class="empty hidden">还没有玩家留言</div>
+      <div id="supView" class="hidden" style="margin-top:14px;border:1px solid #2a3152;border-radius:10px;overflow:hidden">
+        <div style="padding:10px 12px;border-bottom:1px solid #2a3152;font-weight:700" id="supViewTitle"></div>
+        <div id="supMessages" class="sup-msgs"></div>
+        <div style="padding:10px;border-top:1px solid #2a3152">
+          <textarea id="supReply" rows="3" maxlength="1000" placeholder="输入回复…"></textarea>
+          <div class="row" style="margin-top:8px"><button id="supSendBtn">发送回复</button></div>
+          <div id="supMsg" class="msg"></div>
+        </div>
+      </div>
+      <div id="supListMsg" class="msg"></div>
     </div>
 
     <!-- 维护 -->
@@ -251,7 +287,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     </div>
   </div>
 
-  <footer>© 2026-2027 Nie Qizhong</footer>
+  <footer>© 2027 Nie Qizhong</footer>
 </div>
 
 <script>
@@ -394,6 +430,7 @@ function applyLang(){
   document.querySelector('.tab[data-tab="code"]').textContent = t('tabCode');
   document.querySelector('.tab[data-tab="av"]').textContent = t('tabAv');
   document.querySelector('.tab[data-tab="mail"]').textContent = L === 'zh' ? '发邮件' : 'Send email';
+  document.querySelector('.tab[data-tab="support"]').textContent = L === 'zh' ? '客服' : 'Support';
   document.querySelector('.tab[data-tab="maint"]').textContent = t('tabMaint');
   document.querySelector('.tab[data-tab="help"]').textContent = t('tabHelp');
   $('logoutBtn').textContent = t('logout');
@@ -448,6 +485,7 @@ function enterPanel(){
   loadAccounts();
   loadCodes();
   loadMaintenance();
+  loadSupportChats();
   applyHashTab();
 }
 
@@ -464,11 +502,12 @@ function logout(){
 document.querySelectorAll('.tab[data-tab]').forEach(tabEl => {
   tabEl.onclick = () => {
     document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === tabEl));
-    ['acc','code','av','mail','maint','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
+    ['acc','code','av','mail','support','maint','help'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== tabEl.dataset.tab));
     if (tabEl.dataset.tab === 'acc') loadAccounts();
     if (tabEl.dataset.tab === 'code') loadCodes();
     if (tabEl.dataset.tab === 'av') loadAvatars();
     if (tabEl.dataset.tab === 'mail') loadMailbox();
+    if (tabEl.dataset.tab === 'support') loadSupportChats();
     if (tabEl.dataset.tab === 'maint') loadMaintenance();
   };
 });
@@ -934,6 +973,89 @@ setInterval(() => {
 setInterval(() => {
   if (adminToken && !$('tab-maint').classList.contains('hidden')) loadMaintenance();
 }, 5000);
+
+// —— 在线客服 ——
+let currentSupport = null;
+async function loadSupportChats(){
+  if (!adminToken) return;
+  try {
+    const r = await fetch(API + '/api/admin/support/chats', { headers:{ 'X-Admin-Token': adminToken } });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '加载失败');
+    const items = d.items || [];
+    $('supEmpty').classList.toggle('hidden', items.length > 0);
+    $('supList').innerHTML = items.map(it => {
+      const when = it.updatedAt ? new Date(it.updatedAt).toLocaleString('zh-CN', { hour12:false }) : '';
+      const last = it.last ? (it.last.from === 'admin' ? '我：' : '') + it.last.text : '（暂无消息）';
+      return '<li class="sup-item' + (currentSupport && currentSupport.id === it.id ? ' active' : '') + '" data-id="' + esc(it.id) + '">'
+        + '<div class="sup-item-main"><div class="sup-item-name">' + esc(it.name || '访客')
+        + (it.unread ? ' <span class="sup-badge">' + it.unread + '</span>' : '') + '</div>'
+        + '<div class="sup-item-last">' + esc(last) + '</div></div>'
+        + '<div class="sup-item-meta">' + esc(when) + '</div></li>';
+    }).join('');
+    $('supList').querySelectorAll('.sup-item').forEach(li => {
+      li.onclick = () => openSupportChat(li.dataset.id);
+    });
+  } catch (e) { $('supListMsg').textContent = String(e.message || e); }
+}
+async function openSupportChat(id){
+  try {
+    const r = await fetch(API + '/api/admin/support/chat?id=' + encodeURIComponent(id), { headers:{ 'X-Admin-Token': adminToken } });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '加载失败');
+    currentSupport = d.chat;
+    renderSupportChat();
+    loadSupportChats();
+  } catch (e) { $('supMsg').textContent = String(e.message || e); }
+}
+function renderSupportChat(){
+  const c = currentSupport;
+  if (!c) return;
+  $('supView').classList.remove('hidden');
+  $('supViewTitle').innerHTML = esc(c.name || '访客') + '<span class="sup-title-sub">' + esc(c.page || '') + '</span>';
+  const box = $('supMessages');
+  if (!(c.messages || []).length){
+    box.innerHTML = '<div class="sup-msg user">还没有消息</div>';
+    return;
+  }
+  box.innerHTML = c.messages.map(m => {
+    const when = new Date(m.ts).toLocaleString('zh-CN', { hour12:false });
+    return '<div class="sup-msg ' + (m.from === 'admin' ? 'admin' : 'user') + '">' + esc(m.text)
+      + '<span class="sup-msg-time">' + esc(when) + '</span></div>';
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+async function sendSupportReply(){
+  if (!currentSupport) return;
+  const text = $('supReply').value.trim();
+  if (!text) return say($('supMsg'), '回复不能为空', true);
+  $('supSendBtn').disabled = true;
+  try {
+    const r = await fetch(API + '/api/admin/support/reply', {
+      method:'POST',
+      headers:{ 'X-Admin-Token': adminToken, 'content-type':'application/json' },
+      body: JSON.stringify({ id: currentSupport.id, text })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '发送失败');
+    currentSupport = d.chat;
+    $('supReply').value = '';
+    $('supMsg').textContent = '已回复';
+    renderSupportChat();
+    loadSupportChats();
+  } catch (e) { say($('supMsg'), String(e.message || e), true); }
+  finally { $('supSendBtn').disabled = false; }
+}
+if ($('supRefresh')) $('supRefresh').onclick = loadSupportChats;
+if ($('supSendBtn')) $('supSendBtn').onclick = sendSupportReply;
+if ($('supReply')) $('supReply').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendSupportReply(); }
+});
+setInterval(() => {
+  if (!adminToken || $('tab-support').classList.contains('hidden')) return;
+  if (currentSupport) openSupportChat(currentSupport.id);
+  else loadSupportChats();
+}, 6000);
 
 $('unlockBtn').onclick = unlock;
 $('pwd').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });

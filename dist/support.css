@@ -1,0 +1,33 @@
+/* Snake Online 在线客服悬浮窗 */
+.sc-fab{position:fixed;right:22px;bottom:22px;z-index:9998;width:56px;height:56px;border:0;border-radius:50%;cursor:pointer;background:linear-gradient(135deg,#5b8cff,#22d3ee);color:#fff;font-size:25px;line-height:1;box-shadow:0 12px 34px rgba(34,211,238,.28),0 4px 14px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;transition:transform .18s,box-shadow .18s}
+.sc-fab:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 16px 40px rgba(34,211,238,.36),0 6px 18px rgba(0,0,0,.34)}
+.sc-fab:active{transform:scale(.96)}
+.sc-fab .sc-dot{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#f87171;border:2px solid #0d1324;display:block}
+.sc-fab .sc-dot.hidden{display:none}
+.sc-panel{position:fixed;right:22px;bottom:90px;z-index:9999;width:min(360px,calc(100vw - 24px));height:min(520px,calc(100vh - 120px));background:#11182c;border:1px solid #2a3760;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden;color:#eef3ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.sc-panel.hidden{display:none}
+.sc-head{display:flex;align-items:center;gap:10px;padding:13px 14px;background:linear-gradient(135deg,#1b2a55,#15384a);border-bottom:1px solid #2a3760;flex:none}
+.sc-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#5b8cff,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none;box-shadow:0 4px 12px rgba(34,211,238,.22)}
+.sc-head-txt{flex:1;min-width:0}
+.sc-head-txt b{display:block;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-head-txt small{display:flex;align-items:center;gap:5px;color:#9fb0cf;font-size:11px;margin-top:2px}
+.sc-head-txt small::before{content:"";width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.8);flex:none}
+.sc-close{width:30px;height:30px;border:0;border-radius:9px;background:rgba(255,255,255,.07);color:#cbd5e1;font-size:20px;line-height:1;cursor:pointer;flex:none}
+.sc-close:hover{background:rgba(255,255,255,.14);color:#fff}
+.sc-msgs{flex:1;overflow-y:auto;padding:14px 12px 6px;display:flex;flex-direction:column;gap:9px;scroll-behavior:smooth}
+.sc-msg{max-width:84%;padding:9px 11px;border-radius:13px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.sc-msg.user{align-self:flex-end;background:linear-gradient(135deg,#4f7cff,#3b67e8);color:#fff;border-bottom-right-radius:4px}
+.sc-msg.admin{align-self:flex-start;background:#1c2842;color:#dfe8ff;border:1px solid #2a3760;border-bottom-left-radius:4px}
+.sc-msg.system{align-self:center;max-width:94%;background:transparent;color:#8ea0c0;font-size:12px;text-align:center;padding:4px 8px}
+.sc-msg-time{display:block;font-size:10px;opacity:.62;margin-top:4px;text-align:right}
+.sc-err{color:#fca5a5;font-size:12px;text-align:center;padding:0 8px 4px;min-height:16px;flex:none}
+.sc-form{display:flex;gap:8px;padding:10px;border-top:1px solid #263253;background:#0e1528;flex:none}
+.sc-form textarea{flex:1;min-width:0;resize:none;height:42px;max-height:100px;padding:10px 11px;border-radius:11px;border:1px solid #2a3760;background:#0a1020;color:#eef3ff;font:inherit;font-size:13px;line-height:1.35;outline:none}
+.sc-form textarea:focus{border-color:#5b8cff}
+.sc-form textarea::placeholder{color:#6f7f9d}
+.sc-send{flex:none;border:0;border-radius:11px;padding:0 15px;background:linear-gradient(135deg,#5b8cff,#22b8e6);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.sc-send:disabled{opacity:.55;cursor:default}
+@media (max-width:520px){
+  .sc-fab{right:14px;bottom:16px;width:52px;height:52px;font-size:23px}
+  .sc-panel{right:12px;left:12px;bottom:78px;width:auto;height:min(74vh,560px)}
+}
