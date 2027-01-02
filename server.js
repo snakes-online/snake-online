@@ -563,6 +563,9 @@ async function cloudRestore(){
     if (plain.ai_memory && (!fs.existsSync(AI_MEMORY_FILE) || fs.statSync(AI_MEMORY_FILE).size < 3 || force)){
       try { fs.writeFileSync(AI_MEMORY_FILE, plain.ai_memory); if (aiCoach && typeof aiCoach.reload === 'function') aiCoach.reload(); } catch (e) { console.warn('[ai] 云端恢复失败', e && e.message); }
     }
+    if (plain.support_chats && (!fs.existsSync(SUPPORT_FILE) || fs.statSync(SUPPORT_FILE).size < 3 || force)){
+      try { fs.writeFileSync(SUPPORT_FILE, plain.support_chats); loadSupportChats(); } catch (e) { console.warn('[support] 云端恢复失败', e && e.message); }
+    }
     if (plain.tokens && (tokens.size === 0 || force)){
       try {
         const list = JSON.parse(plain.tokens);
@@ -588,6 +591,17 @@ async function cloudRestore(){
         }
       } catch {}
     }
+    // 客服记录也放在明文数据仓库；本地缺失时从 GitHub 补回
+    if (!fs.existsSync(SUPPORT_FILE) || fs.statSync(SUPPORT_FILE).size < 3){
+      try {
+        const sr = await fetch(`https://api.github.com/repos/${SEED_REPO}/contents/support_chats.json`, { headers: ghHeaders() });
+        if (sr.ok){
+          const sj = await sr.json();
+          const text = Buffer.from(String(sj.content || ''), 'base64').toString('utf8');
+          if (text && text.trim().startsWith('{')){ fs.writeFileSync(SUPPORT_FILE, text); loadSupportChats(); console.log('已从 GitHub 恢复客服记录'); }
+        }
+      } catch {}
+    }
     console.log('云备份恢复完成：' + accounts.size + ' 个账号，' + leaderboard.length + ' 条分数' + (force ? '（强制恢复）' : ''));
   } catch (e) { console.log('云备份恢复出错：' + e.message); }
 }
@@ -604,7 +618,8 @@ async function seedFromRepo(){
     const files = [
       ['users.json', USERS_FILE, loadUsers],
       ['scores.json', SCORES_FILE, loadScores],
-      ['friends.json', FRIENDS_FILE, loadSocial]
+      ['friends.json', FRIENDS_FILE, loadSocial],
+      ['support_chats.json', SUPPORT_FILE, loadSupportChats]
     ];
     let got = 0;
     for (const [name, dest, reload] of files){
@@ -622,7 +637,7 @@ async function seedFromRepo(){
 // 把三份数据原样推回私有仓库（没有 BACKUP_KEY 时的持久化兜底）
 async function pushSeedPlain(){
   if (!SEED_REPO || !GH_TOKEN) return;
-  const files = [['users.json', USERS_FILE], ['scores.json', SCORES_FILE], ['friends.json', FRIENDS_FILE]];
+  const files = [['users.json', USERS_FILE], ['scores.json', SCORES_FILE], ['friends.json', FRIENDS_FILE], ['support_chats.json', SUPPORT_FILE]];
   for (const [name, src] of files){
     try {
       if (!fs.existsSync(src)) continue;
@@ -694,6 +709,7 @@ function cloudBackup(){
         bugs: (typeof bugs !== 'undefined' && bugs.dump) ? bugs.dump() : null,
         groups: fs.existsSync(GROUPS_FILE) ? fs.readFileSync(GROUPS_FILE, 'utf8') : null,
         ai_memory: fs.existsSync(AI_MEMORY_FILE) ? fs.readFileSync(AI_MEMORY_FILE, 'utf8') : null,
+        support_chats: fs.existsSync(SUPPORT_FILE) ? fs.readFileSync(SUPPORT_FILE, 'utf8') : null,
         tokens: JSON.stringify([...tokens.entries()].filter(([,u])=>accounts.has(u)||u===OFFICIAL_NAME).map(([t,u])=>[t,u,tokenTs.get(t)||0]))
       }, null, 0);
       const content = Buffer.from(JSON.stringify({ v: 1, data: encryptBackup(plain) })).toString('base64');
@@ -893,7 +909,7 @@ function loadSupportChats(){
 }
 loadSupportChats();
 function saveSupportChats(){
-  try { atomicWrite(SUPPORT_FILE, supportChats); } catch (e) { console.log('[support] 保存失败：' + e.message); }
+  try { atomicWrite(SUPPORT_FILE, supportChats); cloudBackup(); } catch (e) { console.log('[support] 保存失败：' + e.message); }
 }
 function newSupportChatId(){
   return 's' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
@@ -1076,6 +1092,7 @@ function jsonSnapFiles(){
     ['forum.json', path.join(DATA_DIR, 'forum.json')],
     ['bugs.json', path.join(DATA_DIR, 'bugs.json')],
     ['newyear.json', path.join(DATA_DIR, 'newyear.json')],
+    ['support_chats.json', SUPPORT_FILE],
     ['ai_memory.json', AI_MEMORY_FILE]
   ];
 }
