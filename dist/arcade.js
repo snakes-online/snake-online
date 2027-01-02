@@ -95,7 +95,8 @@
   }
   function updateProgress(){
     const n = loadPlayed().size;
-    $('arcProgress').textContent = '已玩 ' + Math.min(20, n) + '/20';
+    const total = GAMES.length || 50;
+    $('arcProgress').textContent = '已玩 ' + Math.min(total, n) + '/' + total;
   }
 
   // ---------- 引擎 ----------
@@ -345,7 +346,7 @@
     $('stageOverlay').classList.add('hidden');
     $('arcStage').classList.add('hidden');
     $('arcHub').classList.remove('hidden');
-    document.title = '小游戏乐园 · 20 款小游戏';
+    document.title = '小游戏乐园 · ' + (GAMES.length || 50) + ' 款小游戏';
     renderHub();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -375,7 +376,7 @@
   }
 
   // ============================================================
-  //  20 款小游戏
+  //  50 款小游戏
   // ============================================================
   const GAMES = [];
   function add(g){ GAMES.push(g); }
@@ -2057,6 +2058,1441 @@
         }
       }});
       draw();
+    }
+  });
+
+  // 21. 猜拳
+  add({
+    id:'rps', name:'猜拳', icon:'✊', desc:'石头剪刀布，先赢 5 局获胜。',
+    hint:'点下面的按钮出拳 · AI 随机出招', noBest:true, scoreLabel:'比分',
+    start(api){
+      let ps = 0, as = 0, player = -1, ai = -1, msg = '第一局开始！', over = false;
+      const HANDS = ['✊','✌️','✋'];
+      function choose(i){
+        if (over) return;
+        player = i; ai = rnd(3);
+        if ((i === 0 && ai === 1) || (i === 1 && ai === 2) || (i === 2 && ai === 0)){ ps++; msg = '你赢了！'; }
+        else if (i === ai){ msg = '平局'; }
+        else { as++; msg = 'AI 赢了'; }
+        api.setScore(ps + ' : ' + as, '比分');
+        if (ps >= 5 || as >= 5){
+          over = true;
+          api.finish(ps >= 5 ? '🎉 你获胜！' : '😢 AI 获胜', '比分 ' + ps + ' : ' + as, null);
+        }
+      }
+      api.addButton('✊ 石头', () => choose(0));
+      api.addButton('✌️ 剪刀', () => choose(1));
+      api.addButton('✋ 布', () => choose(2));
+      api.loop(() => {
+        bg();
+        txt('石头剪刀布', W/2, 52, 30, COL.text);
+        txt(player >= 0 ? HANDS[player] : '❔', 150, 200, 88);
+        txt('VS', W/2, 200, 28, COL.muted);
+        txt(ai >= 0 ? HANDS[ai] : '❔', 330, 200, 88);
+        txt(msg, W/2, 310, 22, COL.yellow);
+        txt('你 ' + ps + '  :  ' + as + ' AI', W/2, 370, 20, COL.muted);
+      });
+    }
+  });
+
+  // 22. 数字快算
+  add({
+    id:'math', name:'数字快算', icon:'🧮', desc:'30 秒内答对更多口算题，答错会扣时间。',
+    hint:'点击正确答案', unit:'分', scoreLabel:'得分',
+    start(api){
+      let score = 0, time = 30, ans = 0, opts = [], flash = 0, over = false;
+      const BOXES = [{x:35,y:185,w:190,h:95},{x:255,y:185,w:190,h:95},{x:35,y:300,w:190,h:95},{x:255,y:300,w:190,h:95}];
+      function gen(){
+        let a, b, op, val;
+        const kind = rnd(3);
+        if (kind === 0){ a = 10 + rnd(40); b = 10 + rnd(40); op = '+'; val = a + b; }
+        else if (kind === 1){ a = 20 + rnd(50); b = 1 + rnd(a - 1); op = '−'; val = a - b; }
+        else { a = 2 + rnd(10); b = 2 + rnd(10); op = '×'; val = a * b; }
+        ans = val; opts = [val];
+        while (opts.length < 4){
+          const d = val + (rnd(2) ? 1 : -1) * (1 + rnd(12));
+          if (d > 0 && !opts.includes(d)) opts.push(d);
+        }
+        for (let i = opts.length - 1; i > 0; i--){ const j = rnd(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+        api.setScore(score, '得分');
+        return { text: a + ' ' + op + ' ' + b + ' = ?', value: val };
+      }
+      let q = gen();
+      api.onPointer({ down:(x, y) => {
+        if (over) return;
+        for (let i = 0; i < 4; i++){
+          const b = BOXES[i];
+          if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){
+            if (opts[i] === ans){ score++; flash = 0.25; }
+            else { time = Math.max(0, time - 2); flash = -0.25; }
+            q = gen();
+            return;
+          }
+        }
+      }});
+      api.loop(dt => {
+        if (over) return;
+        time -= dt;
+        if (time <= 0){ time = 0; over = true; api.finish('⏰ 时间到', '答对了 ' + score + ' 题', score); return; }
+        if (flash > 0) flash -= dt; else if (flash < 0) flash += dt;
+        bg();
+        if (flash > 0) ctx.fillStyle = 'rgba(52,211,153,.06)', ctx.fillRect(0,0,W,H);
+        if (flash < 0) ctx.fillStyle = 'rgba(248,113,113,.06)', ctx.fillRect(0,0,W,H);
+        txt('⏱ ' + Math.ceil(time) + 's', W/2, 40, 20, COL.muted);
+        txt(q.text, W/2, 115, 44, COL.text, null, 800);
+        for (let i = 0; i < 4; i++){
+          const b = BOXES[i];
+          fillRR(b.x, b.y, b.w, b.h, 16, '#1a2746');
+          fillRR(b.x + 4, b.y + 4, b.w - 8, b.h - 8, 12, '#223355');
+          txt(opts[i], b.x + b.w/2, b.y + b.h/2, 34, COL.text);
+        }
+      });
+    }
+  });
+
+  // 23. 走迷宫
+  add({
+    id:'maze', name:'走迷宫', icon:'🐭', desc:'用方向键走出迷宫，用时越短越好。',
+    hint:'方向键 / WASD / 滑动 / 方向键按钮移动', pad:'dpad', lowerBetter:true, unit:'步', scoreLabel:'步数',
+    start(api){
+      const N = 15, CELL = 30, M = 15;
+      const grid = Array.from({length:N}, () => Array(N).fill(1));
+      function carve(r, c){
+        grid[r][c] = 0;
+        const dirs = [[0,2],[0,-2],[2,0],[-2,0]].sort(() => Math.random() - 0.5);
+        for (const [dr, dc] of dirs){
+          const nr = r + dr, nc = c + dc;
+          if (nr > 0 && nr < N-1 && nc > 0 && nc < N-1 && grid[nr][nc] === 1){
+            grid[r + dr/2][c + dc/2] = 0;
+            carve(nr, nc);
+          }
+        }
+      }
+      carve(1, 1);
+      grid[13][13] = 0;
+      let pr = 1, pc = 1, steps = 0, over = false;
+      function move(dr, dc){
+        if (over) return;
+        const nr = pr + dr, nc = pc + dc;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N || grid[nr][nc] === 1) return;
+        pr = nr; pc = nc; steps++;
+        api.setScore(steps, '步数');
+        if (pr === 13 && pc === 13){
+          over = true;
+          api.finish('🎉 走出迷宫！', '用了 ' + steps + ' 步', steps);
+        }
+      }
+      api.onKey((code, down) => {
+        if (!down) return;
+        if (code === 'ArrowUp' || code === 'KeyW') move(-1, 0);
+        if (code === 'ArrowDown' || code === 'KeyS') move(1, 0);
+        if (code === 'ArrowLeft' || code === 'KeyA') move(0, -1);
+        if (code === 'ArrowRight' || code === 'KeyD') move(0, 1);
+      });
+      api.onSwipe(d => {
+        if (d === 'up') move(-1,0); else if (d === 'down') move(1,0);
+        else if (d === 'left') move(0,-1); else move(0,1);
+      });
+      api.setScore(0, '步数');
+      api.loop(() => {
+        bg();
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
+          const x = M + c * CELL, y = M + r * CELL;
+          fillRR(x, y, CELL, CELL, 2, grid[r][c] ? '#25345a' : '#10182d');
+        }
+        emoji('🏁', M + 13*CELL + CELL/2, M + 13*CELL + CELL/2, 24);
+        emoji('🐭', M + pc*CELL + CELL/2, M + pr*CELL + CELL/2, 24);
+      });
+    }
+  });
+
+  // 24. 像素跑酷
+  add({
+    id:'runner', name:'像素跑酷', icon:'🏃', desc:'跳过仙人掌，跑得越远越好。',
+    hint:'空格 / ↑ / 点击跳跃', pad:'up', unit:'米', scoreLabel:'距离',
+    start(api){
+      const ground = 395;
+      let y = ground, vy = 0, onGround = true, obs = [], spawn = 0, dist = 0, speed = 260, over = false;
+      function jump(){ if (onGround && !over){ vy = -430; onGround = false; } }
+      api.onKey((code, down) => { if (down && (code === 'Space' || code === 'ArrowUp' || code === 'KeyW')) jump(); });
+      api.onPointer({ down:jump });
+      api.setScore(0, '距离');
+      api.loop(dt => {
+        if (over) return;
+        speed += dt * 5;
+        dist += speed * dt;
+        spawn -= dt;
+        if (spawn <= 0){
+          obs.push({ x: W + 40, w: 24 + rnd(16), h: 34 + rnd(26) });
+          spawn = rndf(0.85, 1.35) * Math.max(0.65, 260 / speed);
+        }
+        if (!onGround){ vy += 1200 * dt; y += vy * dt; if (y >= ground){ y = ground; vy = 0; onGround = true; } }
+        for (const o of obs){
+          o.x -= speed * dt;
+          if (o.x < 95 && o.x + o.w > 72 && y > ground - o.h - 6){
+            over = true;
+            api.finish('💥 撞到了！', '跑了 ' + Math.floor(dist / 10) + ' 米', Math.floor(dist / 10));
+            return;
+          }
+        }
+        obs = obs.filter(o => o.x > -60);
+        api.setScore(Math.floor(dist / 10), '距离');
+        bg();
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#17233f'); g.addColorStop(1, '#0d1324');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#1f3358'; ctx.fillRect(0, ground, W, H - ground);
+        ctx.fillStyle = '#334e7c'; ctx.fillRect(0, ground, W, 4);
+        for (const o of obs) fillRR(o.x, ground - o.h, o.w, o.h, 6, '#34d399');
+        emoji('🏃', 76, y - 24, 42);
+        txt('距离 ' + Math.floor(dist / 10) + 'm', W/2, 28, 16, COL.muted);
+      });
+    }
+  });
+
+  // 25. 躲避激光
+  add({
+    id:'laser', name:'躲避激光', icon:'🔥', desc:'左右移动，躲开从天而降的激光，坚持 30 秒。',
+    hint:'← → / A D / 拖动屏幕 / 左右按钮', pad:'lr', unit:'秒', scoreLabel:'存活',
+    start(api){
+      let px = W/2, t = 0, beams = [], spawn = 0.4, over = false;
+      const keys = {};
+      api.onKey((code, down) => { keys[code] = down; });
+      api.onPointer({ move:(x) => { px = clamp(x, 18, W - 18); } });
+      api.setScore('0.0', '存活');
+      api.loop(dt => {
+        if (over) return;
+        t += dt;
+        if (keys.ArrowLeft || keys.KeyA) px -= 330 * dt;
+        if (keys.ArrowRight || keys.KeyD) px += 330 * dt;
+        px = clamp(px, 18, W - 18);
+        spawn -= dt;
+        if (spawn <= 0){
+          beams.push({ x: rndf(30, W - 30), w: rndf(14, 30), y: -70, vy: 250 + t * 5 });
+          spawn = rndf(0.28, 0.55) * Math.max(0.6, 1 - t * 0.01);
+        }
+        for (const b of beams){
+          b.y += b.vy * dt;
+          if (b.y + 70 > 395 && Math.abs(px - b.x) < b.w / 2 + 10){
+            over = true;
+            api.finish('🔥 被激光击中了', '坚持了 ' + t.toFixed(1) + ' 秒', Math.min(30, Math.round(t * 10) / 10));
+            return;
+          }
+        }
+        beams = beams.filter(b => b.y < H + 80);
+        api.setScore(t.toFixed(1), '存活');
+        if (t >= 30){
+          over = true;
+          api.finish('🎉 成功躲过激光！', '坚持满 30 秒', 30);
+          return;
+        }
+        bg();
+        ctx.fillStyle = '#111a30'; ctx.fillRect(0, 0, W, H);
+        for (const b of beams){
+          ctx.fillStyle = 'rgba(248,113,113,.18)'; ctx.fillRect(b.x - b.w/2 - 4, 0, b.w + 8, H);
+          ctx.fillStyle = '#f87171'; ctx.fillRect(b.x - b.w/2, b.y, b.w, 70);
+          ctx.fillStyle = '#fecaca'; ctx.fillRect(b.x - b.w/4, b.y, b.w/2, 70);
+        }
+        emoji('🧍', px, 405, 34);
+        txt('坚持 ' + t.toFixed(1) + 's / 30s', W/2, 22, 15, COL.muted);
+      });
+    }
+  });
+
+  // 26. 打靶
+  add({
+    id:'target', name:'打靶', icon:'🎯', desc:'30 秒内点击移动靶，看看能打中多少。',
+    hint:'点击 / 触摸靶子', unit:'分', scoreLabel:'得分',
+    start(api){
+      let targets = [], score = 0, time = 30, over = false;
+      function spawn(){
+        const r = rndf(20, 30);
+        targets.push({ x: rndf(r + 20, W - r - 20), y: rndf(r + 70, H - r - 40), r,
+          vx: rndf(45, 100) * (rnd(2) ? 1 : -1), vy: rndf(35, 80) * (rnd(2) ? 1 : -1) });
+      }
+      for (let i = 0; i < 3; i++) spawn();
+      api.onPointer({ down:(x, y) => {
+        if (over) return;
+        for (let i = targets.length - 1; i >= 0; i--){
+          if (dist(x, y, targets[i].x, targets[i].y) <= targets[i].r + 4){
+            targets.splice(i, 1); spawn(); score++; api.setScore(score, '得分'); return;
+          }
+        }
+      }});
+      api.loop(dt => {
+        if (over) return;
+        time -= dt;
+        if (time <= 0){ time = 0; over = true; api.finish('⏰ 时间到', '打中了 ' + score + ' 次', score); return; }
+        for (const t of targets){
+          t.x += t.vx * dt; t.y += t.vy * dt;
+          if (t.x < t.r + 8 || t.x > W - t.r - 8){ t.vx *= -1; t.x = clamp(t.x, t.r + 8, W - t.r - 8); }
+          if (t.y < t.r + 44 || t.y > H - t.r - 12){ t.vy *= -1; t.y = clamp(t.y, t.r + 44, H - t.r - 12); }
+        }
+        bg();
+        for (const t of targets){
+          ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fillStyle = '#f87171'; ctx.fill();
+          ctx.beginPath(); ctx.arc(t.x, t.y, t.r * 0.72, 0, 7); ctx.fillStyle = '#f8fafc'; ctx.fill();
+          ctx.beginPath(); ctx.arc(t.x, t.y, t.r * 0.44, 0, 7); ctx.fillStyle = '#f87171'; ctx.fill();
+          ctx.beginPath(); ctx.arc(t.x, t.y, t.r * 0.18, 0, 7); ctx.fillStyle = '#fde047'; ctx.fill();
+        }
+        txt('⏱ ' + Math.ceil(time) + 's', W/2, 24, 15, COL.muted);
+      });
+    }
+  });
+
+  // 27. 钓鱼
+  add({
+    id:'fish', name:'钓鱼', icon:'🎣', desc:'按住放下鱼钩，碰到鱼就收线，30 秒内钓更多。',
+    hint:'按住屏幕 / 空格放下鱼钩，松开收线', pad:'up', unit:'条', scoreLabel:'钓到',
+    start(api){
+      let hookY = 100, holding = false, fish = [], score = 0, time = 30, spawn = 0.3, over = false;
+      api.onPointer({ down:() => { holding = true; }, up:() => { holding = false; } });
+      api.onKey((code, down) => { if (code === 'Space') holding = down; });
+      api.setScore(0, '钓到');
+      api.loop(dt => {
+        if (over) return;
+        time -= dt;
+        if (time <= 0){ time = 0; over = true; api.finish('⏰ 时间到', '钓到了 ' + score + ' 条鱼', score); return; }
+        hookY += (holding ? 230 : -170) * dt;
+        hookY = clamp(hookY, 95, 430);
+        spawn -= dt;
+        if (spawn <= 0){
+          fish.push({ x: W + 30, y: rndf(160, 420), v: rndf(55, 105) });
+          spawn = rndf(0.65, 1.25);
+        }
+        for (const f of fish){
+          f.x -= f.v * dt;
+          if (!f.dead && Math.abs(f.x - 240) < 28 && Math.abs(f.y - hookY) < 24){
+            f.dead = true; score++; api.setScore(score, '钓到');
+          }
+        }
+        fish = fish.filter(f => !f.dead && f.x > -40);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#153b5c'); g.addColorStop(1, '#081b33');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(34,211,238,.08)'; ctx.fillRect(0, 70, W, 70);
+        ctx.strokeStyle = 'rgba(226,232,240,.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(240, 68); ctx.lineTo(240, hookY); ctx.stroke();
+        emoji('🪝', 240, hookY + 4, 22);
+        emoji('🚤', 240, 62, 42);
+        for (const f of fish) emoji('🐟', f.x, f.y, 28);
+        txt('⏱ ' + Math.ceil(time) + 's', W/2, 22, 15, COL.muted);
+        txt('鱼 ' + score, W - 54, 22, 15, COL.text);
+      });
+    }
+  });
+
+  // 28. 拔河
+  add({
+    id:'tug', name:'拔河', icon:'🪢', desc:'快速按空格或点击，把绳子拉过中线。',
+    hint:'连续按空格 / 快速点击屏幕', noBest:true, scoreLabel:'绳子',
+    start(api){
+      let rope = 0, t = 0, over = false;
+      function pull(v){ if (!over) rope = clamp(rope + v, -100, 100); }
+      api.onKey((code, down) => { if (down && (code === 'Space' || code === 'ArrowUp')) pull(9); });
+      api.onPointer({ down:() => pull(9) });
+      api.setScore(0, '绳子');
+      api.loop(dt => {
+        if (over) return;
+        t += dt;
+        rope -= (8.5 + Math.sin(t * 1.6) * 4) * dt;
+        rope = clamp(rope, -100, 100);
+        api.setScore(Math.round(rope), '绳子');
+        if (rope >= 100){ over = true; api.finish('🎉 你赢下拔河！', '把 AI 拉了过来', Math.round(rope)); return; }
+        if (rope <= -100){ over = true; api.finish('😢 被 AI 拉过去了', '再快一点！', Math.round(rope)); return; }
+        bg();
+        fillRR(40, 64, 400, 22, 11, '#1a2746');
+        if (rope >= 0) fillRR(240, 64, rope * 2, 22, 11, '#34d399');
+        else fillRR(240 + rope * 2, 64, -rope * 2, 22, 11, '#f87171');
+        ctx.fillStyle = '#fff'; ctx.fillRect(236, 54, 8, 42);
+        txt('你', 90, 140, 24, COL.cyan);
+        emoji('🧑', 100, 220, 52);
+        txt('AI', 390, 140, 24, COL.pink);
+        emoji('🤖', 380, 220, 52);
+        ctx.strokeStyle = '#d6a85f'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(120, 260); ctx.lineTo(360, 260); ctx.stroke();
+        const markerX = 240 + rope * 1.1;
+        emoji('🪢', markerX, 260, 36);
+        txt('快速按空格 / 点击！', W/2, 400, 20, COL.muted);
+      });
+    }
+  });
+
+  // 29. 跳远
+  add({
+    id:'longjump', name:'跳远', icon:'🦘', desc:'按住蓄力，松开起跳，三次机会跳出最远距离。',
+    hint:'按住屏幕 / 空格蓄力，松开起跳', pad:'up', unit:'米', scoreLabel:'最佳',
+    start(api){
+      let phase = 'ready', charge = 0, attempts = 0, best = 0, flyT = 0, power = 0, lastDist = 0, over = false;
+      function startCharge(){ if (!over && phase === 'ready'){ phase = 'charge'; charge = 0; } }
+      function release(){
+        if (phase !== 'charge') return;
+        phase = 'fly'; flyT = 0; power = charge;
+      }
+      api.onKey((code, down) => {
+        if (code !== 'Space' && code !== 'ArrowUp') return;
+        if (down) startCharge(); else release();
+      });
+      api.onPointer({ down:startCharge, up:release });
+      api.setScore(0, '最佳');
+      api.loop(dt => {
+        if (over) return;
+        if (phase === 'charge'){ charge = Math.min(1, charge + dt * 1.25); }
+        if (phase === 'fly'){
+          flyT += dt;
+          if (flyT >= 0.72){
+            lastDist = Math.round(170 + power * 230 + rndf(-8, 8));
+            best = Math.max(best, lastDist);
+            attempts++;
+            api.setScore(best, '最佳');
+            if (attempts >= 3){
+              over = true;
+              api.finish('🏁 跳远结束', '最佳成绩 ' + best + ' 米', best);
+              return;
+            }
+            phase = 'ready'; charge = 0; flyT = 0; power = 0;
+          }
+        }
+        bg();
+        ctx.fillStyle = '#1a2746'; ctx.fillRect(0, 360, W, 120);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(30, 358, 420, 8);
+        for (let i = 1; i <= 6; i++){
+          const x = 30 + i * 60;
+          ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(x, 366, 2, 16);
+          txt(i * 7, x, 398, 11, COL.muted);
+        }
+        let jx = 74, jy = 348;
+        if (phase === 'fly'){
+          const k = flyT / 0.72;
+          jx = 74 + k * (130 + power * 200);
+          jy = 348 - Math.sin(k * Math.PI) * (80 + power * 90);
+        }
+        emoji('🏃', jx, jy, 42);
+        txt('第 ' + Math.min(3, attempts + 1) + ' / 3 次', 16, 26, 14, COL.muted, 'left');
+        txt('最佳 ' + best + 'm', W - 16, 26, 14, COL.text, 'right');
+        fillRR(70, 80, 340, 16, 8, '#1a2746');
+        fillRR(70, 80, 340 * charge, 16, 8, '#5b8cff');
+        txt(phase === 'charge' ? '蓄力中…松开起跳' : phase === 'fly' ? '飞行中…' : '按住蓄力，松开起跳', W/2, 118, 15, COL.muted);
+        if (phase === 'ready' && lastDist) txt('上一跳 ' + lastDist + 'm', W/2, 146, 14, COL.yellow);
+      });
+    }
+  });
+
+  // 30. 投篮
+  add({
+    id:'basketball', name:'投篮', icon:'🏀', desc:'看准力度条按停，10 次投篮拿高分。',
+    hint:'按空格 / 点击停止力度条', unit:'分', scoreLabel:'得分',
+    start(api){
+      let marker = 60, dir = 1, shots = 0, score = 0, last = '', flash = 0, over = false;
+      function shoot(){
+        if (over || shots >= 10) return;
+        const d = Math.abs(marker - 240);
+        const pts = d <= 18 ? 2 : (d <= 42 ? 1 : 0);
+        score += pts; shots++; flash = 0.35;
+        last = pts === 2 ? '空心入网 +2' : pts === 1 ? '擦板命中 +1' : '没进…';
+        api.setScore(score, '得分');
+        if (shots >= 10){ over = true; api.finish('🏀 投篮结束', '最终得分 ' + score, score); }
+      }
+      api.onPointer({ down:shoot });
+      api.onKey((code, down) => { if (down && code === 'Space') shoot(); });
+      api.loop(dt => {
+        if (over) return;
+        marker += dir * 330 * dt;
+        if (marker > 430){ marker = 430; dir = -1; }
+        if (marker < 50){ marker = 50; dir = 1; }
+        if (flash > 0) flash -= dt;
+        bg();
+        // 篮筐
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.ellipse(350, 170, 48, 15, 0, 0, 7); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2;
+        for (let i = -3; i <= 3; i++){
+          ctx.beginPath(); ctx.moveTo(350 + i * 14, 180); ctx.lineTo(350 + i * 10, 235); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(302, 235); ctx.lineTo(398, 235); ctx.stroke();
+        emoji('🏀', flash > 0 ? 350 : 120, flash > 0 ? 190 : 330, 46);
+        fillRR(50, 390, 380, 22, 11, '#1a2746');
+        fillRR(50, 390, marker - 50, 22, 11, '#5b8cff');
+        fillRR(222, 386, 36, 30, 8, 'rgba(52,211,153,.85)');
+        txt('第 ' + Math.min(10, shots + 1) + ' / 10 投', 16, 24, 14, COL.muted, 'left');
+        txt(last, W/2, 110, 20, COL.yellow);
+      });
+    }
+  });
+
+  // 31. 点球大战
+  add({
+    id:'penalty', name:'点球大战', icon:'⚽', desc:'5 次点球，猜错方向就能骗过 AI 门将。',
+    hint:'点击球门左 / 中 / 右区域射门', unit:'球', scoreLabel:'进球',
+    start(api){
+      let shots = 0, goals = 0, over = false, keeper = -1, last = '选一个方向射门';
+      function shoot(zone){
+        if (over || shots >= 5) return;
+        keeper = rnd(3);
+        const scored = zone !== keeper;
+        if (scored) goals++;
+        shots++;
+        last = scored ? '⚽ 进球！' : '🧤 被门将扑出了！';
+        api.setScore(goals, '进球');
+        if (shots >= 5){ over = true; api.finish('🏁 点球结束', '5 罚 ' + goals + ' 中', goals); }
+      }
+      api.onPointer({ down:(x, y) => {
+        if (y < 95 || y > 285) return;
+        const zone = x < 195 ? 0 : (x < 285 ? 1 : 2);
+        shoot(zone);
+      }});
+      api.loop(() => {
+        bg();
+        fillRR(70, 80, 340, 210, 10, '#0f2a1e');
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 6;
+        ctx.strokeRect(85, 95, 310, 190);
+        ctx.lineWidth = 3;
+        for (let i = 1; i < 3; i++){
+          const x = 85 + i * 103;
+          ctx.beginPath(); ctx.moveTo(x, 95); ctx.lineTo(x, 285); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(85, 95 + i * 64); ctx.lineTo(395, 95 + i * 64); ctx.stroke();
+        }
+        if (keeper >= 0) emoji('🧤', 135 + keeper * 105, 210, 44);
+        emoji('⚽', 240, 340, 42);
+        txt('第 ' + Math.min(5, shots + 1) + ' / 5 球', W/2, 34, 16, COL.muted);
+        txt(last, W/2, 390, 20, COL.yellow);
+        txt('进球 ' + goals, W/2, 430, 16, COL.text);
+      });
+    }
+  });
+
+  // 32. 二十一点
+  add({
+    id:'blackjack', name:'二十一点', icon:'🃏', desc:'尽量接近 21 点，但别超过。',
+    hint:'点「要牌」继续拿牌，点「停牌」结束', noBest:true, scoreLabel:'点数',
+    start(api){
+      let player = [], dealer = [], over = false, revealed = false;
+      function card(){ return 1 + rnd(11); }
+      function total(arr){ return arr.reduce((s, v) => s + v, 0); }
+      function start(){
+        player = [card(), card()]; dealer = [card(), card()];
+        api.setScore(total(player), '点数');
+      }
+      function hit(){
+        if (over) return;
+        player.push(card()); api.setScore(total(player), '点数');
+        if (total(player) > 21){
+          over = true; api.finish('💥 爆牌了', '你的点数 ' + total(player), null);
+        }
+      }
+      function stand(){
+        if (over) return;
+        revealed = true;
+        while (total(dealer) < 17) dealer.push(card());
+        const p = total(player), d = total(dealer);
+        let title = '🤝 平局', txt2 = '你 ' + p + ' : AI ' + d;
+        if (d > 21 || p > d){ title = '🎉 你赢了！'; } else if (p < d){ title = '😢 AI 赢了'; }
+        over = true;
+        api.finish(title, txt2, null);
+      }
+      api.addButton('要牌', hit);
+      api.addButton('停牌', stand);
+      start();
+      function drawCards(x, y, arr, hideSecond){
+        arr.forEach((v, i) => {
+          const cx = x + i * 38;
+          fillRR(cx, y, 48, 66, 8, '#f8fafc');
+          if (hideSecond && i === 1) txt('?', cx + 24, y + 33, 24, '#0f172a');
+          else txt(v, cx + 24, y + 33, 24, '#0f172a');
+        });
+      }
+      api.loop(() => {
+        bg();
+        txt('AI', 60, 60, 24, COL.pink);
+        drawCards(60, 92, dealer, !revealed && !over);
+        txt('你', 60, 240, 24, COL.cyan);
+        drawCards(60, 272, player, false);
+        txt('你的点数：' + total(player), 60, 380, 18, COL.text, 'left');
+        txt('AI 点数：' + (revealed || over ? total(dealer) : '?'), 60, 410, 18, COL.muted, 'left');
+      });
+    }
+  });
+
+  // 33. 老虎机
+  add({
+    id:'slots', name:'老虎机', icon:'🎰', desc:'10 次机会，转到三个相同图案就能拿大奖。',
+    hint:'点「转一次」或点击画面', unit:'分', scoreLabel:'得分',
+    start(api){
+      const SYMS = ['🍒','🔔','⭐','💎','🍋','7️⃣'];
+      let reels = [0, 1, 2], spins = 10, score = 0, last = '试试手气！', over = false;
+      function spin(){
+        if (over || spins <= 0) return;
+        reels = [rnd(SYMS.length), rnd(SYMS.length), rnd(SYMS.length)];
+        spins--;
+        if (reels[0] === reels[1] && reels[1] === reels[2]){ score += 50; last = '💎 三个一样！+50'; }
+        else if (reels[0] === reels[1] || reels[1] === reels[2] || reels[0] === reels[2]){ score += 10; last = '两个一样 +10'; }
+        else last = '没中…';
+        api.setScore(score, '得分');
+        if (spins <= 0){ over = true; api.finish('🎰 游戏结束', '最终得分 ' + score, score); }
+      }
+      api.addButton('🎰 转一次', spin);
+      api.onPointer({ down:spin });
+      api.setScore(0, '得分');
+      api.loop(() => {
+        bg();
+        fillRR(50, 150, 380, 150, 20, '#1a2746');
+        for (let i = 0; i < 3; i++){
+          fillRR(72 + i * 120, 170, 104, 110, 14, '#0b1020');
+          emoji(SYMS[reels[i]], 124 + i * 120, 226, 48);
+        }
+        txt(last, W/2, 350, 20, COL.yellow);
+        txt('剩余 ' + spins + ' 次', W/2, 400, 16, COL.muted);
+      });
+    }
+  });
+
+  // 34. 幸运转盘
+  add({
+    id:'wheel', name:'幸运转盘', icon:'🎡', desc:'转 5 次转盘，看看能拿多少分。',
+    hint:'点击画面或按钮转动转盘', unit:'分', scoreLabel:'得分',
+    start(api){
+      const VALS = [10, 20, 30, 50, 5, 15, 25, 40];
+      const COLS = ['#5b8cff','#22d3ee','#34d399','#fbbf24','#f472b6','#a78bfa','#fb923c','#60a5fa'];
+      let angle = 0, spinning = false, spinT = 0, startAngle = 0, targetAngle = 0, chosen = 0;
+      let spins = 5, score = 0, last = '', over = false;
+      function spin(){
+        if (over || spinning || spins <= 0) return;
+        chosen = rnd(VALS.length);
+        const center = chosen * Math.PI / 4 + Math.PI / 8;
+        let delta = (-Math.PI/2 - center - angle) % (Math.PI * 2);
+        if (delta < 0) delta += Math.PI * 2;
+        startAngle = angle;
+        targetAngle = angle + Math.PI * 2 * 5 + delta;
+        spinT = 0; spinning = true;
+      }
+      api.onPointer({ down:spin });
+      api.setScore(0, '得分');
+      api.loop(dt => {
+        if (spinning){
+          spinT += dt / 2.2;
+          const k = Math.min(1, spinT);
+          const e = 1 - Math.pow(1 - k, 3);
+          angle = startAngle + (targetAngle - startAngle) * e;
+          if (k >= 1){
+            spinning = false; spins--;
+            score += VALS[chosen]; last = '+' + VALS[chosen] + ' 分';
+            api.setScore(score, '得分');
+            if (spins <= 0){ over = true; api.finish('🎡 转盘结束', '总分 ' + score, score); }
+          }
+        } else if (!over) {
+          angle += dt * 0.05;
+        }
+        bg();
+        const cx = W/2, cy = H/2, R = 185;
+        for (let i = 0; i < VALS.length; i++){
+          const a0 = angle + i * Math.PI / 4, a1 = a0 + Math.PI / 4;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
+          ctx.fillStyle = COLS[i]; ctx.fill();
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + Math.PI / 8);
+          ctx.fillStyle = '#fff'; ctx.font = '700 18px -apple-system,sans-serif';
+          ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillText(VALS[i], R - 16, 0);
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.fillStyle = '#0d1324'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx, cy - R - 18); ctx.lineTo(cx - 13, cy - R + 8); ctx.lineTo(cx + 13, cy - R + 8); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+        txt('剩余 ' + spins + ' 次  ' + last, W/2, 28, 16, COL.muted);
+      });
+    }
+  });
+
+  // 35. 汉诺塔
+  add({
+    id:'hanoi', name:'汉诺塔', icon:'🗼', desc:'把三只圆盘全部移到最右边的柱子上。',
+    hint:'先点柱子拿起圆盘，再点另一根柱子放下 · 小盘不能压大盘', lowerBetter:true, unit:'步', scoreLabel:'步数',
+    start(api){
+      const pegs = [[3, 2, 1], [], []];
+      let selected = -1, moves = 0, over = false;
+      function top(i){ return pegs[i].length ? pegs[i][pegs[i].length - 1] : 0; }
+      api.onPointer({ down:(x) => {
+        if (over) return;
+        const p = x < 160 ? 0 : (x < 320 ? 1 : 2);
+        if (selected < 0){
+          if (pegs[p].length) selected = p;
+          return;
+        }
+        if (selected === p){ selected = -1; return; }
+        const d = top(selected);
+        if (d && (!top(p) || d < top(p))){
+          pegs[p].push(pegs[selected].pop());
+          moves++; selected = -1;
+          api.setScore(moves, '步数');
+          if (pegs[2].length === 3){
+            over = true;
+            api.finish('🎉 汉诺塔完成！', '用了 ' + moves + ' 步', moves);
+          }
+        } else selected = -1;
+      }});
+      api.setScore(0, '步数');
+      api.loop(() => {
+        bg();
+        for (let i = 0; i < 3; i++){
+          const cx = 80 + i * 160;
+          fillRR(cx - 5, 150, 10, 250, 5, i === selected ? '#fbbf24' : '#64748b');
+          fillRR(cx - 72, 396, 144, 12, 6, '#475569');
+          pegs[i].forEach((d, j) => {
+            const w = 44 + d * 34;
+            fillRR(cx - w/2, 372 - j * 34, w, 28, 8, ['#5b8cff','#22d3ee','#34d399'][d - 1]);
+          });
+        }
+        txt('点柱子拿起 / 放下', W/2, 444, 14, COL.muted);
+      });
+    }
+  });
+
+  // 36. 数独 4x4
+  add({
+    id:'sudoku', name:'数独 4×4', icon:'🔢', desc:'把 1～4 填进空格，每行每列和每个小宫都不能重复。',
+    hint:'点空格选中，再点下面的数字填入', lowerBetter:true, unit:'步', scoreLabel:'步数',
+    start(api){
+      const BASE = [
+        [1,2,3,4],
+        [3,4,1,2],
+        [2,1,4,3],
+        [4,3,2,1]
+      ];
+      const map = [0,1,2,3,4].sort(() => Math.random() - 0.5);
+      const sol = BASE.map(row => row.map(v => map[v] || v));
+      const grid = sol.map(row => row.slice());
+      const blanks = [];
+      for (let i = 0; i < 16; i++) blanks.push(i);
+      for (let i = blanks.length - 1; i > 0; i--){ const j = rnd(i + 1); [blanks[i], blanks[j]] = [blanks[j], blanks[i]]; }
+      blanks.slice(0, 5).forEach(k => { grid[Math.floor(k/4)][k % 4] = 0; });
+      let sel = null, moves = 0, over = false;
+      const M = 90, CELL = 75;
+      function draw(){
+        bg();
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++){
+          const x = M + c * CELL, y = M + r * CELL;
+          fillRR(x, y, CELL, CELL, 0, (r < 2) === (c < 2) ? '#16223d' : '#1b2b4d');
+          if (sel && sel.r === r && sel.c === c){
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
+            ctx.strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
+          }
+          const v = grid[r][c];
+          if (v) txt(v, x + CELL/2, y + CELL/2, 34, sol[r][c] === v || !v ? COL.text : '#f87171');
+        }
+        ctx.strokeStyle = '#9fb0cf'; ctx.lineWidth = 3;
+        ctx.strokeRect(M, M, CELL * 4, CELL * 4);
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(M + CELL * 2, M); ctx.lineTo(M + CELL * 2, M + CELL * 4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(M, M + CELL * 2); ctx.lineTo(M + CELL * 4, M + CELL * 2); ctx.stroke();
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++){
+          ctx.beginPath(); ctx.moveTo(M + i * CELL, M); ctx.lineTo(M + i * CELL, M + CELL * 4); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(M, M + i * CELL); ctx.lineTo(M + CELL * 4, M + i * CELL); ctx.stroke();
+        }
+        txt('点空格，再点数字 1～4', W/2, 42, 15, COL.muted);
+      }
+      function fill(n){
+        if (over || !sel) return;
+        if (grid[sel.r][sel.c] && grid[sel.r][sel.c] !== 0 && sol[sel.r][sel.c] === grid[sel.r][sel.c]) return;
+        grid[sel.r][sel.c] = n;
+        moves++;
+        api.setScore(moves, '步数');
+        draw();
+        if (grid.every((row, r) => row.every((v, c) => v === sol[r][c]))){
+          over = true;
+          api.finish('🎉 数独完成！', '用了 ' + moves + ' 步', moves);
+        }
+      }
+      api.addButton('1', () => fill(1));
+      api.addButton('2', () => fill(2));
+      api.addButton('3', () => fill(3));
+      api.addButton('4', () => fill(4));
+      api.onPointer({ down:(x, y) => {
+        if (over) return;
+        const c = Math.floor((x - M) / CELL), r = Math.floor((y - M) / CELL);
+        if (r < 0 || r >= 4 || c < 0 || c >= 4) return;
+        if (grid[r][c] === 0 || grid[r][c] !== sol[r][c]) sel = { r, c };
+        draw();
+      }});
+      api.setScore(0, '步数');
+      draw();
+      api.loop(() => {});
+    }
+  });
+
+  // 37. 钢琴块
+  add({
+    id:'piano', name:'钢琴块', icon:'🎹', desc:'点击落到底部的黑块，别让黑块溜走。',
+    hint:'点击黑块所在列，或按 D F J K', unit:'分', scoreLabel:'得分',
+    start(api){
+      const COLS = 4, CW = W / COLS, TH = 105;
+      const KEYS = ['KeyD','KeyF','KeyJ','KeyK'];
+      let tiles = [], spawn = 0.2, score = 0, time = 30, over = false, flash = 0;
+      function hitCol(col){
+        if (over) return;
+        let pick = -1;
+        for (let i = 0; i < tiles.length; i++){
+          const t = tiles[i];
+          if (t.col === col && !t.hit && t.y + TH >= 300){
+            if (pick < 0 || t.y > tiles[pick].y) pick = i;
+          }
+        }
+        if (pick >= 0){
+          tiles[pick].hit = true; score++; flash = 0.15;
+          api.setScore(score, '得分');
+        }
+      }
+      api.onPointer({ down:(x) => hitCol(clamp(Math.floor(x / CW), 0, 3)) });
+      api.onKey((code, down) => { if (down){ const i = KEYS.indexOf(code); if (i >= 0) hitCol(i); } });
+      api.setScore(0, '得分');
+      api.loop(dt => {
+        if (over) return;
+        time -= dt;
+        if (time <= 0){ time = 0; over = true; api.finish('🎹 演奏结束', '得分 ' + score, score); return; }
+        spawn -= dt;
+        if (spawn <= 0){
+          tiles.push({ col: rnd(COLS), y: -TH, hit: false });
+          spawn = Math.max(0.32, 0.62 - time * 0.004);
+        }
+        for (const t of tiles){
+          t.y += (170 + (30 - time) * 3) * dt;
+          if (!t.hit && t.y > H + 20){
+            over = true;
+            api.finish('💨 漏掉了一个黑块', '得分 ' + score, score);
+            return;
+          }
+        }
+        tiles = tiles.filter(t => !t.hit && t.y < H + 130);
+        if (flash > 0) flash -= dt;
+        bg();
+        for (let i = 0; i < COLS; i++){
+          ctx.fillStyle = i % 2 ? '#eef3ff' : '#dfe7f7';
+          ctx.fillRect(i * CW, 0, CW, H);
+          ctx.strokeStyle = 'rgba(15,23,42,.2)'; ctx.strokeRect(i * CW, 0, CW, H);
+        }
+        for (const t of tiles){
+          fillRR(t.col * CW + 3, t.y, CW - 6, TH - 4, 10, '#0b1020');
+          fillRR(t.col * CW + 8, t.y + 8, 8, TH - 20, 4, 'rgba(255,255,255,.14)');
+        }
+        fillRR(0, 420, W, 60, 0, flash > 0 ? 'rgba(34,211,238,.7)' : 'rgba(15,23,42,.75)');
+        for (let i = 0; i < COLS; i++) txt(['D','F','J','K'][i], i * CW + CW/2, 450, 20, '#fff');
+        txt('⏱ ' + Math.ceil(time) + 's', 14, 20, 13, COL.muted, 'left');
+      });
+    }
+  });
+
+  // 38. 数字寻宝
+  add({
+    id:'numbers', name:'数字寻宝', icon:'🔢', desc:'按 1～25 的顺序点击数字，用时越短越好。',
+    hint:'从 1 开始按顺序点', lowerBetter:true, unit:'秒', scoreLabel:'用时',
+    start(api){
+      const N = 5, M = 40, SZ = 80;
+      let nums = Array.from({length:25}, (_, i) => i + 1);
+      for (let i = nums.length - 1; i > 0; i--){ const j = rnd(i + 1); [nums[i], nums[j]] = [nums[j], nums[i]]; }
+      let next = 1, elapsed = 0, over = false, flash = 0;
+      api.onPointer({ down:(x, y) => {
+        if (over) return;
+        const c = Math.floor((x - M) / SZ), r = Math.floor((y - M) / SZ);
+        if (r < 0 || r >= N || c < 0 || c >= N) return;
+        const i = r * N + c;
+        if (nums[i] === next){
+          next++; flash = 0.12;
+          if (next > 25){
+            over = true;
+            const sc = Math.round(elapsed * 10) / 10;
+            api.finish('🎉 全部找到！', '用时 ' + sc + ' 秒', sc);
+          }
+        } else elapsed += 1;
+      }});
+      api.setScore('0.0', '用时');
+      api.loop(dt => {
+        if (over) return;
+        elapsed += dt;
+        if (flash > 0) flash -= dt;
+        api.setScore((Math.round(elapsed * 10) / 10).toFixed(1), '用时');
+        bg();
+        if (flash > 0) { ctx.fillStyle = 'rgba(52,211,153,.06)'; ctx.fillRect(0,0,W,H); }
+        for (let i = 0; i < 25; i++){
+          const r = Math.floor(i / N), c = i % N;
+          const x = M + c * SZ, y = M + r * SZ;
+          const v = nums[i];
+          fillRR(x + 4, y + 4, SZ - 8, SZ - 8, 10, v < next ? '#123b2c' : '#1a2746');
+          txt(v, x + SZ/2, y + SZ/2, 24, v < next ? '#34d399' : (v === next ? COL.yellow : COL.text));
+        }
+      });
+    }
+  });
+
+  // 39. 冰壶
+  add({
+    id:'curling', name:'冰壶', icon:'🥌', desc:'按住蓄力，松开推出冰壶，3 次机会尽量靠近圆心。',
+    hint:'按住屏幕 / 空格蓄力，松开投壶', pad:'up', unit:'分', scoreLabel:'最佳',
+    start(api){
+      let phase = 'ready', power = 0, stoneX = 60, v = 0, throws = 0, best = 0, last = '', over = false;
+      function down(){ if (!over && phase === 'ready'){ phase = 'charge'; power = 0; } }
+      function up(){
+        if (phase !== 'charge') return;
+        phase = 'moving';
+        v = 90 + power * 430;
+      }
+      api.onKey((code, d) => { if (code === 'Space' || code === 'ArrowUp'){ if (d) down(); else up(); } });
+      api.onPointer({ down, up });
+      api.setScore(0, '最佳');
+      api.loop(dt => {
+        if (over) return;
+        if (phase === 'charge') power = Math.min(1, power + dt * 1.1);
+        if (phase === 'moving'){
+          stoneX += v * dt; v -= 60 * dt;
+          if (v <= 0){
+            const d = Math.abs(stoneX - 360);
+            const sc = Math.max(0, Math.round(100 - d * 0.95));
+            best = Math.max(best, sc); throws++;
+            last = '这一壶 ' + sc + ' 分'; api.setScore(best, '最佳');
+            if (throws >= 3){
+              over = true;
+              api.finish('🥌 冰壶结束', '最佳 ' + best + ' 分', best);
+              return;
+            }
+            phase = 'ready'; stoneX = 60; v = 0; power = 0;
+          }
+        }
+        bg();
+        ctx.fillStyle = '#dbeafe'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#bfdbfe'; ctx.fillRect(0, 230, W, 160);
+        ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2; ctx.strokeRect(60, 240, 350, 140);
+        for (let r = 58; r > 8; r -= 16){
+          ctx.beginPath(); ctx.arc(360, 310, r, 0, 7);
+          ctx.strokeStyle = r === 58 ? '#ef4444' : '#fff'; ctx.lineWidth = 4; ctx.stroke();
+        }
+        emoji('🥌', clamp(stoneX, 30, 445), 310, 42);
+        fillRR(60, 90, 360, 20, 10, '#93c5fd');
+        fillRR(60, 90, 360 * power, 20, 10, '#2563eb');
+        txt('第 ' + Math.min(3, throws + 1) + ' / 3 壶', 16, 26, 14, '#1e3a8a', 'left');
+        txt(last || '按住蓄力，松开投壶', W/2, 140, 16, '#1e3a8a');
+      });
+    }
+  });
+
+  // 40. 套圈
+  add({
+    id:'ringtoss', name:'套圈', icon:'⭕', desc:'看准时机点击，把圈套到瓶子上，10 次机会。',
+    hint:'点击 / 空格扔出圈', unit:'中', scoreLabel:'套中',
+    start(api){
+      let t = 0, tries = 10, hits = 0, over = false, last = '';
+      const bottles = [120, 200, 280, 360];
+      function toss(){
+        if (over || tries <= 0) return;
+        const x = W/2 + Math.sin(t * 2.2) * 175;
+        const ok = bottles.some(b => Math.abs(x - b) < 26);
+        if (ok) hits++;
+        tries--;
+        last = ok ? '⭕ 套中了！' : '差一点…';
+        api.setScore(hits, '套中');
+        if (tries <= 0){ over = true; api.finish('⭕ 套圈结束', '套中了 ' + hits + ' 个', hits); }
+      }
+      api.onPointer({ down:toss });
+      api.onKey((code, down) => { if (down && code === 'Space') toss(); });
+      api.setScore(0, '套中');
+      api.loop(dt => {
+        if (over) return;
+        t += dt;
+        bg();
+        ctx.fillStyle = '#17351f'; ctx.fillRect(0, 330, W, 150);
+        for (const b of bottles) emoji('🍾', b, 330, 36);
+        const rx = W/2 + Math.sin(t * 2.2) * 175;
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.ellipse(rx, 126, 28, 10, 0, 0, 7); ctx.stroke();
+        txt(last, W/2, 410, 20, COL.yellow);
+        txt('剩余 ' + tries + ' 次', W/2, 445, 15, COL.muted);
+      });
+    }
+  });
+
+  // 41. 射箭
+  add({
+    id:'archery', name:'射箭', icon:'🏹', desc:'等准星对准靶心时松手，5 支箭算总环数。',
+    hint:'点击 / 空格射箭', unit:'环', scoreLabel:'总分',
+    start(api){
+      let ay = 150, dir = 1, shots = 0, score = 0, arrows = [], over = false;
+      function shoot(){
+        if (over || shots >= 5) return;
+        const d = Math.abs(ay - 240);
+        const pts = d < 22 ? 10 : d < 48 ? 8 : d < 80 ? 6 : d < 120 ? 4 : 2;
+        score += pts; shots++; arrows.push({ y: ay, t: 0 });
+        api.setScore(score, '总分');
+        if (shots >= 5){ over = true; api.finish('🏹 射箭结束', '总分 ' + score + ' 环', score); }
+      }
+      api.onPointer({ down:shoot });
+      api.onKey((code, down) => { if (down && code === 'Space') shoot(); });
+      api.setScore(0, '总分');
+      api.loop(dt => {
+        if (over) return;
+        ay += dir * 250 * dt;
+        if (ay > 400){ ay = 400; dir = -1; }
+        if (ay < 80){ ay = 80; dir = 1; }
+        for (const a of arrows) a.t += dt;
+        arrows = arrows.filter(a => a.t < 0.5);
+        bg();
+        for (let r = 100; r > 8; r -= 18){
+          ctx.beginPath(); ctx.arc(390, 240, r, 0, 7);
+          ctx.fillStyle = r > 82 ? '#f8fafc' : r > 64 ? '#60a5fa' : r > 46 ? '#f87171' : r > 28 ? '#fde047' : '#ef4444';
+          ctx.fill();
+        }
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(54, ay); ctx.lineTo(390, ay); ctx.stroke();
+        emoji('🏹', 46, ay, 36);
+        for (const a of arrows){
+          const x = 70 + Math.min(1, a.t / 0.35) * 310;
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(x - 24, a.y); ctx.lineTo(x, a.y); ctx.stroke();
+        }
+        txt('第 ' + Math.min(5, shots + 1) + ' / 5 支', 16, 24, 14, COL.muted, 'left');
+      });
+    }
+  });
+
+  // 42. 守城
+  add({
+    id:'defense', name:'守城', icon:'🏰', desc:'30 秒内点击靠近城门的敌人，别让它们冲进来。',
+    hint:'点击 / 触摸敌人消灭它', unit:'个', scoreLabel:'击败',
+    start(api){
+      let enemies = [], spawn = 0.4, score = 0, lives = 3, time = 30, over = false;
+      api.onPointer({ down:(x, y) => {
+        if (over) return;
+        for (let i = enemies.length - 1; i >= 0; i--){
+          if (dist(x, y, enemies[i].x, enemies[i].y) <= 28){
+            enemies.splice(i, 1); score++; api.setScore(score, '击败'); return;
+          }
+        }
+      }});
+      api.setScore(0, '击败');
+      api.loop(dt => {
+        if (over) return;
+        time -= dt;
+        if (time <= 0){ time = 0; over = true; api.finish('🎉 守城成功！', '击败 ' + score + ' 个敌人', score); return; }
+        spawn -= dt;
+        if (spawn <= 0){
+          enemies.push({ x: rndf(40, W - 40), y: -30, v: rndf(45, 75) + (30 - time) * 1.2 });
+          spawn = rndf(0.55, 0.95);
+        }
+        for (const e of enemies){
+          e.y += e.v * dt;
+          if (e.y > 410){
+            e.dead = true; lives--;
+            if (lives <= 0){
+              over = true;
+              api.finish('💥 城门失守', '击败了 ' + score + ' 个敌人', score);
+              return;
+            }
+          }
+        }
+        enemies = enemies.filter(e => !e.dead);
+        bg();
+        fillRR(0, 420, W, 60, 0, '#1a2746');
+        emoji('🏰', W/2, 450, 40);
+        for (const e of enemies) emoji('👾', e.x, e.y, 34);
+        txt('⏱ ' + Math.ceil(time) + 's', 14, 22, 14, COL.muted, 'left');
+        txt('❤️'.repeat(Math.max(0, lives)), 14, 48, 16, '#f87171', 'left');
+      });
+    }
+  });
+
+  // 43. 找规律
+  add({
+    id:'pattern', name:'找规律', icon:'🔍', desc:'看数字规律，选出问号处应该填什么，共 10 题。',
+    hint:'点击正确答案', unit:'分', scoreLabel:'得分',
+    start(api){
+      let score = 0, qNo = 0, ans = 0, opts = [], seq = [], over = false;
+      const BOXES = [{x:35,y:245,w:190,h:90},{x:255,y:245,w:190,h:90},{x:35,y:355,w:190,h:90},{x:255,y:355,w:190,h:90}];
+      function gen(){
+        const start = 1 + rnd(12), step = 1 + rnd(6);
+        seq = [start, start + step, start + 2*step, start + 3*step, start + 4*step];
+        ans = seq[4]; opts = [ans];
+        while (opts.length < 4){
+          const d = ans + (rnd(2) ? 1 : -1) * (1 + rnd(step * 3));
+          if (d > 0 && !opts.includes(d)) opts.push(d);
+        }
+        for (let i = opts.length - 1; i > 0; i--){ const j = rnd(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+      }
+      gen();
+      api.onPointer({ down:(x, y) => {
+        if (over) return;
+        for (let i = 0; i < 4; i++){
+          const b = BOXES[i];
+          if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){
+            if (opts[i] === ans) score++;
+            qNo++;
+            api.setScore(score, '得分');
+            if (qNo >= 10){
+              over = true;
+              api.finish('🔍 找规律结束', '答对了 ' + score + ' / 10 题', score);
+            } else gen();
+            return;
+          }
+        }
+      }});
+      api.setScore(0, '得分');
+      api.loop(() => {
+        bg();
+        txt('第 ' + Math.min(10, qNo + 1) + ' / 10 题', W/2, 46, 18, COL.muted);
+        txt(seq.slice(0, 4).join('  ,  ') + '  ,  ?', W/2, 140, 34, COL.text, null, 800);
+        for (let i = 0; i < 4; i++){
+          const b = BOXES[i];
+          fillRR(b.x, b.y, b.w, b.h, 14, '#1a2746');
+          fillRR(b.x + 4, b.y + 4, b.w - 8, b.h - 8, 10, '#223355');
+          txt(opts[i], b.x + b.w/2, b.y + b.h/2, 30, COL.text);
+        }
+      });
+    }
+  });
+
+  // 44. 赛车躲避
+  add({
+    id:'racing', name:'赛车躲避', icon:'🏎️', desc:'左右变道躲避迎面而来的车，跑得越远越好。',
+    hint:'← → / A D / 点击左右半屏变道', pad:'lr', unit:'米', scoreLabel:'距离',
+    start(api){
+      const lanes = [120, 240, 360];
+      let lane = 1, cars = [], spawn = 0.4, dist = 0, speed = 240, over = false;
+      api.onKey((code, down) => {
+        if (!down) return;
+        if (code === 'ArrowLeft' || code === 'KeyA') lane = clamp(lane - 1, 0, 2);
+        if (code === 'ArrowRight' || code === 'KeyD') lane = clamp(lane + 1, 0, 2);
+      });
+      api.onPointer({ down:(x) => { lane = clamp(x < W/2 ? lane - 1 : lane + 1, 0, 2); } });
+      api.setScore(0, '距离');
+      api.loop(dt => {
+        if (over) return;
+        speed += dt * 4; dist += speed * dt;
+        spawn -= dt;
+        if (spawn <= 0){
+          cars.push({ lane: rnd(3), y: -70, v: speed * 0.85 + rndf(20, 60) });
+          spawn = rndf(0.6, 1.05) * Math.max(0.6, 240 / speed);
+        }
+        for (const c of cars){
+          c.y += c.v * dt;
+          if (c.y > 340 && c.lane === lane){
+            over = true;
+            api.finish('💥 撞车了！', '跑了 ' + Math.floor(dist / 10) + ' 米', Math.floor(dist / 10));
+            return;
+          }
+        }
+        cars = cars.filter(c => c.y < H + 80);
+        api.setScore(Math.floor(dist / 10), '距离');
+        bg();
+        ctx.fillStyle = '#1b2438'; ctx.fillRect(80, 0, 320, H);
+        ctx.fillStyle = '#0d1324'; ctx.fillRect(0, 0, 80, H); ctx.fillRect(400, 0, 80, H);
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([22, 24]);
+        ctx.beginPath(); ctx.moveTo(160, 0); ctx.lineTo(160, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(320, 0); ctx.lineTo(320, H); ctx.stroke();
+        ctx.setLineDash([]);
+        for (const c of cars) emoji('🚙', lanes[c.lane], c.y, 44);
+        emoji('🏎️', lanes[lane], 400, 46);
+        txt('距离 ' + Math.floor(dist / 10) + 'm', W/2, 24, 14, COL.muted);
+      });
+    }
+  });
+
+  // 45. 猜大小
+  add({
+    id:'dice', name:'猜大小', icon:'🎲', desc:'两颗骰子，8 次机会猜大（8～12）或小（2～6）。',
+    hint:'点「押大」或「押小」', unit:'分', scoreLabel:'得分',
+    start(api){
+      let score = 0, rounds = 0, d1 = 1, d2 = 1, last = '押大还是押小？', over = false;
+      const FACE = ['','⚀','⚁','⚂','⚃','⚄','⚅'];
+      function guess(big){
+        if (over || rounds >= 8) return;
+        d1 = 1 + rnd(6); d2 = 1 + rnd(6);
+        const sum = d1 + d2;
+        const win = (big && sum >= 8) || (!big && sum <= 6);
+        if (win) score++;
+        rounds++;
+        last = '掷出 ' + sum + ' 点 · ' + (sum === 7 ? '7 点庄家赢' : (win ? '你猜对了！' : '你猜错了…'));
+        api.setScore(score, '得分');
+        if (rounds >= 8){ over = true; api.finish('🎲 猜大小结束', '猜对了 ' + score + ' / 8 次', score); }
+      }
+      api.addButton('押大（8～12）', () => guess(true));
+      api.addButton('押小（2～6）', () => guess(false));
+      api.setScore(0, '得分');
+      api.loop(() => {
+        bg();
+        emoji(FACE[d1], 170, 190, 100);
+        emoji(FACE[d2], 310, 190, 100);
+        txt(last, W/2, 300, 20, COL.yellow);
+        txt('第 ' + Math.min(8, rounds + 1) + ' / 8 次', W/2, 360, 16, COL.muted);
+        txt('大：8～12    小：2～6    7 点算庄赢', W/2, 410, 14, COL.muted);
+      });
+    }
+  });
+
+  // 46. 夹娃娃
+  add({
+    id:'claw', name:'夹娃娃', icon:'🧸', desc:'看准娃娃再下爪，5 次机会能夹到几只？',
+    hint:'点击 / 空格下爪', unit:'只', scoreLabel:'抓到',
+    start(api){
+      const plush = ['🧸','🐰','🐱','🐶'];
+      let clawX = 100, dir = 1, tries = 5, caught = 0, dropT = 0, dropOk = false, dropTarget = -1, over = false, last = '';
+      function drop(){
+        if (over || tries <= 0 || dropT > 0) return;
+        dropT = 0.7;
+        dropTarget = -1;
+        for (let i = 0; i < plush.length; i++){
+          if (plush[i] && Math.abs(clawX - (80 + i * 105)) < 32){ dropTarget = i; break; }
+        }
+        dropOk = dropTarget >= 0;
+        tries--;
+      }
+      api.onPointer({ down:drop });
+      api.onKey((code, down) => { if (down && code === 'Space') drop(); });
+      api.setScore(0, '抓到');
+      api.loop(dt => {
+        if (over) return;
+        if (dropT > 0){
+          dropT -= dt;
+          if (dropT <= 0){
+            if (dropOk && dropTarget >= 0){
+              plush[dropTarget] = ''; caught++; last = '🧸 抓到了！';
+              api.setScore(caught, '抓到');
+            } else last = '爪子空了…';
+            if (tries <= 0){
+              over = true;
+              api.finish('🧸 夹娃娃结束', '抓到了 ' + caught + ' 只', caught);
+              return;
+            }
+          }
+        } else {
+          clawX += dir * 180 * dt;
+          if (clawX > 420){ clawX = 420; dir = -1; }
+          if (clawX < 60){ clawX = 60; dir = 1; }
+        }
+        bg();
+        fillRR(40, 330, 400, 80, 18, '#1a2746');
+        for (let i = 0; i < plush.length; i++){
+          if (plush[i]) emoji(plush[i], 80 + i * 105, 300, 46);
+        }
+        const clawY = dropT > 0 ? 120 + (0.7 - dropT) / 0.7 * 180 : 120;
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(clawX, 0); ctx.lineTo(clawX, clawY); ctx.stroke();
+        emoji('🦾', clawX, clawY + 12, 36);
+        txt('剩余 ' + tries + ' 次', 14, 24, 14, COL.muted, 'left');
+        txt(last, W/2, 440, 18, COL.yellow);
+      });
+    }
+  });
+
+  // 47. 敲钉子
+  add({
+    id:'nail', name:'敲钉子', icon:'🔨', desc:'力度条到绿色区域时点击，10 锤内敲进 5 根钉子。',
+    hint:'点击 / 空格敲钉子', unit:'根', scoreLabel:'敲进',
+    start(api){
+      let marker = 0.5, dir = 1, hits = 0, swings = 0, nails = [0,0,0,0,0], last = '看准绿色区域再敲！', over = false, flash = 0;
+      function swing(){
+        if (over) return;
+        swings++;
+        if (Math.abs(marker - 0.5) <= 0.12){
+          if (hits < 5){ nails[hits] = 1; hits++; }
+          last = '🔨 命中！'; flash = 0.2;
+        } else { last = '敲偏了…'; flash = -0.2; }
+        api.setScore(hits, '敲进');
+        if (hits >= 5 || swings >= 10){
+          over = true;
+          api.finish(hits >= 5 ? '🎉 钉子全敲进去了！' : '🔨 锤子用完了', '敲进 ' + hits + ' / 5 根', hits);
+        }
+      }
+      api.onPointer({ down:swing });
+      api.onKey((code, down) => { if (down && code === 'Space') swing(); });
+      api.setScore(0, '敲进');
+      api.loop(dt => {
+        if (over) return;
+        marker += dir * 1.4 * dt;
+        if (marker > 1){ marker = 1; dir = -1; }
+        if (marker < 0){ marker = 0; dir = 1; }
+        if (flash > 0) flash -= dt; else if (flash < 0) flash += dt;
+        bg();
+        for (let i = 0; i < 5; i++) txt(nails[i] ? '✅' : '🔩', 90 + i * 75, 160, 34);
+        fillRR(60, 270, 360, 32, 16, '#1a2746');
+        fillRR(60, 270, 360, 32, 16, '#1e2a44');
+        fillRR(60 + 360 * 0.38, 266, 360 * 0.24, 40, 8, 'rgba(52,211,153,.85)');
+        const mx = 60 + marker * 360;
+        fillRR(mx - 4, 258, 8, 56, 4, '#fff');
+        emoji('🔨', mx, 210, 42);
+        txt(last, W/2, 350, 20, COL.yellow);
+        txt('第 ' + swings + ' / 10 锤', W/2, 400, 16, COL.muted);
+      });
+    }
+  });
+
+  // 48. 弹珠台
+  add({
+    id:'plinko', name:'弹珠台', icon:'🔮', desc:'10 颗弹珠掉进不同分数的格子，总分越高越好。',
+    hint:'点击 / 空格放一颗弹珠', unit:'分', scoreLabel:'得分',
+    start(api){
+      const pegs = [];
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++){
+        pegs.push({ x: 75 + c * 65 + (r % 2 ? 32 : 0), y: 110 + r * 52 });
+      }
+      const MULT = [1, 2, 5, 10, 5, 2, 1];
+      let balls = [], drops = 10, score = 0, cooldown = 0, over = false;
+      function drop(){
+        if (over || drops <= 0 || cooldown > 0) return;
+        drops--; cooldown = 0.16;
+        balls.push({ x: W/2 + rndf(-35, 35), y: 36, vx: rndf(-30, 30), vy: 80, r: 9 });
+      }
+      api.onPointer({ down:drop });
+      api.onKey((code, down) => { if (down && code === 'Space') drop(); });
+      api.setScore(0, '得分');
+      api.loop(dt => {
+        if (over) return;
+        cooldown -= dt;
+        for (const b of balls){
+          b.vy += 480 * dt;
+          b.x += b.vx * dt; b.y += b.vy * dt;
+          for (const p of pegs){
+            const d = dist(b.x, b.y, p.x, p.y);
+            if (d < 20){
+              const nx = (b.x - p.x) / (d || 1), ny = (b.y - p.y) / (d || 1);
+              b.x = p.x + nx * 20; b.y = p.y + ny * 20;
+              b.vy = Math.abs(b.vy) * 0.62 + 20;
+              b.vx += nx * 110 + rndf(-35, 35);
+            }
+          }
+          if (b.y > 422){
+            b.dead = true;
+            const idx = clamp(Math.floor(b.x / (W / 7)), 0, 6);
+            score += MULT[idx];
+            api.setScore(score, '得分');
+          }
+        }
+        balls = balls.filter(b => !b.dead && b.y < H + 30);
+        if (drops <= 0 && !balls.length){
+          over = true;
+          api.finish('🔮 弹珠结束', '总分 ' + score, score);
+          return;
+        }
+        bg();
+        for (let i = 0; i < 7; i++){
+          const x = i * (W / 7);
+          ctx.fillStyle = MULT[i] >= 5 ? 'rgba(251,191,36,.25)' : 'rgba(91,140,255,.16)';
+          ctx.fillRect(x + 3, 400, W / 7 - 6, 80);
+          txt(MULT[i], x + W / 14, 440, 20, COL.text);
+        }
+        for (const p of pegs){
+          ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7);
+          ctx.fillStyle = '#94a3b8'; ctx.fill();
+        }
+        for (const b of balls) emoji('🔮', b.x, b.y, 20);
+        txt('剩余 ' + drops + ' 颗', 14, 24, 14, COL.muted, 'left');
+      });
+    }
+  });
+
+  // 49. 叠高塔
+  add({
+    id:'stacking', name:'叠高塔', icon:'🏗️', desc:'看准位置放下方块，叠得越高越好。',
+    hint:'点击 / 空格放下方块', unit:'层', scoreLabel:'高度',
+    start(api){
+      const colors = ['#5b8cff','#22d3ee','#34d399','#fbbf24','#f472b6','#a78bfa'];
+      let blocks = [{ x: 120, y: 420, w: 240, h: 32, c: colors[0] }];
+      let curX = 40, dir = 1, speed = 150, score = 0, over = false;
+      function drop(){
+        if (over) return;
+        const last = blocks[blocks.length - 1];
+        const left = Math.max(curX, last.x), right = Math.min(curX + last.w, last.x + last.w);
+        const overlap = Math.max(0, right - left);
+        if (overlap <= 2){
+          over = true;
+          api.finish('💥 塔倒了！', '叠到了 ' + score + ' 层', score);
+          return;
+        }
+        let ny = last.y - 30;
+        if (ny < 55){
+          blocks.forEach(b => { b.y += 160; });
+          ny += 160;
+        }
+        blocks.push({ x: left, y: ny, w: overlap, h: 30, c: colors[blocks.length % colors.length] });
+        blocks.forEach(b => { b.w = Math.min(b.w, overlap); });
+        blocks[blocks.length - 1].w = overlap;
+        score = blocks.length - 1;
+        api.setScore(score, '高度');
+        curX = -overlap; speed += 8;
+      }
+      api.onPointer({ down:drop });
+      api.onKey((code, down) => { if (down && code === 'Space') drop(); });
+      api.setScore(0, '高度');
+      api.loop(dt => {
+        if (over) return;
+        const w = blocks[blocks.length - 1].w;
+        curX += dir * speed * dt;
+        if (curX + w > W){ curX = W - w; dir = -1; }
+        if (curX < 0){ curX = 0; dir = 1; }
+        bg();
+        for (let i = blocks.length - 1; i >= 0; i--){
+          const b = blocks[i];
+          fillRR(b.x, b.y, b.w, b.h, 5, b.c);
+          fillRR(b.x + 3, b.y + 3, b.w - 6, 5, 2, 'rgba(255,255,255,.22)');
+        }
+        const top = blocks[blocks.length - 1];
+        fillRR(curX, top.y - 34, top.w, 30, 5, colors[blocks.length % colors.length]);
+        txt('层数 ' + score, W/2, 24, 16, COL.muted);
+      });
+    }
+  });
+
+  // 50. 坦克大战
+  add({
+    id:'tank', name:'坦克大战', icon:'🚀', desc:'左右移动坦克，消灭冲下来的敌人，守住基地。',
+    hint:'← → 移动 · 空格 / ↑ / 点击开火', pad:'lr', unit:'辆', scoreLabel:'击毁',
+    start(api){
+      let px = W/2, bullets = [], enemies = [], lives = 3, score = 0, spawn = 0.3, time = 0, cool = 0, over = false;
+      const keys = {};
+      function fire(){
+        if (over || cool > 0) return;
+        cool = 0.22; bullets.push({ x: px, y: 392, vy: -380 });
+      }
+      api.onKey((code, down) => {
+        keys[code] = down;
+        if (down && (code === 'Space' || code === 'ArrowUp')) fire();
+      });
+      api.onPointer({ down:fire });
+      api.setScore(0, '击毁');
+      api.loop(dt => {
+        if (over) return;
+        time += dt; cool -= dt;
+        if (keys.ArrowLeft || keys.KeyA) px -= 280 * dt;
+        if (keys.ArrowRight || keys.KeyD) px += 280 * dt;
+        px = clamp(px, 30, W - 30);
+        spawn -= dt;
+        if (spawn <= 0){
+          enemies.push({ x: rndf(36, W - 36), y: -30, vy: rndf(42, 70) + time });
+          spawn = rndf(0.55, 0.95);
+        }
+        for (const b of bullets) b.y += b.vy * dt;
+        bullets = bullets.filter(b => b.y > -20);
+        for (const e of enemies){
+          e.y += e.vy * dt;
+          if (e.y > 400){ e.dead = true; lives--; }
+        }
+        for (const b of bullets){
+          for (const e of enemies){
+            if (!e.dead && !b.dead && dist(b.x, b.y, e.x, e.y) < 25){
+              b.dead = true; e.dead = true; score++; api.setScore(score, '击毁');
+            }
+          }
+        }
+        bullets = bullets.filter(b => !b.dead);
+        enemies = enemies.filter(e => !e.dead);
+        if (lives <= 0){
+          over = true; api.finish('💥 基地失守', '击毁 ' + score + ' 辆', score); return;
+        }
+        if (time >= 35 || score >= 15){
+          over = true; api.finish('🎉 守住了！', '击毁 ' + score + ' 辆敌军坦克', score); return;
+        }
+        bg();
+        ctx.fillStyle = '#131c33'; ctx.fillRect(0, 0, W, H);
+        for (const e of enemies) emoji('🚙', e.x, e.y, 32);
+        for (const b of bullets) fillRR(b.x - 2, b.y - 8, 4, 14, 2, '#fde047');
+        fillRR(px - 22, 400, 44, 28, 7, '#34d399');
+        fillRR(px - 4, 370, 8, 34, 3, '#e2e8f0');
+        txt('❤️'.repeat(Math.max(0, lives)), 14, 24, 15, '#f87171', 'left');
+        txt('⏱ ' + Math.max(0, Math.ceil(35 - time)) + 's', W - 54, 24, 14, COL.muted, 'right');
+      });
     }
   });
 
