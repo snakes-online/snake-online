@@ -56,7 +56,7 @@
       notInGame: '現在不在對局裡', notInRoom: '現在沒在房間裡', unknownAct: '不認識這個動作：{m}', noCampaignAssist: '闖關模式不能用副駕，經典單人局裡才有效。', langSwitched: '介面語言已切換為 {name}。', actMusicOn: '🎵 音樂已開。', actMusicOff: '🔇 音樂已關。', noMusic: '這一頁沒有背景音樂。'
     },
     en: {
-      title: '🤖 Xiao She · AI coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
+      title: '🤖 Little Snake · AI Coach', ph: 'Ask anything, e.g. "why do I keep biting myself?"', send: 'Send',
       stats: 'My stats', review: 'Review last game', tips: 'Teach me spacing', clear: 'Clear',
       cp: 'Co-pilot (solo only)', cpTip: 'When on, it takes the wheel for a fatal step', tipAsk: 'What are the three best movement rules to avoid dying in this snake game? Keep it short.',
       guest: 'Works as a guest — history stays on this guest account; register to carry it across devices',
@@ -72,7 +72,7 @@
       rowSolo: 'Solo · {d}', rowOnline: 'Online', rowPts: '{n} pts',
       dEasy: 'Easy', dNormal: 'Normal', dHard: 'Hard', dNightmare: 'Nightmare',
       deadWall: 'hit the wall', deadSelf: 'bit itself', deadOther: 'crashed into a snake',
-      name: 'Xiao She', noSoloEntry: 'this page has no solo entry', noSoloEngine: 'no local solo engine on this page',
+      name: 'Little Snake', noSoloEntry: 'this page has no solo entry', noSoloEngine: 'no local solo engine on this page',
       notInGame: 'not in a game right now', notInRoom: 'not in a room right now', unknownAct: 'unknown action: {m}', noCampaignAssist: 'Co-pilot is not available in Campaign — it only works in classic Solo.', langSwitched: 'Interface language switched to {name}.', actMusicOn: '🎵 Music on.', actMusicOff: '🔇 Music off.', noMusic: 'There is no background music on this page.'
     },
     ja: {
@@ -540,11 +540,26 @@
     syncBest();          // 面板一开就对一次最高分
     syncEgg();           // 彩蛋状态跟着账号走
   }
+  function aiHashWanted() {
+    return String(location.hash || '').toLowerCase() === '#ai-snake';
+  }
+  function clearAiHash() {
+    if (!aiHashWanted()) return;
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+  }
+  function openFromAiHash() {
+    if (!aiHashWanted() || !panel.classList.contains('hidden')) return;
+    try { if (typeof currentPanel !== 'undefined' && currentPanel === 'auth') return; } catch (e) {}
+    openPanel();
+    try { $('aiInput').focus(); } catch (e) {}
+  }
   fab.addEventListener('click', () => {
     if (panel.classList.contains('hidden')) openPanel();
-    else panel.classList.add('hidden');
+    else { panel.classList.add('hidden'); clearAiHash(); }
   });
-  $('aiClose').addEventListener('click', () => panel.classList.add('hidden'));
+  $('aiClose').addEventListener('click', () => { panel.classList.add('hidden'); clearAiHash(); });
+  window.addEventListener('hashchange', () => { if (aiHashWanted()) openFromAiHash(); });
+  if (aiHashWanted()) { setTimeout(openFromAiHash, 0); setInterval(openFromAiHash, 400); }
 
   // —— 副驾开关：只在离线单人局有意义 ——
   function soloOn() {

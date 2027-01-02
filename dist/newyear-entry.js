@@ -24,11 +24,24 @@
     return s;
   }
 
+  function updateAnnual(now, tz) {
+    var els = document.querySelectorAll('[data-annual-entry]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var deadlineYear = parseInt(el.getAttribute('data-annual-entry'), 10) || 2027;
+      var deadline = window.SnakeTime.newYearTs(deadlineYear, tz);
+      if (now.getTime() < deadline) el.removeAttribute('hidden');
+      else el.setAttribute('hidden', '');
+    }
+  }
+
   function update() {
     if (!window.SnakeTime) return;
     var lang = '';
     try { lang = (typeof window.getLang === 'function') ? window.getLang() : (document.documentElement.lang || ''); } catch (e) {}
-    var info = window.SnakeTime.newYearInfo(new Date(), lang);
+    var now = new Date();
+    var info = window.SnakeTime.newYearInfo(now, lang);
+    updateAnnual(now, info.tz);
     var els = document.querySelectorAll('[data-newyear-entry]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i];

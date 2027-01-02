@@ -58,7 +58,8 @@
     // 静态托管（GitHub Pages）没有服务器重写，/play/xxx 这种地址刷新会 404，
     // 这种模式下只切界面、不改地址栏
     if (global.SNAKE_STATIC) return;
-    var url = pathOf(p) + location.search;
+    var keepHash = String(location.hash || '').toLowerCase() === '#ai-snake' ? '#ai-snake' : '';
+    var url = pathOf(p) + location.search + keepHash;
     try {
       if (replace) history.replaceState({ snake: 1 }, '', url);
       else history.pushState({ snake: 1 }, '', url);
@@ -96,7 +97,7 @@
       // 私聊统一使用 dm+<用户名> 前缀；旧地址里的裸用户名仍然兼容
       else if (h.indexOf('dm+') === 0) dm = h.slice(3) || null;
       // 这些 hash 是面板自己的锚点，不是用户名，别当成私聊目标
-      else if (h !== 'solo' && h !== 'store' && h !== 'shop' && h !== 'settings') dm = h;
+      else if (h !== 'solo' && h !== 'store' && h !== 'shop' && h !== 'settings' && h !== 'ai-snake') dm = h;
     }
     return { view: view, room: room, dm: dm, group: group };
   }

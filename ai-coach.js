@@ -113,11 +113,11 @@ module.exports = function createAiCoach(ctx) {
   // 界面语言 -> 回复语言：面板是英文界面就别说中文，免得一句话两种语言
   function langRule(lang) {
     const l = String(lang || 'zh');
-    if (l.indexOf('zh-TW') === 0 || l.indexOf('zh-HK') === 0) return { say: '繁體中文（台灣用語）', dir: '上下左右或箭頭' };
-    if (l.indexOf('zh') === 0) return { say: '简体中文', dir: '上下左右或箭头' };
-    if (l.indexOf('ja') === 0) return { say: '日本語', dir: '上下左右' };
-    if (l.indexOf('ko') === 0) return { say: '한국어', dir: '상하좌우' };
-    return { say: 'English', dir: 'up / down / left / right （或箭头 ↑↓←→）' };
+    if (l.indexOf('zh-TW') === 0 || l.indexOf('zh-HK') === 0) return { say: '繁體中文（台灣用語）', dir: '上下左右或箭頭', name: '小蛇' };
+    if (l.indexOf('zh') === 0) return { say: '简体中文', dir: '上下左右或箭头', name: '小蛇' };
+    if (l.indexOf('ja') === 0) return { say: '日本語', dir: '上下左右', name: '小蛇' };
+    if (l.indexOf('ko') === 0) return { say: '한국어', dir: '상하좌우', name: '꼬마 뱀' };
+    return { say: 'English', dir: 'up / down / left / right （或箭头 ↑↓←→）', name: 'Little Snake' };
   }
 
   function systemPrompt(user, lang) {
@@ -136,7 +136,7 @@ module.exports = function createAiCoach(ctx) {
         }).join(' ')
       : '';
     return [
-      '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫小蛇，说话简短、口语化，全程只用' + R.say + '。',
+      '你是「多人联机贪吃蛇」游戏里的陪玩 AI，名字叫' + R.name + '，说话简短、口语化，全程只用' + R.say + '。',
       '硬性要求：一整段回复只能用一种语言，不要中英夹杂、不要出现变量名或代码符号；方向一律用「' + R.dir + '」。',
       '单人局里只有一个机器人对手「派派」，它也会算路、也会撞到你；别称它为真人玩家。',
       '',
