@@ -2857,28 +2857,151 @@
     hint:'点「转一次」或点击画面', unit:'分', scoreLabel:'得分',
     start(api){
       const SYMS = ['🍒','🔔','⭐','💎','🍋','7️⃣'];
-      let reels = [0, 1, 2], spins = 10, score = 0, last = '试试手气！', over = false;
-      function spin(){
-        if (over || spins <= 0) return;
-        reels = [rnd(SYMS.length), rnd(SYMS.length), rnd(SYMS.length)];
-        spins--;
-        if (reels[0] === reels[1] && reels[1] === reels[2]){ score += 50; last = '💎 三个一样！+50'; }
-        else if (reels[0] === reels[1] || reels[1] === reels[2] || reels[0] === reels[2]){ score += 10; last = '两个一样 +10'; }
-        else last = '没中…';
-        api.setScore(score, '得分');
-        if (spins <= 0){ over = true; api.finish('🎰 游戏结束', '最终得分 ' + score, score); }
+      const N = SYMS.length;
+      let pos = [0, 1, 2], startPos = [0, 0, 0], targetPos = [0, 0, 0];
+      let durs = [0.9, 1.2, 1.5], stopped = [false, false, false], land = [0, 0, 0];
+      let finalIdx = [0, 0, 0];
+      let spins = 10, score = 0, last = '试试手气！', over = false;
+      let spinning = false, spinT = 0, finishT = 0, flashT = 0, winKind = '', t = 0;
+      let particles = [];
+      let spinBtn = null;
+
+      function updateBtn(){
+        if (!spinBtn) return;
+        spinBtn.disabled = spinning || finishT > 0 || over;
+        spinBtn.textContent = (spinning || finishT > 0) ? '🎰 转动中…' : '🎰 转一次';
       }
-      api.addButton('🎰 转一次', spin);
+      function burst(kind){
+        const count = kind === 'triple' ? 48 : 22;
+        for (let i = 0; i < count; i++){
+          const a = rndf(0, Math.PI * 2), sp = rndf(80, 320);
+          particles.push({
+            x: W/2 + rndf(-60, 60), y: 226 + rndf(-20, 20),
+            vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80,
+            r: rndf(2, 5), life: rndf(0.5, 1.1), max: 1.1,
+            c: ['#fbbf24','#22d3ee','#f472b6','#34d399','#fff'][rnd(5)]
+          });
+        }
+      }
+      function evaluate(){
+        const triple = finalIdx[0] === finalIdx[1] && finalIdx[1] === finalIdx[2];
+        const pair = !triple && (finalIdx[0] === finalIdx[1] || finalIdx[1] === finalIdx[2] || finalIdx[0] === finalIdx[2]);
+        if (triple){ score += 50; last = '💎 三个一样！+50'; winKind = 'triple'; flashT = 1.25; burst('triple'); }
+        else if (pair){ score += 10; last = '两个一样 +10'; winKind = 'pair'; flashT = 0.85; burst('pair'); }
+        else { last = '没中…'; winKind = ''; flashT = 0; }
+        api.setScore(score, '得分');
+        if (spins <= 0) finishT = 0.95;
+        updateBtn();
+      }
+      function spin(){
+        if (over || spinning || finishT > 0 || spins <= 0) return;
+        spinning = true; spinT = 0; flashT = 0; winKind = ''; particles = [];
+        last = '🎰 转动中…';
+        spins--;
+        finalIdx = [rnd(N), rnd(N), rnd(N)];
+        for (let i = 0; i < 3; i++){
+          startPos[i] = Math.round(pos[i]);
+          const delta = ((finalIdx[i] - startPos[i]) % N + N) % N;
+          targetPos[i] = startPos[i] + N * 10 + delta;
+          durs[i] = 0.85 + i * 0.32 + rndf(0, 0.1);
+          stopped[i] = false; land[i] = 0;
+        }
+        updateBtn();
+      }
+      spinBtn = api.addButton('🎰 转一次', spin);
       api.onPointer({ down:spin });
       api.setScore(0, '得分');
-      api.loop(() => {
-        bg();
-        fillRR(50, 150, 380, 150, 20, '#1a2746');
-        for (let i = 0; i < 3; i++){
-          fillRR(72 + i * 120, 170, 104, 110, 14, '#0b1020');
-          emoji(SYMS[reels[i]], 124 + i * 120, 226, 48);
+
+      api.loop(dt => {
+        t += dt;
+        if (spinning){
+          spinT += dt;
+          for (let i = 0; i < 3; i++){
+            const p = Math.min(1, spinT / durs[i]);
+            const e = 1 - Math.pow(1 - p, 4);
+            pos[i] = startPos[i] + (targetPos[i] - startPos[i]) * e;
+            if (p >= 1 && !stopped[i]){
+              stopped[i] = true; pos[i] = targetPos[i]; land[i] = 0.35;
+            }
+          }
+          if (spinT >= durs[2]){
+            spinning = false;
+            pos = targetPos.slice();
+            evaluate();
+          }
         }
-        txt(last, W/2, 350, 20, COL.yellow);
+        for (let i = 0; i < 3; i++) if (land[i] > 0) land[i] = Math.max(0, land[i] - dt);
+        if (flashT > 0) flashT = Math.max(0, flashT - dt);
+        if (finishT > 0){
+          finishT -= dt;
+          if (finishT <= 0){
+            finishT = 0; over = true;
+            api.finish('🎰 游戏结束', '最终得分 ' + score, score);
+            return;
+          }
+        }
+        for (const p of particles){
+          p.life -= dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        }
+        particles = particles.filter(p => p.life > 0);
+
+        bg();
+        // 整体中奖抖动
+        const shake = flashT > 0 && winKind ? Math.sin(flashT * 70) * 3 * Math.min(1, flashT * 3) : 0;
+        ctx.save();
+        ctx.translate(shake, 0);
+
+        // 顶部跑马灯
+        for (let i = 0; i < 12; i++){
+          const on = (Math.floor(t * 5) + i) % 3 === 0;
+          ctx.beginPath(); ctx.arc(78 + i * 30, 132, 3.2, 0, 7);
+          ctx.fillStyle = on ? '#fde047' : '#334155'; ctx.fill();
+        }
+        fillRR(50, 150, 380, 150, 20, '#1a2746');
+        ctx.strokeStyle = flashT > 0 ? (winKind === 'triple' ? 'rgba(251,191,36,.9)' : 'rgba(34,211,238,.85)') : 'rgba(45,58,94,.8)';
+        ctx.lineWidth = flashT > 0 ? 3 : 1.5;
+        rr(50, 150, 380, 150, 20); ctx.stroke();
+
+        for (let i = 0; i < 3; i++){
+          const x = 72 + i * 120, y = 170, w = 104, h = 110;
+          fillRR(x, y, w, h, 14, '#0b1020');
+          ctx.save();
+          rr(x + 2, y + 2, w - 4, h - 4, 12); ctx.clip();
+          const cur = pos[i], base = Math.floor(cur), frac = cur - base;
+          const bounce = land[i] > 0 ? Math.sin((0.35 - land[i]) * 55) * 4 * (land[i] / 0.35) : 0;
+          for (let k = -2; k <= 2; k++){
+            const idx = ((base + k) % N + N) % N;
+            const cy = y + h / 2 + bounce + (k - frac) * 86;
+            ctx.globalAlpha = Math.max(0, 1 - Math.abs(k - frac) * 0.3);
+            emoji(SYMS[idx], x + w / 2, cy, 48);
+          }
+          ctx.globalAlpha = 1;
+          ctx.restore();
+          if (flashT > 0 && winKind){
+            const pulse = 0.5 + 0.5 * Math.sin(flashT * 24);
+            ctx.strokeStyle = winKind === 'triple'
+              ? 'rgba(251,191,36,' + (0.45 + pulse * 0.5) + ')'
+              : 'rgba(34,211,238,' + (0.4 + pulse * 0.45) + ')';
+            ctx.lineWidth = 3;
+            rr(x + 2, y + 2, w - 4, h - 4, 12); ctx.stroke();
+          }
+        }
+        for (const p of particles){
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.5));
+          ctx.fillStyle = p.c;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        if (flashT > 0 && winKind){
+          const pulse = 1 + Math.sin(flashT * 26) * 0.05;
+          ctx.save(); ctx.translate(W/2, 350); ctx.scale(pulse, pulse);
+          txt(last, 0, 0, 21, winKind === 'triple' ? '#fde047' : COL.cyan);
+          ctx.restore();
+        } else {
+          txt(last, W/2, 350, 20, COL.yellow);
+        }
         txt('剩余 ' + spins + ' 次', W/2, 400, 16, COL.muted);
       });
     }
