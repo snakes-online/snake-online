@@ -793,8 +793,8 @@
 
   // 5. 五子棋
   add({
-    id:'gomoku', name:'五子棋', icon:'⚫', desc:'和电脑下五子棋，先连成五子获胜。',
-    hint:'点击棋盘交叉点落子，你执黑棋先行', noBest:true, scoreLabel:'步数',
+    id:'gomoku', name:'五子棋', icon:'⚫', desc:'和 AI 下五子棋，先连成五子获胜。',
+    hint:'点击棋盘交叉点落子，你执黑棋先行 · AI 也会失误', noBest:true, scoreLabel:'步数',
     start(api){
       const N = 15, CELL = 30, M = 15;
       let board = Array.from({length:N}, () => Array(N).fill(0));
@@ -839,16 +839,23 @@
       function aiMove(){
         let best = null, bestScore = -Infinity;
         if (moves === 0){ board[7][7] = 2; last = {r:7,c:7}; return; }
+        const candidates = [];
         for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
           if (board[r][c] || !hasNeighbor(r,c)) continue;
           const atk = shapeScore(r,c,2);
           const def = shapeScore(r,c,1);
           const center = -(Math.abs(r-7) + Math.abs(c-7));
-          const sc = atk * 1.08 + def + center * 0.5 + Math.random() * 2;
+          const sc = atk * 1.08 + def + center * 0.5 + Math.random() * 12;
+          candidates.push({r, c, sc});
           if (sc > bestScore){ bestScore = sc; best = {r,c}; }
         }
+        candidates.sort((a, b) => b.sc - a.sc);
+        // AI 也会失误：偶尔不走最优解，改走次优位置
+        if (candidates.length > 1 && Math.random() < 0.24){
+          best = candidates[1 + rnd(Math.min(5, candidates.length - 1))];
+        }
         if (!best) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!board[r][c]) best = {r,c};
-        if (best){ board[best.r][best.c] = 2; last = best; }
+        if (best){ board[best.r][best.c] = 2; last = {r:best.r,c:best.c}; }
       }
       function draw(){
         ctx.fillStyle = '#c98a4b'; ctx.fillRect(0,0,W,H);
@@ -881,10 +888,10 @@
           ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.stroke();
         }
-        txt('你 ●  vs  电脑 ○', 12, 12, 11, 'rgba(60,30,10,.75)', 'left', 800);
+        txt('你 ●  vs  AI ○', 12, 12, 11, 'rgba(60,30,10,.75)', 'left', 800);
       }
       function endCheck(r,c,p){
-        if (winAt(r,c,p)){ over = true; api.finish(p === 1 ? '🎉 你赢了！' : '😢 电脑赢了', p === 1 ? '黑棋五连！' : '再试一次吧', null); return true; }
+        if (winAt(r,c,p)){ over = true; api.finish(p === 1 ? '🎉 你赢了！' : '😢 AI 赢了', p === 1 ? '黑棋五连！' : '再试一次吧', null); return true; }
         if (board.every(row => row.every(v => v))){ over = true; api.finish('平局', '棋盘下满了。', null); return true; }
         return false;
       }
@@ -1067,8 +1074,8 @@
 
   // 8. 井字棋
   add({
-    id:'tictactoe', name:'井字棋', icon:'⭕', desc:'和电脑对战三连棋，先连成一条线就赢。',
-    hint:'点击空格落子，你执 X 先手', noBest:true, scoreLabel:'步数',
+    id:'tictactoe', name:'井字棋', icon:'⭕', desc:'和 AI 对战三连棋，先连成一条线就赢。',
+    hint:'点击空格落子，你执 X 先手 · AI 会失误', noBest:true, scoreLabel:'步数',
     start(api){
       const M = 45, CELL = 130;
       let b = Array(9).fill(0), over = false, moves = 0, turn = 1;
@@ -1091,12 +1098,19 @@
         }
       }
       function ai(){
-        let best = -Infinity, move = -1;
+        const cand = [];
         for (let i = 0; i < 9; i++) if (!b[i]){
           b[i] = 2; const sc = minimax(b,1,0); b[i] = 0;
-          if (sc > best){ best = sc; move = i; }
+          cand.push({ i, sc });
         }
-        if (move >= 0){ b[move] = 2; moves++; }
+        if (!cand.length) return;
+        cand.sort((x, y) => y.sc - x.sc);
+        let pick = cand[0];
+        // AI 会失误：有概率不走最优解
+        if (cand.length > 1 && Math.random() < 0.35){
+          pick = cand[1 + rnd(cand.length - 1)];
+        }
+        b[pick.i] = 2; moves++;
       }
       function draw(){
         bg();
@@ -1123,7 +1137,7 @@
       }
       function check(){
         const w = win(b);
-        if (w){ over = true; draw(); api.finish(w === 1 ? '🎉 你赢了！' : '😢 电脑赢了', w === 1 ? 'X 三连成功！' : '再试一次吧', null); return true; }
+        if (w){ over = true; draw(); api.finish(w === 1 ? '🎉 你赢了！' : '😢 AI 赢了', w === 1 ? 'X 三连成功！' : '再试一次吧', null); return true; }
         if (full(b)){ over = true; draw(); api.finish('平局', '势均力敌！', null); return true; }
         return false;
       }
@@ -1434,12 +1448,13 @@
 
   // 13. 弹弹球
   add({
-    id:'pong', name:'弹弹球', icon:'🏓', desc:'用挡板把球打回去，先得 7 分获胜。',
-    hint:'↑ ↓ / W S 或上下拖动挡板', pad:'ud', noBest:true, scoreLabel:'比分',
+    id:'pong', name:'弹弹球', icon:'🏓', desc:'和 AI 打乒乓球，先得 7 分获胜。',
+    hint:'↑ ↓ / W S 或上下拖动挡板 · AI 会失误', pad:'ud', noBest:true, scoreLabel:'比分',
     start(api){
       const PW = 12, PH = 84, PX = 24, AX = W - 24 - PW, WIN = 7;
       let py = (H-PH)/2, ay = (H-PH)/2, playerScore = 0, aiScore = 0, over = false;
       let ball = { x:W/2, y:H/2, vx:230, vy:150, r:8 };
+      let aiTarget = (H - PH) / 2, aiThink = 0;
       const keys = {};
       function serve(dir){
         ball.x = W/2; ball.y = H/2;
@@ -1455,11 +1470,25 @@
         if (keys.ArrowUp || keys.KeyW) py -= 380*dt;
         if (keys.ArrowDown || keys.KeyS) py += 380*dt;
         py = clamp(py, 0, H - PH);
-        // AI
-        const target = ball.y - PH/2;
-        const aiSpeed = 250;
-        if (ay < target) ay = Math.min(ay + aiSpeed*dt, target);
-        else if (ay > target) ay = Math.max(ay - aiSpeed*dt, target);
+        // AI：会预判但也会看错，偶尔出现明显失误
+        aiThink -= dt;
+        if (aiThink <= 0){
+          aiThink = rndf(0.12, 0.26);
+          let pred = ball.y;
+          if (ball.vx > 0){
+            const tt = Math.max(0, (AX - ball.x) / Math.max(1, ball.vx));
+            pred = ball.y + ball.vy * tt;
+            const span = H - 2 * ball.r;
+            let yy = ((pred - ball.r) % (2 * span) + 2 * span) % (2 * span);
+            if (yy > span) yy = 2 * span - yy;
+            pred = yy + ball.r;
+          }
+          const miss = Math.random() < 0.28;
+          aiTarget = clamp(pred - PH / 2 + (miss ? rndf(-190, 190) : rndf(-55, 55)), 0, H - PH);
+        }
+        const aiSpeed = 235;
+        if (ay < aiTarget) ay = Math.min(ay + aiSpeed*dt, aiTarget);
+        else if (ay > aiTarget) ay = Math.max(ay - aiSpeed*dt, aiTarget);
         ay = clamp(ay, 0, H - PH);
         ball.x += ball.vx * dt;
         ball.y += ball.vy * dt;
@@ -1473,7 +1502,7 @@
           ball.vx = Math.cos(hit*0.9) * sp;
           ball.vy = Math.sin(hit*0.9) * sp;
         }
-        // 电脑挡板
+        // AI 挡板
         if (ball.vx > 0 && ball.x + ball.r >= AX && ball.x - ball.r <= AX + PW && ball.y >= ay && ball.y <= ay + PH){
           ball.x = AX - ball.r;
           const hit = clamp((ball.y - (ay + PH/2))/(PH/2), -1, 1);
@@ -1483,7 +1512,7 @@
         }
         if (ball.x < -20){
           aiScore++; api.setScore(playerScore + ' : ' + aiScore, '比分');
-          if (aiScore >= WIN){ over = true; api.finish('电脑获胜', '比分 ' + playerScore + ' : ' + aiScore, null); return; }
+          if (aiScore >= WIN){ over = true; api.finish('AI 获胜', '比分 ' + playerScore + ' : ' + aiScore, null); return; }
           serve(1);
         }
         if (ball.x > W + 20){
