@@ -736,11 +736,10 @@ const REQUIRE_EMAIL_CODE = process.env.REQUIRE_EMAIL_CODE;
 // 能不能真的发信（官方验证码不看 REQUIRE_EMAIL_CODE，永远要发）
 function mailSendable(){ return !!(mail.apiConfig() || mail.isConfigured()); }
 
-// —— 官方邮箱（Resend 收件箱）自动转发 / 迁移到 126 邮箱 ——
-// Resend 的收件箱没有 POP/IMAP，126 的「迁移其他邮箱」填不了；
-// 这里定时把官方邮箱收到的信（含历史邮件）用官方地址转发到目标邮箱，达到同样的迁移效果。
+// —— 官方邮箱（Resend 收件箱）自动转发到目标邮箱 ——
+// Resend 的收件箱没有 POP/IMAP；这里定时把官方邮箱收到的信（含历史邮件）用官方地址转发到目标邮箱。
 const MAIL_FORWARD_FILE = path.join(DATA_DIR, 'mail_forward.json');
-const MAIL_FORWARD_TO = normalizeEmail(process.env.MAIL_FORWARD_TO || 'nqzyy_1@126.com');
+const MAIL_FORWARD_TO = normalizeEmail(process.env.MAIL_FORWARD_TO || 'nqzyy@hotmail.com');
 let mailForwardState = null;
 let mailForwardRunning = false;
 function loadMailForward(){
@@ -790,7 +789,8 @@ async function forwardIncomingMail(){
   try {
     const st = loadMailForward();
     const list = await resendReceivingListAll();
-    const pending = list.filter(x => x && x.id && !st.forwarded[x.id]).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    const fkey = id => MAIL_FORWARD_TO + ':' + id;
+    const pending = list.filter(x => x && x.id && !st.forwarded[fkey(x.id)]).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
     for (const item of pending){
       try {
         const r = await fetch('https://api.resend.com/emails/receiving/' + encodeURIComponent(item.id), { headers: { authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000) });
@@ -801,7 +801,7 @@ async function forwardIncomingMail(){
         const extra = {};
         if (d.from) extra['Reply-To'] = d.from;
         await mail.sendMail({ to: MAIL_FORWARD_TO, subject, text: mailForwardText(d, text), html: d.html ? mailForwardHtml(d, d.html) : undefined, headers: extra });
-        st.forwarded[d.id] = new Date().toISOString();
+        st.forwarded[fkey(d.id)] = new Date().toISOString();
         saveMailForward();
         sent++;
       } catch (e) {
