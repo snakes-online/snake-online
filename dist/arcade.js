@@ -225,13 +225,17 @@
         if (r.raf) cancelAnimationFrame(r.raf);
         r.raf = 0;
         const g = r.game;
+        const prevBest = getBest(g);
+        const isRecord = typeof score === 'number' && !g.noBest &&
+          (prevBest == null || (g.lowerBetter ? score < prevBest : score > prevBest));
         markPlayed(g.id);
         if (!g.noBest) setBest(g, score);
-        const best = getBest(g);
-        const scoreLine = (typeof score === 'number' && !g.noBest)
-          ? '\n本局：' + score + (g.unit || '') + (best != null && best === score && !g.lowerBetter ? '  🎉 新纪录！' : '')
-          : '';
-        showOverlay(g.icon, title, String(text || '') + scoreLine, '再玩一次', () => startRound(g));
+        let extra = '';
+        if (typeof score === 'number' && !g.noBest){
+          if (g.noScoreLine) extra = isRecord ? '\n🎉 新纪录！' : '';
+          else extra = '\n本局：' + score + (g.unit || '') + (isRecord ? '  🎉 新纪录！' : '');
+        }
+        showOverlay(g.icon, title, String(text || '') + extra, '再玩一次', () => startRound(g));
         updateStageMeta(g);
         renderHub();
       }
@@ -1942,19 +1946,34 @@
   // 19. 反应测试
   add({
     id:'reaction', name:'反应测试', icon:'⚡', desc:'变绿瞬间立刻点击，看看你的反应有多快。',
-    hint:'等屏幕变绿后马上点击 / 触摸', lowerBetter:true, unit:'ms', scoreLabel:'反应(ms)',
+    hint:'等屏幕变绿后马上点击 / 触摸', lowerBetter:true, unit:'ms', scoreLabel:'反应(ms)', noScoreLine:true,
     start(api){
       let phase = 'wait', timer = 0, waitFor = rndf(1.4, 3.6), readyAt = 0, over = false;
       api.setScore('—', '反应(ms)');
+      function resultBg(){
+        bg();
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#12233a');
+        g.addColorStop(1, '#0d1324');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(52,211,153,.12)'; ctx.lineWidth = 2;
+        for (let i = 0; i < 7; i++){
+          ctx.beginPath();
+          ctx.arc(W/2, H/2, 60 + i * 38, 0, 7);
+          ctx.stroke();
+        }
+      }
       api.onPointer({ down:() => {
         if (over) return;
         if (phase === 'ready'){
           over = true;
           const ms = Math.max(1, Math.round(performance.now() - readyAt));
           api.setScore(ms, '反应(ms)');
+          resultBg();
           api.finish('⚡ ' + ms + ' ms', ms < 200 ? '闪电般的反应！' : ms < 300 ? '非常快！' : '还不错，再来试试？', ms);
         } else if (phase === 'wait'){
           over = true;
+          resultBg();
           api.finish('太早了！', '还没变绿就点了，再来一次吧', null);
         }
       }});
