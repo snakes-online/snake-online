@@ -579,6 +579,9 @@ html[data-theme="light"] .room-row:hover { background:#e8eefc; }
 html[data-theme="light"] .people-row { background:#f6f9fe; }
 html[data-theme="light"] .people-row:hover { background:#eaf1fd; }
 html[data-theme="light"] .mini-btn.ghost { background:#fff; }
+html[data-theme="light"] .mini-btn.like-btn { background:#fff1f7; color:#db2777; border-color:#f9a8d4; }
+html[data-theme="light"] .mini-btn.like-btn:hover { background:#ffe4ef; filter:none; }
+html[data-theme="light"] .mini-btn.like-btn.liked:disabled { background:#fce7f3; color:#be185d; border-color:#f9a8d4; }
 html[data-theme="light"] .speed-btn { background:#fff; }
 html[data-theme="light"] .speed-btn.active {
   background:linear-gradient(135deg,var(--accent),var(--accent-grad-2,#7c5bff));
