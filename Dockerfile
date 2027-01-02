@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.js mail.js passkey.js ai-coach.js ui-theme.js forum.js bugs.js newyear-sync.js cluster.js ./
+COPY server.js mail.js passkey.js ai-coach.js snake-egg.js ui-theme.js forum.js bugs.js newyear-sync.js cluster.js ./
 COPY bot ./bot
 COPY dist ./dist
 
