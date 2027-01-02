@@ -20,6 +20,7 @@
 .sc-msg.admin{align-self:flex-start;background:#1c2842;color:#dfe8ff;border:1px solid #2a3760;border-bottom-left-radius:4px}
 .sc-msg.system{align-self:center;max-width:94%;background:transparent;color:#8ea0c0;font-size:12px;text-align:center;padding:4px 8px}
 .sc-msg-time{display:block;font-size:10px;opacity:.62;margin-top:4px;text-align:right}
+.sc-tr{display:block;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;line-height:1.45;color:#9fe3f5;white-space:pre-wrap;word-break:break-word}
 .sc-err{color:#fca5a5;font-size:12px;text-align:center;padding:0 8px 4px;min-height:16px;flex:none}
 .sc-form{display:flex;gap:8px;padding:10px;border-top:1px solid #263253;background:#0e1528;flex:none}
 .sc-form textarea{flex:1;min-width:0;resize:none;height:42px;max-height:100px;padding:10px 11px;border-radius:11px;border:1px solid #2a3760;background:#0a1020;color:#eef3ff;font:inherit;font-size:13px;line-height:1.35;outline:none}

@@ -905,7 +905,7 @@ function findSupportByVisitor(visitorId){
 function supportChatView(c, forAdmin){
   if (!c) return null;
   const msgs = (c.messages || []).slice(-200).map(m => ({
-    id: m.id, from: m.from, text: m.text, ts: m.ts
+    id: m.id, from: m.from, text: m.text, ts: m.ts, lang: m.lang || ''
   }));
   return {
     id: c.id, name: c.name || '访客',
@@ -2752,8 +2752,12 @@ const TRANSLATE_MODELS = [TRANSLATE_MODEL, 'glm-4-flash', 'glm-4.6-flash'].filte
 // 英文译成威尔士语/捷克语这类同样用拉丁字母的语言，仍然要翻
 function translateNeeded(text, to){
   const cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
+  const kana = /[\u3040-\u30ff]/.test(text);
+  const hangul = /[\uac00-\ud7af]/.test(text);
   if (/^en(-|$)/i.test(to)) return cjk;
-  if (/^(zh|ja|ko)/.test(to)) return !cjk;
+  if (/^zh(-|$)/i.test(to)) return !cjk || kana || hangul;
+  if (/^ja(-|$)/i.test(to)) return !cjk || hangul;
+  if (/^ko(-|$)/i.test(to)) return !cjk || kana;
   return true;
 }
 async function aiTranslate(text, to){
@@ -4444,7 +4448,8 @@ async function handleApi(req, res, urlPath){
     }
     if (body.name) c.name = String(body.name).trim().slice(0, 24) || c.name;
     const now = Date.now();
-    c.messages.push({ id: crypto.randomBytes(6).toString('hex'), from: 'user', text, ts: now });
+    const lang = String(body.lang || '').slice(0, 12);
+    c.messages.push({ id: crypto.randomBytes(6).toString('hex'), from: 'user', text, ts: now, lang });
     if (c.messages.length > 200) c.messages.splice(0, c.messages.length - 200);
     c.updatedAt = now;
     c.unreadAdmin = (c.unreadAdmin || 0) + 1;
@@ -4479,7 +4484,8 @@ async function handleApi(req, res, urlPath){
     const text = String(body.text || '').trim().slice(0, 1000);
     if (!text) return sendJSON(res, 400, {ok:false, msg:'回复不能为空'});
     const now = Date.now();
-    c.messages.push({ id: crypto.randomBytes(6).toString('hex'), from: 'admin', text, ts: now });
+    const lang = String(body.lang || '').slice(0, 12);
+    c.messages.push({ id: crypto.randomBytes(6).toString('hex'), from: 'admin', text, ts: now, lang });
     if (c.messages.length > 200) c.messages.splice(0, c.messages.length - 200);
     c.updatedAt = now;
     c.unreadUser = (c.unreadUser || 0) + 1;

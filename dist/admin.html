@@ -91,6 +91,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .sup-msg.user{align-self:flex-start;background:#1c2842;color:#dfe8ff;border:1px solid #2a3760}
 .sup-msg.admin{align-self:flex-end;background:#3459c9;color:#fff}
 .sup-msg-time{display:block;font-size:10px;opacity:.65;margin-top:3px}
+.sup-tr{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,.35);font-size:12px;line-height:1.5;color:#93c5fd;white-space:pre-wrap;word-break:break-word}
 .sup-title-sub{color:#8b98b8;font-size:12px;font-weight:400;margin-left:6px}
 </style>
 </head>
@@ -474,6 +475,7 @@ function applyLang(){
   renderMaintenance();
   render();
   renderCodes();
+  if (currentSupport) renderSupportChat();
 }
 
 async function unlock(){
@@ -994,6 +996,83 @@ setInterval(() => {
 
 // —— 在线客服 ——
 let currentSupport = null;
+const SUP_TR_CACHE = new Map();
+const SUP_TR_TODO = new Set();
+const SUP_TR_FAIL = new Map();
+function supNeedTr(text, fromLang, to){
+  text = String(text || '');
+  const toP = String(to || '').toLowerCase().split('-')[0];
+  const f = String(fromLang || '').toLowerCase().split('-')[0];
+  const cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
+  if (toP === 'en'){
+    if (cjk) return true;
+    if (!f || f === 'en') return false;
+    if (f === 'zh') return false;
+    return true;
+  }
+  if (toP === 'zh' || toP === 'ja' || toP === 'ko'){
+    if (cjk){
+      if (f && f !== toP && (f === 'zh' || f === 'ja' || f === 'ko')) return true;
+      return false;
+    }
+    return true;
+  }
+  if (f && f === toP) return false;
+  return true;
+}
+function paintSupportTranslations(c, to){
+  const box = $('supMessages');
+  if (!box || !c) return;
+  (c.messages || []).forEach(m => {
+    if (!m || m.from === 'admin' || !m.id || !m.text) return;
+    const tr = SUP_TR_CACHE.get(to + '|' + m.text);
+    if (!tr) return;
+    const row = box.querySelector('.sup-msg[data-mid="' + m.id + '"]');
+    if (!row) return;
+    let note = row.querySelector('.sup-tr');
+    if (!note){ note = document.createElement('div'); note.className = 'sup-tr'; row.appendChild(note); }
+    note.textContent = '🌐 ' + tr;
+  });
+}
+async function autoTranslateSupport(c){
+  if (!c) return;
+  const to = L === 'zh' ? 'zh-CN' : 'en';
+  const todo = [];
+  (c.messages || []).forEach(m => {
+    if (!m || m.from === 'admin' || !m.id || !m.text) return;
+    if (!supNeedTr(m.text, m.lang, to)) return;
+    const ck = to + '|' + m.text;
+    if (SUP_TR_CACHE.has(ck) || SUP_TR_TODO.has(ck)) return;
+    if (SUP_TR_FAIL.get(ck) && Date.now() - SUP_TR_FAIL.get(ck) < 60000) return;
+    SUP_TR_TODO.add(ck);
+    todo.push({ k: m.id, text: String(m.text).slice(0, 800), ck });
+  });
+  paintSupportTranslations(c, to);
+  if (!todo.length) return;
+  try {
+    const r = await fetch(API + '/api/translate/batch', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ to, items: todo.map(x => ({ k: x.k, text: x.text })) })
+    });
+    const d = await r.json();
+    if (d && d.ok && d.items){
+      todo.forEach(x => { if (d.items[x.k]) SUP_TR_CACHE.set(x.ck, d.items[x.k]); });
+    }
+  } catch (e) {}
+  finally {
+    todo.forEach(x => {
+      SUP_TR_TODO.delete(x.ck);
+      if (SUP_TR_CACHE.has(x.ck)) SUP_TR_FAIL.delete(x.ck);
+      else SUP_TR_FAIL.set(x.ck, Date.now());
+    });
+    if (currentSupport && currentSupport.id === c.id){
+      paintSupportTranslations(currentSupport, to);
+      const box = $('supMessages');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+  }
+}
 async function loadSupportChats(){
   if (!adminToken) return;
   try {
@@ -1038,10 +1117,11 @@ function renderSupportChat(){
   }
   box.innerHTML = c.messages.map(m => {
     const when = new Date(m.ts).toLocaleString('zh-CN', { hour12:false });
-    return '<div class="sup-msg ' + (m.from === 'admin' ? 'admin' : 'user') + '">' + esc(m.text)
+    return '<div class="sup-msg ' + (m.from === 'admin' ? 'admin' : 'user') + '" data-mid="' + esc(m.id) + '">' + esc(m.text)
       + '<span class="sup-msg-time">' + esc(when) + '</span></div>';
   }).join('');
   box.scrollTop = box.scrollHeight;
+  autoTranslateSupport(c);
 }
 async function sendSupportReply(){
   if (!currentSupport) return;
@@ -1052,7 +1132,7 @@ async function sendSupportReply(){
     const r = await adminFetch(API + '/api/admin/support/reply', {
       method:'POST',
       headers:{ 'X-Admin-Token': adminToken, 'content-type':'application/json' },
-      body: JSON.stringify({ id: currentSupport.id, text })
+      body: JSON.stringify({ id: currentSupport.id, text, lang: L === 'zh' ? 'zh-CN' : 'en' })
     });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '发送失败');

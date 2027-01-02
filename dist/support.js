@@ -55,6 +55,75 @@
   var open = false;
   var chats = [];
   var lastTop = -1;
+  var TR_CACHE = {};
+  var TR_TODO = {};
+
+  function needTr(text, fromLang, to){
+    text = String(text || '');
+    var t = String(to || '').toLowerCase();
+    var toP = t.split('-')[0];
+    var f = String(fromLang || '').toLowerCase().split('-')[0];
+    var cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
+    if (toP === 'en'){
+      if (cjk) return true;
+      if (!f || f === 'en') return false;
+      if (f === 'zh') return false;
+      return true;
+    }
+    if (toP === 'zh' || toP === 'ja' || toP === 'ko'){
+      if (cjk){
+        if (f && f !== toP && (f === 'zh' || f === 'ja' || f === 'ko')) return true;
+        return false;
+      }
+      return true;
+    }
+    if (f && f === toP) return false;
+    return true;
+  }
+  function paintTranslations(){
+    if (!msgsBox) return;
+    var to = langCode();
+    chats.forEach(function(m){
+      if (!m || m.from !== 'admin' || !m.id || !m.text) return;
+      var tr = TR_CACHE[to + '|' + m.text];
+      if (!tr) return;
+      var row = msgsBox.querySelector('.sc-msg[data-mid="' + m.id + '"]');
+      if (!row) return;
+      var note = row.querySelector('.sc-tr');
+      if (!note){
+        note = el('div', 'sc-tr');
+        row.appendChild(note);
+      }
+      note.textContent = '🌐 ' + tr;
+    });
+  }
+  function autoTranslateMessages(){
+    if (!msgsBox) return;
+    var to = langCode();
+    var todo = [];
+    chats.forEach(function(m){
+      if (!m || m.from !== 'admin' || !m.id || !m.text) return;
+      if (!needTr(m.text, m.lang, to)) return;
+      var ck = to + '|' + m.text;
+      if (Object.prototype.hasOwnProperty.call(TR_CACHE, ck) || TR_TODO[ck]) return;
+      TR_TODO[ck] = true;
+      todo.push({ k: m.id, text: String(m.text).slice(0, 800), ck: ck });
+    });
+    paintTranslations();
+    if (!todo.length) return;
+    fetch('/api/translate/batch', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ to: to, items: todo.map(function(x){ return { k: x.k, text: x.text }; }) })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.ok && d.items){
+        todo.forEach(function(x){ if (d.items[x.k]) TR_CACHE[x.ck] = d.items[x.k]; });
+      }
+    }).catch(function(){}).finally(function(){
+      todo.forEach(function(x){ delete TR_TODO[x.ck]; });
+      paintTranslations();
+    });
+  }
 
   function el(tag, cls, text){
     var e = document.createElement(tag);
@@ -101,11 +170,13 @@
     chats.forEach(function(m){
       if (!m || !m.text) return;
       var row = el('div', 'sc-msg ' + (m.from === 'admin' ? 'admin' : 'user'));
+      if (m.id) row.setAttribute('data-mid', m.id);
       row.appendChild(document.createTextNode(m.text));
       var t = el('span', 'sc-msg-time', fmtTime(m.ts));
       row.appendChild(t);
       msgsBox.appendChild(row);
     });
+    autoTranslateMessages();
     if (stick || open) scrollBottom();
   }
 
@@ -149,7 +220,7 @@
     fetch('/api/support/send', {
       method:'POST',
       headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ visitorId: VID, name: currentName(), text: text, page: location.pathname + location.hash })
+      body: JSON.stringify({ visitorId: VID, name: currentName(), text: text, page: location.pathname + location.hash, lang: langCode() })
     }).then(function(r){ return r.json(); }).then(function(d){
       if (!d || !d.ok){ throw new Error((d && d.msg) || T.err); }
       chats = (d.chat && d.chat.messages) || chats;
@@ -182,7 +253,7 @@
     if (document.getElementById('scFab')) return;
     var link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/support.css?v=20270102a';
+    link.href = '/support.css?v=20270102b';
     document.head.appendChild(link);
 
     fab = el('button', 'sc-fab');
