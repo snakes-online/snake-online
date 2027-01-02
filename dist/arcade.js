@@ -60,6 +60,46 @@
   // ---------- 存储 ----------
   const PLAYED_KEY = 'snakeArcadePlayed_v1';
   const BEST_PREFIX = 'snakeArcadeBest_v1:';
+  const VISITOR_KEY = 'snakeArcadeVisitor_v1';
+  let serverBests = {};
+  let arcadeViewer = null;
+  let viewerLoaded = false;
+  let viewerError = false;
+  let rankModalGame = null;
+
+  function makeVisitorId(){
+    try {
+      const old = localStorage.getItem(VISITOR_KEY) || '';
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(old)) return old;
+    } catch (e) {}
+    let rnd = '';
+    try {
+      const arr = new Uint8Array(8);
+      crypto.getRandomValues(arr);
+      for (let i = 0; i < arr.length; i++) rnd += ('0' + arr[i].toString(16)).slice(-2);
+    } catch (e) {
+      rnd = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    }
+    const v = 'a' + Date.now().toString(36) + rnd.slice(0, 12);
+    try { localStorage.setItem(VISITOR_KEY, v); } catch (e) {}
+    return v;
+  }
+  const VISITOR_ID = makeVisitorId();
+
+  function authHeaders(extra){
+    const h = Object.assign({}, extra || {});
+    try {
+      const tok = localStorage.getItem('snakeToken');
+      if (tok) h.Authorization = 'Bearer ' + tok;
+    } catch (e) {}
+    return h;
+  }
+  function apiJSON(url, opts){
+    opts = opts || {};
+    const headers = authHeaders(opts.headers || {});
+    return fetch(url, Object.assign({ credentials:'same-origin', cache:'no-store' }, opts, { headers }))
+      .then(r => r.json().catch(() => ({ ok:false, msg:'服务器返回异常' })));
+  }
   function loadPlayed(){
     try {
       const arr = JSON.parse(localStorage.getItem(PLAYED_KEY) || '[]');
@@ -73,7 +113,7 @@
       updateProgress();
     } catch (e) {}
   }
-  function getBest(g){
+  function getLocalBest(g){
     try {
       const raw = localStorage.getItem(BEST_PREFIX + g.id);
       if (raw == null || raw === '') return null;
@@ -81,17 +121,214 @@
       return Number.isFinite(n) ? n : null;
     } catch (e) { return null; }
   }
+  function getServerBest(g){
+    return Object.prototype.hasOwnProperty.call(serverBests, g.id) ? serverBests[g.id] : null;
+  }
+  function getBest(g){
+    const local = getLocalBest(g);
+    const sv = getServerBest(g);
+    if (local == null) return sv;
+    if (sv == null) return local;
+    return g.lowerBetter ? Math.min(local, sv) : Math.max(local, sv);
+  }
   function setBest(g, score){
     if (typeof score !== 'number' || !Number.isFinite(score)) return;
-    const old = getBest(g);
+    const old = getLocalBest(g);
     const better = old == null || (g.lowerBetter ? score < old : score > old);
     if (!better) return;
     try { localStorage.setItem(BEST_PREFIX + g.id, String(score)); } catch (e) {}
   }
+  function formatScore(g, score){
+    if (score == null || !Number.isFinite(Number(score))) return '—';
+    const n = Math.round(Number(score) * 10) / 10;
+    return n + ((g && g.unit) || '');
+  }
   function bestText(g){
     const b = getBest(g);
     if (b == null) return g.noBest ? '休闲对战' : '最佳 —';
-    return '最佳 ' + b + (g.unit || '');
+    return '最佳 ' + formatScore(g, b);
+  }
+  function syncServerBests(){
+    return apiJSON('/api/arcade/bests?visitorId=' + encodeURIComponent(VISITOR_ID))
+      .then(d => {
+        if (!d || !d.ok) throw new Error((d && d.msg) || '连接失败');
+        serverBests = (d.bests && typeof d.bests === 'object') ? d.bests : {};
+        arcadeViewer = d.viewer || null;
+        viewerLoaded = true; viewerError = false;
+        const hub = $('arcHub');
+        if (hub && !hub.classList.contains('hidden')) renderHub();
+        if (currentGame) updateStageMeta(currentGame);
+        renderRankViewer();
+        return d;
+      })
+      .catch(err => {
+        viewerError = true;
+        renderRankViewer();
+      });
+  }
+  function appendOverlayStatus(r, text){
+    if (round !== r || !r.finished) return;
+    const el = $('ovText');
+    if (!el) return;
+    const base = el.textContent.replace(/\n🌐[^\n]*/g, '').replace(/\n📴[^\n]*/g, '');
+    el.textContent = base + '\n' + text;
+  }
+  function submitScore(g, score, r){
+    if (g.noBest || typeof score !== 'number' || !Number.isFinite(score) || score <= 0) return;
+    const gid = g.id;
+    apiJSON('/api/arcade/score', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ game:gid, score, visitorId:VISITOR_ID })
+    }).then(d => {
+      if (!d || !d.ok) throw new Error((d && d.msg) || '上传失败');
+      if (d.viewer) { arcadeViewer = d.viewer; viewerLoaded = true; }
+      if (d.ranked){
+        const best = Number(d.best);
+        const old = getServerBest(g);
+        if (Number.isFinite(best) && (old == null || (g.lowerBetter ? best < old : best > old))) serverBests[gid] = best;
+        appendOverlayStatus(r, '🌐 已记录到排行榜' + (d.isRecord ? ' · 本局新纪录' : ''));
+      } else {
+        appendOverlayStatus(r, '🌐 ' + (d.msg || '成绩未计入排行榜'));
+      }
+      if (currentGame && currentGame.id === gid) updateStageMeta(g);
+      renderHub();
+      if (!$('arcRankModal').classList.contains('hidden') && rankModalGame === gid) loadLeaderboard(gid);
+    }).catch(err => {
+      appendOverlayStatus(r, '📴 成绩已保存在本地，联网后可再上榜');
+    });
+  }
+
+  function populateRankGames(){
+    const sel = $('arcRankGame');
+    if (!sel || sel.options.length) return;
+    GAMES.forEach(g => {
+      const o = document.createElement('option');
+      o.value = g.id;
+      o.textContent = g.icon + ' ' + g.name + (g.noBest ? '（休闲）' : '');
+      sel.appendChild(o);
+    });
+  }
+  function renderRankViewer(text){
+    const el = $('arcRankViewer');
+    if (!el) return;
+    if (typeof text === 'string'){ el.textContent = text; return; }
+    if (arcadeViewer){
+      el.textContent = '当前身份：' + arcadeViewer.name + (arcadeViewer.guest ? '（游客，登录账号后可同步上榜）' : '（已登录）');
+    } else if (viewerLoaded){
+      el.textContent = '未登录，将以游客身份记录最高分';
+    } else if (viewerError){
+      el.textContent = '未登录或无法连接服务器';
+    } else {
+      el.textContent = '正在连接服务器…';
+    }
+  }
+  function renderRankList(g, d){
+    const box = $('arcRankList');
+    if (!box) return;
+    box.innerHTML = '';
+    if (d.ranked === false){
+      const p = document.createElement('div');
+      p.className = 'arc-rank-empty';
+      p.textContent = '🎮 这是休闲对战游戏，不记录最高分，也不参与排行榜。';
+      box.appendChild(p);
+      return;
+    }
+    const info = document.createElement('div');
+    info.className = 'arc-rank-info';
+    info.textContent = (g ? g.icon + ' ' + g.name + ' · ' : '') +
+      (d.lowerBetter ? '越少/越快越好' : '分数越高越好') + ' · 共 ' + (d.total || 0) + ' 人上榜';
+    box.appendChild(info);
+    if (!d.top || !d.top.length){
+      const p = document.createElement('div');
+      p.className = 'arc-rank-empty';
+      p.textContent = '还没有人上榜，快玩一局抢第一！';
+      box.appendChild(p);
+    } else {
+      const rows = document.createElement('div');
+      rows.className = 'arc-rank-rows';
+      d.top.forEach(row => {
+        const r = document.createElement('div');
+        r.className = 'arc-rank-row' + (row.me ? ' me' : '');
+        const rk = document.createElement('span');
+        rk.className = 'arc-rank-no';
+        rk.textContent = row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : String(row.rank);
+        const nm = document.createElement('span');
+        nm.className = 'arc-rank-name';
+        nm.textContent = row.name + (row.me ? '（你）' : '');
+        const sc = document.createElement('span');
+        sc.className = 'arc-rank-score';
+        sc.textContent = formatScore(g, row.score);
+        r.appendChild(rk); r.appendChild(nm); r.appendChild(sc);
+        rows.appendChild(r);
+      });
+      box.appendChild(rows);
+    }
+    if (d.me){
+      const mine = document.createElement('div');
+      mine.className = 'arc-rank-me';
+      mine.textContent = '我的排名：第 ' + d.me.rank + ' 名 · ' + formatScore(g, d.me.score);
+      box.appendChild(mine);
+    } else if (d.viewer){
+      const mine = document.createElement('div');
+      mine.className = 'arc-rank-me';
+      mine.textContent = '你还没有上榜成绩，玩一局试试！';
+      box.appendChild(mine);
+    }
+  }
+  function loadLeaderboard(gameId){
+    rankModalGame = gameId;
+    const box = $('arcRankList');
+    if (box){
+      box.innerHTML = '';
+      const load = document.createElement('div');
+      load.className = 'arc-rank-empty';
+      load.textContent = '正在加载排行榜…';
+      box.appendChild(load);
+    }
+    const g = GAMES.find(x => x.id === gameId);
+    return apiJSON('/api/arcade/leaderboard?game=' + encodeURIComponent(gameId) + '&visitorId=' + encodeURIComponent(VISITOR_ID))
+      .then(d => {
+        if (rankModalGame !== gameId) return;
+        if (!d || !d.ok) throw new Error((d && d.msg) || '加载失败');
+        if (d.viewer){ arcadeViewer = d.viewer; viewerLoaded = true; }
+        renderRankViewer();
+        renderRankList(g, d);
+      })
+      .catch(err => {
+        if (rankModalGame !== gameId) return;
+        const box2 = $('arcRankList');
+        if (!box2) return;
+        box2.innerHTML = '';
+        const p = document.createElement('div');
+        p.className = 'arc-rank-empty';
+        p.textContent = '无法连接排行榜，请稍后再试。';
+        box2.appendChild(p);
+        const local = g && !g.noBest ? getLocalBest(g) : null;
+        if (local != null){
+          const p2 = document.createElement('div');
+          p2.className = 'arc-rank-me';
+          p2.textContent = '本地最高分：' + formatScore(g, local);
+          box2.appendChild(p2);
+        }
+      });
+  }
+  function openRank(gameId){
+    populateRankGames();
+    const modal = $('arcRankModal');
+    if (!modal) return;
+    const sel = $('arcRankGame');
+    const want = gameId || rankModalGame || 'balloon';
+    if (sel && GAMES.some(g => g.id === want)) sel.value = want;
+    modal.classList.remove('hidden');
+    document.body.classList.add('arc-modal-open');
+    renderRankViewer();
+    loadLeaderboard(sel ? sel.value : want);
+  }
+  function closeRank(){
+    const modal = $('arcRankModal');
+    if (modal) modal.classList.add('hidden');
+    document.body.classList.remove('arc-modal-open');
   }
   function updateProgress(){
     const n = loadPlayed().size;
@@ -234,11 +471,12 @@
         let extra = '';
         if (typeof score === 'number' && !g.noBest){
           if (g.noScoreLine) extra = isRecord ? '\n🎉 新纪录！' : '';
-          else extra = '\n本局：' + score + (g.unit || '') + (isRecord ? '  🎉 新纪录！' : '');
+          else extra = '\n本局：' + formatScore(g, score) + (isRecord ? '  🎉 新纪录！' : '');
         }
         showOverlay(g.icon, title, String(text || '') + extra, '再玩一次', () => startRound(g));
         updateStageMeta(g);
         renderHub();
+        submitScore(g, score, r);
       }
     };
     return api;
@@ -3498,6 +3736,20 @@
 
   // 初始化
   renderHub();
+  syncServerBests();
   $('arcHubBtn').addEventListener('click', backToHub);
   $('arcRestartBtn').addEventListener('click', () => { if (currentGame) startRound(currentGame); });
+  const hubRankBtn = $('arcHubRankBtn');
+  if (hubRankBtn) hubRankBtn.addEventListener('click', () => openRank(rankModalGame || 'balloon'));
+  const stageRankBtn = $('arcRankBtn');
+  if (stageRankBtn) stageRankBtn.addEventListener('click', () => openRank(currentGame ? currentGame.id : rankModalGame || 'balloon'));
+  const rankSel = $('arcRankGame');
+  if (rankSel) rankSel.addEventListener('change', () => loadLeaderboard(rankSel.value));
+  const rankClose = $('arcRankClose');
+  if (rankClose) rankClose.addEventListener('click', closeRank);
+  const rankModal = $('arcRankModal');
+  if (rankModal) rankModal.addEventListener('click', e => { if (e.target === rankModal) closeRank(); });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape') closeRank();
+  });
 })();

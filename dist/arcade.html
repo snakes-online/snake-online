@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>小游戏乐园 · 50 款小游戏</title>
-<meta name="description" content="Snake Online 小游戏乐园：50 款离线小游戏，即点即玩，支持电脑和手机。">
+<meta name="description" content="Snake Online 小游戏乐园：50 款小游戏，即点即玩，最高分自动上传服务器，支持全网排行榜，支持电脑和手机。">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261219g">
 <link rel="stylesheet" href="/arcade.css?v=20270102b">
 <script>
@@ -26,9 +26,12 @@ try {
     <div class="arc-hero">
       <div>
         <h1>🎮 小游戏乐园</h1>
-        <p>50 款离线小游戏，点开就能玩 · 支持键盘、鼠标和手机触屏</p>
+        <p>50 款小游戏，点开就能玩 · 最高分自动上传，和全网玩家比一比</p>
       </div>
-      <span class="arc-hero-badge">无需联网</span>
+      <div class="arc-hero-side">
+        <button type="button" class="arc-rank-open" id="arcHubRankBtn">🏆 排行榜</button>
+        <span class="arc-hero-badge">🌐 联网记录最高分</span>
+      </div>
     </div>
     <div class="arc-grid" id="arcGrid"></div>
   </section>
@@ -37,7 +40,7 @@ try {
     <div class="stage-top">
       <button class="stage-btn" id="arcHubBtn">← 全部游戏</button>
       <div class="stage-title"><b id="stageName"></b><span id="stageBest"></span></div>
-      <div class="stage-right"><span class="stage-score" id="stageScore">得分 0</span><button class="stage-btn" id="arcRestartBtn">🔄 重来</button></div>
+      <div class="stage-right"><span class="stage-score" id="stageScore">得分 0</span><button class="stage-btn" id="arcRankBtn">🏆 排行</button><button class="stage-btn" id="arcRestartBtn">🔄 重来</button></div>
     </div>
     <div class="stage-hint" id="stageHint"></div>
     <div class="stage-wrap" id="stageWrap">
@@ -55,6 +58,24 @@ try {
     <div class="stage-actions" id="stageActions"></div>
   </section>
 </main>
+
+
+<div class="arc-modal hidden" id="arcRankModal" role="dialog" aria-modal="true" aria-labelledby="arcRankTitle">
+  <div class="arc-modal-card">
+    <div class="arc-modal-head">
+      <div>
+        <h3 id="arcRankTitle">🏆 最高分排行榜</h3>
+        <p id="arcRankViewer">正在连接服务器…</p>
+      </div>
+      <button type="button" class="arc-modal-close" id="arcRankClose" aria-label="关闭排行榜">✕</button>
+    </div>
+    <div class="arc-rank-select">
+      <label for="arcRankGame">选择游戏</label>
+      <select id="arcRankGame"></select>
+    </div>
+    <div class="arc-rank-list" id="arcRankList"></div>
+  </div>
+</div>
 
 <script src="/arcade.js?v=20270102d"></script>
   <script src="support.js?v=20270102a"></script>

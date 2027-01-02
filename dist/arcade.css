@@ -125,3 +125,62 @@ main{max-width:1080px;margin:0 auto;padding:18px 16px 48px}
   .stage-score{padding:5px 8px;font-size:11px}
   .stage-wrap{width:min(96vw,calc(100vh - 310px))}
 }
+
+/* 联网排行榜 */
+.arc-hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}
+.arc-rank-open{
+  border:0;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:900;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));white-space:nowrap;transition:.15s;
+}
+.arc-rank-open:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.arc-rank-open:active{transform:scale(.97)}
+body.arc-modal-open{overflow:hidden}
+.arc-modal{
+  position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:rgba(4,8,18,.68);backdrop-filter:blur(5px);
+}
+.arc-modal.hidden{display:none}
+.arc-modal-card{
+  width:min(100%,520px);max-height:min(84vh,720px);display:flex;flex-direction:column;overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 22px 60px rgba(0,0,0,.45);
+}
+.arc-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 12px}
+.arc-modal-head h3{margin:0 0 6px;font-size:19px}
+.arc-modal-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.arc-modal-close{
+  flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);
+  color:var(--text);font-size:15px;font-weight:800;cursor:pointer;
+}
+.arc-modal-close:hover{border-color:var(--accent)}
+.arc-rank-select{display:flex;align-items:center;gap:10px;padding:0 18px 12px}
+.arc-rank-select label{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.arc-rank-select select{
+  flex:1;min-width:0;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+  border-radius:10px;padding:9px 10px;font-size:13px;font-weight:700;outline:none;
+}
+.arc-rank-select select:focus{border-color:var(--accent)}
+.arc-rank-list{flex:1;overflow-y:auto;padding:0 18px 18px}
+.arc-rank-info{font-size:12px;color:var(--muted);padding:4px 2px 10px}
+.arc-rank-empty{padding:34px 12px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
+.arc-rank-rows{display:flex;flex-direction:column;gap:6px}
+.arc-rank-row{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--panel2);font-size:13px;
+}
+.arc-rank-row.me{border-color:var(--accent2);background:rgba(34,211,238,.1)}
+.arc-rank-no{width:32px;text-align:center;font-weight:900;font-size:14px;flex:none}
+.arc-rank-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.arc-rank-score{color:var(--yellow);font-weight:900;white-space:nowrap}
+.arc-rank-me{
+  margin-top:12px;padding:10px 12px;border-radius:12px;text-align:center;font-size:12px;font-weight:800;
+  color:var(--accent2);background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.25);
+}
+@media (max-width:560px){
+  .arc-hero-side{align-items:flex-end}
+  .arc-rank-open{padding:7px 10px;font-size:12px}
+  .arc-modal{padding:10px}
+  .arc-modal-card{max-height:88vh;border-radius:16px}
+  .arc-modal-head{padding:14px 14px 10px}
+  .arc-rank-select{padding:0 14px 10px}
+  .arc-rank-list{padding:0 14px 14px}
+}

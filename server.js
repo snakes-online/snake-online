@@ -826,6 +826,61 @@ function startMailForwardLoop(){
 }
 
 // ============================================================
+//  小游戏乐园：最高分与排行榜（存 data/arcade_scores.json）
+// ============================================================
+const ARCADE_FILE = path.join(DATA_DIR, 'arcade_scores.json');
+const ARCADE_GAMES = {
+  balloon:{}, '2048':{}, tetris:{}, breakout:{}, gomoku:{}, memory:{lower:true},
+  minesweeper:{}, tictactoe:{}, shooter:{}, jump:{}, asteroid:{}, catch:{}, pong:{},
+  simon:{}, slide15:{lower:true}, sokoban:{lower:true}, flappy:{}, whack:{},
+  reaction:{lower:true}, lights:{lower:true}, rps:{}, math:{}, maze:{lower:true},
+  runner:{}, laser:{}, target:{}, fish:{}, tug:{}, longjump:{}, basketball:{},
+  penalty:{}, blackjack:{}, slots:{}, wheel:{}, hanoi:{lower:true}, sudoku:{lower:true},
+  piano:{}, numbers:{lower:true}, curling:{}, ringtoss:{}, archery:{}, defense:{},
+  pattern:{}, racing:{}, dice:{}, claw:{}, nail:{}, plinko:{}, stacking:{}, tank:{}
+};
+const ARCADE_NO_RANK = new Set(['gomoku','tictactoe','pong','rps','tug','blackjack']);
+let arcadeScores = { games: {} };
+function loadArcadeScores(){
+  try {
+    const raw = JSON.parse(fs.readFileSync(ARCADE_FILE, 'utf8'));
+    arcadeScores = (raw && raw.games && typeof raw.games === 'object') ? { games: raw.games } : { games: {} };
+  } catch { arcadeScores = { games: {} }; }
+}
+loadArcadeScores();
+function saveArcadeScores(){
+  try { atomicWrite(ARCADE_FILE, arcadeScores); }
+  catch (e) { console.log('[arcade] 保存失败：' + e.message); }
+}
+function arcadeIdentity(req, visitorId){
+  const me = authFromReq(req);
+  if (me) return { key: 'u:' + me, name: String(me).slice(0, 24), guest: guests.has(me) };
+  const vid = String(visitorId || '').trim();
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(vid)) return null;
+  const tag = (vid.replace(/[^A-Za-z0-9]/g, '').slice(-4) || '0000').toUpperCase();
+  return { key: 'g:' + vid, name: '游客' + tag, guest: true };
+}
+function arcadeSort(game, list){
+  const lower = !!(ARCADE_GAMES[game] && ARCADE_GAMES[game].lower);
+  return list.sort((a, b) => lower
+    ? (a.score - b.score || a.ts - b.ts)
+    : (b.score - a.score || a.ts - b.ts));
+}
+function arcadeBoardView(game, meKey){
+  const rec = (arcadeScores.games[game] && typeof arcadeScores.games[game] === 'object') ? arcadeScores.games[game] : {};
+  let list = Object.entries(rec)
+    .filter(([, r]) => r && typeof r.s === 'number' && Number.isFinite(r.s))
+    .map(([key, r]) => ({ key, name: String(r.n || '玩家'), score: r.s, ts: Number(r.t) || 0 }));
+  list = arcadeSort(game, list);
+  const meIdx = meKey ? list.findIndex(x => x.key === meKey) : -1;
+  const top = list.slice(0, 50).map((x, i) => ({ rank: i + 1, name: x.name, score: x.score, ts: x.ts, me: x.key === meKey }));
+  return {
+    top, total: list.length,
+    me: meIdx >= 0 ? { rank: meIdx + 1, name: list[meIdx].name, score: list[meIdx].score } : null
+  };
+}
+
+// ============================================================
 //  在线客服：玩家网页留言 → 管理员后台回复（存 data/support_chats.json）
 // ============================================================
 const SUPPORT_FILE = path.join(DATA_DIR, 'support_chats.json');
@@ -3019,8 +3074,8 @@ function checkApiRateLimit(req, res, urlPath, ip, now){
       return false;
     }
   }
-  if (req.method === 'POST' && urlPath === '/api/scores'){
-    const r = hitSlidingWindow(scoreSubmitHits, ip, SCORE_SUBMIT_LIMIT, 60000, 0, now);
+  if (req.method === 'POST' && (urlPath === '/api/scores' || urlPath === '/api/arcade/score')){
+    const r = hitSlidingWindow(scoreSubmitHits, ip, Math.max(SCORE_SUBMIT_LIMIT, 60), 60000, 0, now);
     if (!r.ok){
       sendRateLimited(res, r.retryAfter, '提交成绩太频繁，' + Math.max(1, Math.ceil(r.retryAfter / 1000)) + ' 秒后再试');
       return false;
@@ -4285,6 +4340,70 @@ async function handleApi(req, res, urlPath){
     saveUsers(); saveScores(); saveSocial();
     return sendJSON(res, 200, {ok:true, user:nu, msg:'改名成功'});
   }
+  // —— 小游戏乐园：最高分与排行榜 ——
+  if (req.method === 'GET' && urlPath === '/api/arcade/bests'){
+    const q = new URL(req.url, 'http://x').searchParams;
+    const id = arcadeIdentity(req, q.get('visitorId'));
+    if (!id) return sendJSON(res, 200, {ok:true, bests:{}, viewer:null}, {'Cache-Control':'no-store'});
+    const bests = {};
+    for (const game of Object.keys(ARCADE_GAMES)){
+      const rec = arcadeScores.games[game] && arcadeScores.games[game][id.key];
+      if (rec && typeof rec.s === 'number' && Number.isFinite(rec.s)) bests[game] = rec.s;
+    }
+    return sendJSON(res, 200, {ok:true, bests, viewer:{ name:id.name, guest:id.guest }}, {'Cache-Control':'no-store'});
+  }
+  if (req.method === 'GET' && urlPath === '/api/arcade/leaderboard'){
+    const q = new URL(req.url, 'http://x').searchParams;
+    const game = String(q.get('game') || '').trim();
+    if (!ARCADE_GAMES[game]) return sendJSON(res, 400, {ok:false, msg:'未知游戏'});
+    const id = arcadeIdentity(req, q.get('visitorId'));
+    const viewer = id ? { name:id.name, guest:id.guest } : null;
+    if (ARCADE_NO_RANK.has(game)){
+      return sendJSON(res, 200, {ok:true, game, ranked:false, lowerBetter:false, top:[], total:0, me:null, viewer}, {'Cache-Control':'no-store'});
+    }
+    const view = arcadeBoardView(game, id && id.key);
+    return sendJSON(res, 200, Object.assign({
+      ok:true, game, ranked:true, lowerBetter:!!ARCADE_GAMES[game].lower, viewer
+    }, view), {'Cache-Control':'no-store'});
+  }
+  if (req.method === 'POST' && urlPath === '/api/arcade/score'){
+    const body = await readBody(req);
+    if (!body) return sendJSON(res, 400, {ok:false, msg:'请求格式错误'});
+    const game = String(body.game || '').trim();
+    if (!ARCADE_GAMES[game]) return sendJSON(res, 400, {ok:false, msg:'未知游戏'});
+    const id = arcadeIdentity(req, body.visitorId);
+    if (!id) return sendJSON(res, 400, {ok:false, msg:'身份标识不对'});
+    if (ARCADE_NO_RANK.has(game)){
+      return sendJSON(res, 200, {ok:true, ranked:false, msg:'休闲对战不计入排行榜', viewer:{ name:id.name, guest:id.guest }});
+    }
+    const raw = Number(body.score);
+    if (!Number.isFinite(raw) || raw < 0) return sendJSON(res, 400, {ok:false, msg:'成绩格式不对'});
+    const score = Math.round(Math.min(1e9, raw) * 10) / 10;
+    if (score <= 0){
+      return sendJSON(res, 200, {ok:true, ranked:false, msg:'0 分不计入排行榜', viewer:{ name:id.name, guest:id.guest }});
+    }
+    const lower = !!ARCADE_GAMES[game].lower;
+    const bag = arcadeScores.games[game] || (arcadeScores.games[game] = {});
+    const prev = bag[id.key];
+    const isRecord = !prev || (lower ? score < prev.s : score > prev.s);
+    if (isRecord){
+      bag[id.key] = { n: id.name, s: score, t: Date.now() };
+      // 每款游戏最多保留前 200 名，避免游客记录无限增长
+      const all = Object.entries(bag)
+        .filter(([, r]) => r && typeof r.s === 'number')
+        .map(([key, r]) => ({ key, score: r.s, ts: r.t || 0 }));
+      arcadeSort(game, all).slice(200).forEach(x => { delete bag[x.key]; });
+      saveArcadeScores();
+    }
+    const view = arcadeBoardView(game, id.key);
+    return sendJSON(res, 200, Object.assign({
+      ok:true, ranked:true, isRecord,
+      best: bag[id.key] ? bag[id.key].s : score,
+      prevBest: prev ? prev.s : null,
+      viewer:{ name:id.name, guest:id.guest }
+    }, view), {'Cache-Control':'no-store'});
+  }
+
   // —— 在线客服：玩家端轮询 / 发消息 ——
   if (req.method === 'GET' && urlPath === '/api/support/poll'){
     const visitorId = String(new URL(req.url, 'http://x').searchParams.get('visitorId') || '').trim();
